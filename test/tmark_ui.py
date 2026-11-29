@@ -37,7 +37,7 @@ with sync_playwright() as p:
         tn: getComputedStyle(r.querySelector('.tn')).fontSize, tnw: r.querySelector('.tn').getBoundingClientRect().width }; }""", op)
     d = cell('dost'); ck('выполнено (доставка): метка Di·M владельца, приглушена', d and [m['t'] for m in d['marks']] == ['DiM'] and d['marks'][0]['sup'] == 'M' and d['marks'][0]['own'] and float(d['marks'][0]['op']) < .6, d)
     r = cell('razg'); ck('разгрузка: Вл — владелец первым, затем Ар, Ге[К]', r and [m['t'] for m in r['marks']] == ['Вл', 'Ар', 'ГеК'] and r['marks'][0]['own'] and not r['marks'][1]['own'], r)
-    ck('…цвет владельца тёмно-жёлтый (#8f6a00), остальные чёрные', r['marks'][0]['c'] == 'rgb(143, 106, 0)' and r['marks'][1]['c'] == 'rgb(20, 26, 31)', [m['c'] for m in r['marks']])
+    ck('…цвет владельца тёмно-жёлтый (#ad8000), остальные чёрные', r['marks'][0]['c'] == 'rgb(173, 128, 0)' and r['marks'][1]['c'] == 'rgb(20, 26, 31)', [m['c'] for m in r['marks']])
     ck('…у Ар идёт таймер — жирный, остальные обычные', r['marks'][1]['run'] and r['marks'][1]['w'] == '700' and r['marks'][0]['w'] == '400' and r['marks'][2]['w'] == '400', [m['w'] for m in r['marks']])
     ck('…шрифт меток = шрифт названия операции (14px)', r['fs'] == r['tn'] == '14px', [r['fs'], r['tn']])
     s = cell('sort'); ck('сортировка: никого — крупный «+» 36×36', s and s['plus'] and not s['marks'] and 'mkadd' in s['cls'] and abs(s['w'] - 36) < 1, s)
