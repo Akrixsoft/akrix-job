@@ -22,7 +22,17 @@ function cell_(v){ // Date → строка; время (1899) → ЧЧ:ММ
   if (Object.prototype.toString.call(v) === '[object Date]'){ if (v.getFullYear() < 1901) return Utilities.formatDate(v, TZ, 'HH:mm'); return Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm'); }
   return v;
 }
+/* ===== BLOCK: RD-CACHE (29.11) — чтение листов в запросах только для чтения (boot, projGet …) — из кэша скрипта, пока никто ничего не записал:
+   ключ — счётчик изменений VER (любая запись +1; правка таблицы руками — onEdit +1), срок 10 мин; значение > 100 КБ — частями. В записях кэш не используется. ===== */
+let RD_ON = false, RD_VER = 0;
+function rdGet_(k){ try { const ca = CacheService.getScriptCache(); if (typeof ca.getAll !== 'function') return null; const h = ca.get(k); if (h == null) return null;
+    const ks = []; for (let i = 0; i < +h; i++) ks.push(k + '#' + i); const m = ca.getAll(ks); let t = ''; for (const x of ks){ if (m[x] == null) return null; t += m[x]; } return JSON.parse(t); } catch (e) { return null; } }
+function rdPut_(k, v){ try { const ca = CacheService.getScriptCache(); if (typeof ca.putAll !== 'function') return; const t = JSON.stringify(v), N = 40000, o = {}; let n = 0;
+    for (let i = 0; i < t.length; i += N) o[k + '#' + (n++)] = t.slice(i, i + N); if (n > 200) return; o[k] = String(n); ca.putAll(o, 600); } catch (e) {} }
+function onEdit(e){ try { bump_(); } catch (x) {} }   /* правка таблицы руками — данные у всех перечитаются, кэш чтения устарел */
+/* ===== END BLOCK: RD-CACHE ===== */
 function read_(name, firstRow, cols){ // строки с номером строки в конце
+  if (RD_ON){ const k = 'rd|' + RD_VER + '|' + name + '|' + firstRow + '|' + (cols || ''), c = rdGet_(k); if (c) return c; RD_ON = false; let r; try { r = read_(name, firstRow, cols); } finally { RD_ON = true; } rdPut_(k, r); return r; }
   const s = sh_(name), last = s.getLastRow(); if (last < firstRow) return [];
   const w = cols || s.getLastColumn();
   return s.getRange(firstRow, 1, last - firstRow + 1, w).getValues()
@@ -103,7 +113,7 @@ function doPost(e){
     const me = b.key && !b.init ? whoByKey_(b.key) : whoAmI_(verify_(b.init));
     const fn = API[b.action]; if (!fn) throw new Error('Нет действия ' + b.action);
     if (fn.boss && !me.boss) throw new Error('Только для руководителя');
-    if (RO_[b.action] && b.action !== 'pairCode') out = { ok: true, data: fn(me, b), ver: ver_() };   /* 29.11: чтение (boot, projGet …) — без общей блокировки: одновременные открытия не стоят в очереди друг за другом (были 5–15 с при входе) */
+    if (RO_[b.action] && b.action !== 'pairCode'){ RD_VER = ver_(); RD_ON = true; try { out = { ok: true, data: fn(me, b), ver: RD_VER }; } finally { RD_ON = false; } }   /* RD-CACHE: листы — из кэша, пока VER тот же */   /* 29.11: чтение (boot, projGet …) — без общей блокировки: одновременные открытия не стоят в очереди друг за другом (были 5–15 с при входе) */
     else { const lock = LockService.getScriptLock(); lock.waitLock(20000);
       try { out = { ok: true, data: fn(me, b) }; out.ver = bump_(); } finally { lock.releaseLock(); } }
   } catch (err) { out = { ok: false, error: String(err && err.message || err) }; }

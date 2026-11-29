@@ -1,0 +1,21 @@
+// Тест RD-CACHE (сервер Job, 29.11.2026): чтение листов в запросах только для чтения — из кэша скрипта, пока VER тот же; запись / правка руками (onEdit) — заново. node test/trdcache_job.js server/Code.gs
+const { ctx, BOOK, props, env, CACHE } = require('./mock.js'); const res = [];
+const ck = (n, c, d) => { res.push(!!c); console.log((c ? 'OK   ' : 'FAIL ') + n, c ? '' : JSON.stringify(d)); };
+env.CacheService.getScriptCache = () => ({ get: k => CACHE[k] ?? null, put: (k, v) => { CACHE[k] = v; }, getAll: ks => { const o = {}; ks.forEach(k => { if (k in CACHE) o[k] = CACHE[k]; }); return o; }, putAll: o => Object.assign(CACHE, o) });
+const st = BOOK.insertSheet('Сотрудники'); st.appendRow(['id', 'имя', 'tg', 'tgid', 'роль', '', 'доступ']); st.appendRow(['s1', 'Дмитрий', '@dima', '111', 'руководитель', '', 'да']); st.appendRow(['s2', 'Гия', '@gia', '', 'сборщик', '', 'да']);
+let reads = 0; const g0 = st.getRange.bind(st); st.getRange = (...a) => { const r = g0(...a), v0 = r.getValues; r.getValues = () => { reads++; return v0(); }; return r; };
+const KB = 'a'.repeat(48); props['AK_' + KB] = 's1'; props.VER = '5';
+const call = b => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(b) }, parameter: {} }).t);
+let n0 = reads, r1 = call({ action: 'staffAll', key: KB }), n1 = reads - n0;
+n0 = reads; const r2 = call({ action: 'staffAll', key: KB }), n2 = reads - n0;
+ck('чтение (staffAll): второй раз при том же VER — лист из кэша (getValues меньше), ответ тот же', r1.ok && r2.ok && n2 < n1 && JSON.stringify(r1.data) === JSON.stringify(r2.data), { n1, n2 });
+const r3 = call({ action: 'staffSet', key: KB, id: 's2', role: 'мастер' }); n0 = reads; const r4 = call({ action: 'staffAll', key: KB });
+ck('запись (staffSet) → VER +1 → чтение заново, изменение видно', r3.ok && +props.VER === 6 && r4.data.staff.find(x => x.id === 's2').role === 'мастер' && reads - n0 >= n1, { ver: props.VER, r4: r4.data.staff });
+st.d[2][1] = 'Гия М.'; const r5 = call({ action: 'staffAll', key: KB });
+ck('правка листа руками без onEdit — кэш держит старое (так задумано: onEdit поднимает VER)', r5.data.staff.find(x => x.id === 's2').name === 'Гия', r5.data.staff);
+ctx.onEdit && ctx.onEdit({}); const r6 = call({ action: 'staffAll', key: KB });
+ck('onEdit (правка руками) → VER +1 → свежие данные', r6.data.staff.find(x => x.id === 's2').name === 'Гия М.' && +props.VER === 7, { ver: props.VER, s: r6.data.staff });
+let big = []; for (let i = 0; i < 400; i++) st.appendRow(['x' + i, 'Имя ' + 'ж'.repeat(200), '@u' + i, '', 'сборщик', '', 'да']); ctx.onEdit({});
+const b1 = call({ action: 'staffAll', key: KB }), b2 = call({ action: 'staffAll', key: KB }), parts = Object.keys(CACHE).filter(k => /^rd\|8\|Сотрудники/.test(k) && /#\d+$/.test(k)).length;
+ck('большой лист (> 100 КБ) — частями, ответ из кэша тот же', b1.ok && JSON.stringify(b1.data) === JSON.stringify(b2.data) && parts > 1, { parts });
+console.log(res.filter(Boolean).length + '/' + res.length); process.exit(res.every(Boolean) ? 0 : 1);
