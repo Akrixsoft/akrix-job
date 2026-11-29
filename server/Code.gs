@@ -24,7 +24,7 @@ function cell_(v){ // Date → строка; время (1899) → ЧЧ:ММ
 }
 /* ===== BLOCK: RD-CACHE (29.11) — чтение листов в запросах только для чтения (boot, projGet …) — из кэша скрипта, пока никто ничего не записал:
    ключ — счётчик изменений VER (любая запись +1; правка таблицы руками — onEdit +1), срок 10 мин; значение > 100 КБ — частями. В записях кэш не используется. ===== */
-let RD_ON = false, RD_VER = 0;
+let RD_ON = false, RD_VER = 0, RD_ST = { h: 0, m: 0 };
 function rdGet_(k){ try { const ca = CacheService.getScriptCache(); if (typeof ca.getAll !== 'function') return null; const h = ca.get(k); if (h == null) return null;
     const ks = []; for (let i = 0; i < +h; i++) ks.push(k + '#' + i); const m = ca.getAll(ks); let t = ''; for (const x of ks){ if (m[x] == null) return null; t += m[x]; } return JSON.parse(t); } catch (e) { return null; } }
 function rdPut_(k, v){ try { const ca = CacheService.getScriptCache(); if (typeof ca.putAll !== 'function') return; const t = JSON.stringify(v), N = 40000, o = {}; let n = 0;
@@ -32,7 +32,7 @@ function rdPut_(k, v){ try { const ca = CacheService.getScriptCache(); if (typeo
 function onEdit(e){ try { bump_(); } catch (x) {} }   /* правка таблицы руками — данные у всех перечитаются, кэш чтения устарел */
 /* ===== END BLOCK: RD-CACHE ===== */
 function read_(name, firstRow, cols){ // строки с номером строки в конце
-  if (RD_ON){ const k = 'rd|' + RD_VER + '|' + name + '|' + firstRow + '|' + (cols || ''), c = rdGet_(k); if (c) return c; RD_ON = false; let r; try { r = read_(name, firstRow, cols); } finally { RD_ON = true; } rdPut_(k, r); return r; }
+  if (RD_ON){ const k = 'rd|' + RD_VER + '|' + name + '|' + firstRow + '|' + (cols || ''), c = rdGet_(k); if (c){ RD_ST.h++; return c; } RD_ST.m++; RD_ON = false; let r; try { r = read_(name, firstRow, cols); } finally { RD_ON = true; } rdPut_(k, r); return r; }
   const s = sh_(name), last = s.getLastRow(); if (last < firstRow) return [];
   const w = cols || s.getLastColumn();
   return s.getRange(firstRow, 1, last - firstRow + 1, w).getValues()
@@ -99,7 +99,11 @@ function pair_(code){ const pr = PropertiesService.getScriptProperties(), lock =
 
 /* ============ BLOCK: API ============ */
 function doGet(){ return ContentService.createTextOutput('Akrix Job API работает'); }
-function doPost(e){
+function doPost(e){   /* LOG (29.11): каждое обращение — одна строка в журнале выполнений: действие, время, кэш листов (попал / прочитал) */
+  const t0 = Date.now(); let a = '?'; try { a = e && e.parameter && e.parameter.tg ? 'tg' : (JSON.parse(e.postData.contents).action || '?'); } catch (x) {}
+  RD_ST = { h: 0, m: 0 }; let ok = true; try { return doPost0_(e); } catch (x) { ok = false; throw x; }
+  finally { try { console.log('API ' + a + ' ' + (Date.now() - t0) + ' мс' + (RD_ST.h + RD_ST.m ? ' · листы: кэш ' + RD_ST.h + ', чтение ' + RD_ST.m : '') + (ok ? '' : ' · ошибка')); } catch (x) {} } }
+function doPost0_(e){
   let out;
   if (e && e.parameter && e.parameter.tg){   // вебхук Telegram: кнопки и команды в чате бота
     if (e.parameter.tg === tgSecret_()){ const lock = LockService.getScriptLock(); lock.waitLock(20000);
