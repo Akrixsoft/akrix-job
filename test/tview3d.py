@@ -107,6 +107,25 @@ def run(p, nm, gl):
     if nm == 'G' and not gl:   # 2D: сдвиг — как был
         q.click('#vwBar [data-vw="3d"]'); q.wait_for_timeout(500); v0 = E('Object.assign({}, SK.v)'); drag((200, 500), (120, 420)); v1 = E('Object.assign({}, SK.v)')
         ck(tag + '2D: сдвиг одним пальцем — как был (за пальцем)', abs(v1['ox'] - v0['ox'] + 80) < 3 and abs(v1['oy'] - v0['oy'] + 80) < 3, [v0, v1])
+    if nm == 'G':   # чертёж детали — только просмотр, размеры присадки как на станке (job/PLAN_view_asm.md, этап 2)
+        if E('!!SK.iso') is False: q.click('#vwBar [data-vw="3d"]'); q.wait_for_timeout(400)
+        if q.inner_text('#vwBar [data-vw="sm"]') != 'Деталь': q.click('#vwBar [data-vw="sm"]'); q.wait_for_timeout(200)
+        p0 = E(ALL)
+        E("() => { const h = vw3Bx().find(h => h.key === 'oqyzdjs:L'); vw3Sel(h, 0, 1); }"); q.wait_for_timeout(300)
+        ck(tag + 'карточка детали — кнопка «📐 Чертёж»', q.locator('#vwCard [data-vwdr]').count() == 1)
+        q.click('#vwCard [data-vwdr]'); q.wait_for_timeout(500)
+        dr = E("""() => { const D = VWD.D, d = a3Doc(null, 'oqyzdjs:L').doc.groups[0].parts[0], ins = d.instances[0];
+          return { vis: !!$('vwDr') && !$('vwDr').hidden, hd: $('vwDr').querySelector('[data-vd-n]').innerText, nH: D.H.length, nChk: ins.akxChk.h.length, l: D.l, w: D.w, f: VWD.f,
+            uk: D.H.filter(h => h.uk && h.uk.length === 2).length, btn: [...$('vwDr').querySelectorAll('button')].map(b => b.dataset.vd), inp: $('vwDr').querySelectorAll('input,select,textarea').length } }""")
+        ck(tag + 'чертёж детали: во весь экран, «С2 · М3 · Бок лев.», 2780 × 555 × 18, все отверстия выгрузки (25), у каждого — угол операции', dr['vis'] and 'Бок лев.' in dr['hd'] and '2780 × 555 × 18' in dr['hd'] and dr['nH'] == dr['nChk'] == 25 and dr['uk'] == 25, dr)
+        ck(tag + 'только просмотр: кнопки — ← и переворот, полей ввода нет', sorted(dr['btn']) == ['f', 'x'] and dr['inp'] == 0, dr)
+        hp = E("""() => { const h = VWD.D.H.find(h => h.f === VWD.f && !h.thr && h.d === 8); const q = vwDrXY(...h.p), r = $('vwDc').getBoundingClientRect(); return { x: r.left + q[0], y: r.top + q[1], D: h.D, d: h.d } }""")
+        tap(hp['x'], hp['y']); info = E("$('vwDr').querySelector('[data-vd-i]').innerText")
+        ck(tag + 'тап по отверстию — Ø8 × 13 и расстояния до всех 4 кромок (как в выгрузке на станок)', 'Ø8 × 13' in info and all(('%s %g' % (k, v)).replace('.', ',') in info for k, v in hp['D'].items()), [info, hp])
+        f0 = E('VWD.f'); q.click('#vwDr [data-vd="f"]'); q.wait_for_timeout(200); f1 = E('VWD.f'); hd2 = E("$('vwDr').querySelector('[data-vd-n]').innerText")
+        ck(tag + 'переворот A ⇄ Б — другая пласть (сквозные — на обеих)', f0 != f1 and ('пласть ' + ('A' if f1 == 'A' else 'Б')) in hd2, [f0, f1, hd2])
+        q.click('#vwDr [data-vd="x"]'); q.wait_for_timeout(200)
+        ck(tag + '← — назад к 3D, проект не изменён', E("$('vwDr').hidden") and E(ALL) == p0 and not E('PRJ.dirty'))
     ck(tag + 'без ошибок страницы', not er, er[:3])
     b.close()
 with sync_playwright() as p:

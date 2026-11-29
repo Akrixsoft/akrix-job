@@ -856,7 +856,9 @@ Object.assign(API, {
    projGet {project | order, sha?} → текущая версия проекта из GitHub Akrixsoft/akrix-projects (основной ПК синхронизирует раз в 2 мин).
    Файл: projects/<имя>_<id>.json или projects/<id>.json; «версия от» — t из projects/<id>.meta.json (время сохранения), иначе дата последнего коммита файла.
    Токен GitHub — только на чтение, свойство скрипта GH_TOKEN (вставляет Дмитрий). Доступ — любой подключённый сотрудник.
-   sha совпал с копией на телефоне — данные не передаются (same: true). Счётчик изменений не поднимает. */
+   sha совпал с копией на телефоне — данные не передаются (same: true). Счётчик изменений не поднимает.
+   29.11 (job/PLAN_view_asm.md, этап 1): src 'stanok' — рабочая копия ПК у станка work/stanok/<id>.json (+ .meta.json: t — сохранение, wb — версия оригинала, от которой начата);
+   копии нет — оригинал с noWork. В ответе src, а для копии станка — stale: оригинал сохранён позже версии, от которой начата копия (t оригинала > wb). Без src — оригинал, как раньше. */
 RO_.projGet = 1;
 const VIEW_REPO = 'Akrixsoft/akrix-projects';
 function ghGet_(path, raw){ const t = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
@@ -865,9 +867,10 @@ function ghGet_(path, raw){ const t = PropertiesService.getScriptProperties().ge
     headers: { Authorization: 'Bearer ' + t, Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
   const c = r.getResponseCode(); if (c === 404) return null; if (c !== 200) throw new Error('GitHub ' + c + ' — чертёж не получен');
   const s = r.getContentText('UTF-8'); return raw ? s : JSON.parse(s); }
-function viewList_(){ const ca = CacheService.getScriptCache(), k = 'viewLs', c = ca.get(k); if (c) return JSON.parse(c);
-  const l = (ghGet_('contents/projects') || []).filter(f => f.type === 'file' && /\.json$/.test(f.name) && !/\.meta\.json$/.test(f.name)).map(f => [f.name, f.sha]);
+function viewList_(dir){ dir = dir || 'projects'; const ca = CacheService.getScriptCache(), k = dir === 'projects' ? 'viewLs' : 'viewLs_' + dir.replace(/\W/g, '_'), c = ca.get(k); if (c) return JSON.parse(c);
+  const l = (ghGet_('contents/' + dir) || []).filter(f => f.type === 'file' && /\.json$/.test(f.name) && !/\.meta\.json$/.test(f.name)).map(f => [f.name, f.sha]);
   try { ca.put(k, JSON.stringify(l), 120); } catch (e) {} return l; }
+function viewMetaT_(dir, pid){ const m = ghGet_('contents/' + dir + '/' + pid + '.meta.json', true); let o = {}; try { o = m ? JSON.parse(m) || {} : {}; } catch (e) {} return { t: +o.t || 0, wb: +o.wb || 0 }; }
 Object.assign(API, (function(){ const B0 = API.boot;   /* boot + prj: заказ → id проекта (столбец 27) — кнопка 📐 только у связанных заказов */
   return { boot(me, b){ const d = B0(me, b), o = {}; try { read_(SH.orders, 2, 27).forEach(r => { const id = String(r[0]).trim(), p = String(r[26] || '').trim(); if (id && p) o[id] = p; }); } catch (e) {} d.prj = o; return d; } }; })());
 Object.assign(API, {
@@ -875,16 +878,22 @@ Object.assign(API, {
     if (!pid){ if (!oid) throw new Error('Нет заказа'); pid = String(sh_(SH.orders).getRange(findOrderRow_(oid), 27).getValues()[0][0] || '').trim();
       if (!pid) throw new Error('Заказ ' + oid + ' не связан с проектом конструктора'); }
     if (!/^[A-Za-z0-9-]{1,40}$/.test(pid)) throw new Error('Неверный id проекта');
-    const f = viewList_().filter(x => x[0] === pid + '.json' || x[0].slice(-(pid.length + 6)) === '_' + pid + '.json')[0];
+    const fnd = dir => viewList_(dir).filter(x => x[0] === pid + '.json' || x[0].slice(-(pid.length + 6)) === '_' + pid + '.json')[0];
+    let dir = 'projects', src = 'orig', noWork = false, f = null;
+    if (String(b.src || '') === 'stanok'){ f = fnd('work/stanok'); if (f){ dir = 'work/stanok'; src = 'stanok'; } else noWork = true; }
+    if (!f) f = fnd('projects');
     if (!f) throw new Error('Проекта нет в общей папке (akrix-projects) — основной ПК ещё не синхронизировал');
     const ca = CacheService.getScriptCache(), vk = 'viewV_' + f[1]; let v = ca.get(vk);
     if (v) v = JSON.parse(v); else {
-      const m = ghGet_('contents/projects/' + pid + '.meta.json', true); let saved = ''; try { const t = m && +JSON.parse(m).t; if (t > 0) saved = Utilities.formatDate(new Date(t), TZ, 'yyyy-MM-dd HH:mm'); } catch (e) {}
-      const cm = ghGet_('commits?per_page=1&path=' + encodeURIComponent('projects/' + f[0])), cd = cm && cm[0] && cm[0].commit && cm[0].commit.committer && cm[0].commit.committer.date;
-      v = { saved, committed: cd ? Utilities.formatDate(new Date(cd), TZ, 'yyyy-MM-dd HH:mm') : '' }; try { ca.put(vk, JSON.stringify(v), 21600); } catch (e) {} }
-    const o = { project: pid, order: oid, file: f[0], sha: f[1], saved: v.saved, committed: v.committed };
+      const mt = viewMetaT_(dir, pid); let saved = ''; try { if (mt.t > 0) saved = Utilities.formatDate(new Date(mt.t), TZ, 'yyyy-MM-dd HH:mm'); } catch (e) {}
+      const cm = ghGet_('commits?per_page=1&path=' + encodeURIComponent(dir + '/' + f[0])), cd = cm && cm[0] && cm[0].commit && cm[0].commit.committer && cm[0].commit.committer.date;
+      v = { saved, committed: cd ? Utilities.formatDate(new Date(cd), TZ, 'yyyy-MM-dd HH:mm') : '', wb: mt.wb }; try { ca.put(vk, JSON.stringify(v), 21600); } catch (e) {} }
+    const o = { project: pid, order: oid, file: f[0], sha: f[1], saved: v.saved, committed: v.committed, src };
+    if (noWork) o.noWork = true;
+    if (src === 'stanok'){ const fo = fnd('projects'); if (fo){ const ok = 'viewT_' + fo[1]; let ot = ca.get(ok); if (ot == null){ ot = String(viewMetaT_('projects', pid).t); try { ca.put(ok, ot, 21600); } catch (e) {} }
+        if (v.wb > 0 && +ot > v.wb) o.stale = true; } }
     if (b.sha && String(b.sha) === f[1]){ o.same = true; return o; }
-    const d = ghGet_('contents/projects/' + encodeURIComponent(f[0]), true); if (d == null) throw new Error('Файл проекта не найден');
+    const d = ghGet_('contents/' + dir + '/' + encodeURIComponent(f[0]), true); if (d == null) throw new Error('Файл проекта не найден');
     o.data = d; return o; }
 });
 /* ===== END BLOCK: VIEW ===== */

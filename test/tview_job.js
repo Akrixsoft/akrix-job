@@ -6,7 +6,7 @@ const KB = 'a'.repeat(48), KS = 'b'.repeat(48); props['AK_' + KB] = 's1'; props[
 const or = BOOK.insertSheet('Заказы'); or.appendRow(['h']); or.appendRow(['пример']);
 const row = (id, proj) => { const r = new Array(27).fill(''); r[0] = "'" + id; r[11] = 'в работе'; r[26] = proj; return r; };
 or.appendRow(row('К 2111', 'ab12cd')); or.appendRow(row('Н 1411', ''));
-const PRJ = JSON.stringify({ id: 'ab12cd', name: 'Тамар Мепе', products: [] }); let calls = [];
+const PRJ = JSON.stringify({ id: 'ab12cd', name: 'Тамар Мепе', products: [] }); let calls = []; let WORK = true, WB = Date.UTC(2026, 10, 22, 15, 5); const PRJW = JSON.stringify({ id: 'ab12cd', name: 'Тамар Мепе (станок)', products: [] });
 env.UrlFetchApp.fetch = (url, o) => { calls.push(url); const u = url.replace('https://api.github.com/repos/Akrixsoft/akrix-projects/', ''), raw = /raw/.test(o.headers.Accept);
   const R = (code, body) => ({ getResponseCode: () => code, getContentText: () => typeof body === 'string' ? body : JSON.stringify(body) });
   if (o.headers.Authorization !== 'Bearer TOK') return R(401, {});
@@ -14,6 +14,9 @@ env.UrlFetchApp.fetch = (url, o) => { calls.push(url); const u = url.replace('ht
   if (u === 'contents/projects/ab12cd.meta.json' && raw) return R(200, { t: Date.UTC(2026, 10, 22, 15, 5) });
   if (u.startsWith('commits?')) return R(200, [{ commit: { committer: { date: '2026-11-22T15:06:00Z' } } }]);
   if (u === 'contents/projects/' + encodeURIComponent('Тамар_Мепе_ab12cd.json') && raw) return R(200, PRJ);
+  if (u === 'contents/work/stanok') return R(200, WORK ? [{ type: 'file', name: 'ab12cd.json', sha: 'W1' }, { type: 'file', name: 'ab12cd.meta.json', sha: 'WM' }] : []);
+  if (u === 'contents/work/stanok/ab12cd.meta.json' && raw) return R(200, { t: Date.UTC(2026, 10, 23, 10, 0), wb: WB });
+  if (u === 'contents/work/stanok/ab12cd.json' && raw) return R(200, PRJW);
   return R(404, {}); };
 const call = b => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(b) }, parameter: {} }).t);
 let r = call({ action: 'projGet', key: KS, order: 'К 2111' }); ck('нет GH_TOKEN — понятная ошибка', !r.ok && /GH_TOKEN/.test(r.error), r);
@@ -30,4 +33,13 @@ r = call({ action: 'projGet', key: KS, project: 'qq99' }); ck('проекта н
 r = call({ action: 'projGet', key: KS, project: '../x' }); ck('неверный id — отказ без запроса', !r.ok && /Неверный id/.test(r.error), r);
 r = call({ action: 'projGet', key: 'c'.repeat(48), project: 'ab12cd' }); ck('чужой ключ — отказ', !r.ok, r);
 r = call({ action: 'projGet', key: KS, order: 'Х 0000' }); ck('нет заказа — ошибка', !r.ok && /не найден/.test(r.error), r);
+// 29.11: источник «Станок» — рабочая копия ПК у станка (work/stanok), пометка «оригинал изменён позже», нет копии — оригинал
+r = call({ action: 'projGet', key: KS, order: 'К 2111', src: 'stanok' });
+ck('src stanok: рабочая копия work/stanok/ab12cd.json, src = stanok, версия от — её meta.t, без пометки (оригинал не новее wb)', r.ok && r.data.src === 'stanok' && r.data.data === PRJW && r.data.sha === 'W1' && /^2026-11-23 /.test(r.data.saved) && !r.data.stale && !r.data.noWork, r);
+r = call({ action: 'projGet', key: KS, order: 'К 2111' }); ck('без src — оригинал (как раньше), src = orig', r.ok && r.data.src === 'orig' && r.data.data === PRJ, r);
+for (const k of Object.keys(CACHE)) delete CACHE[k]; WB = Date.UTC(2026, 10, 21, 9, 0);
+r = call({ action: 'projGet', key: KS, order: 'К 2111', src: 'stanok' }); ck('оригинал сохранён позже версии, от которой начата копия станка → stale', r.ok && r.data.src === 'stanok' && r.data.stale === true, r);
+r = call({ action: 'projGet', key: KS, project: 'ab12cd', src: 'stanok', sha: 'W1' }); ck('src stanok + sha копии → same, пометка сохраняется', r.ok && r.data.same && r.data.stale === true && !r.data.data, r);
+for (const k of Object.keys(CACHE)) delete CACHE[k]; WORK = false;
+r = call({ action: 'projGet', key: KS, order: 'К 2111', src: 'stanok' }); ck('копии станка нет → оригинал с noWork', r.ok && r.data.src === 'orig' && r.data.noWork === true && r.data.data === PRJ, r);
 console.log(res.filter(Boolean).length + '/' + res.length); process.exit(res.every(Boolean) ? 0 : 1);

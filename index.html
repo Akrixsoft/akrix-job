@@ -2186,7 +2186,7 @@ function vFixHub(){ const op=FIXES.filter(f=>f.st==='открыта'); if(!op.le
    📐 Чертёж — в карточке заказа, на вкладке «Монтаж» и в «Задачах в цеху» (29.11, на любом этапе), если заказ связан с проектом конструктора (D.prj с сервера).
    Открывает view/?order=… (код конструктора в режиме просмотра); адрес сервера и подпись / ключ — в localStorage akxViewAuth (та же страница GitHub Pages).
    Подпись — «версия от …» копии на телефоне (view держит копию последней версии; обновляет сама при открытии). */
-function vwCopyT(id){ try{ const c=JSON.parse(localStorage.getItem('akxView:o:'+id)||'null'); return c&&(c.saved||c.committed)||''; }catch(e){ return ''; } }
+function vwCopyT(id){ try{ const c=JSON.parse(localStorage.getItem('akxView:o:'+id+'|s')||localStorage.getItem('akxView:o:'+id)||'null'); return c&&(c.saved||c.committed)||''; }catch(e){ return ''; } }   /* 29.11: копия «Станка» (|s) — первой */
 function vwBtn(o){ if(!o||!o.project) return ''; const t=vwCopyT(o.id), m=String(t).match(/^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d)/);
   return `<button class="btn ghost small vwb" data-act="vwOpen" data-o="${esc(o.id)}" style="margin:6px 0;width:100%">📐 Чертёж${m?` <span class="small mute">· копия от ${m[2]}.${m[1]} ${m[3]}</span>`:''}</button>`; }
 function vwBtnS(o){ return o&&o.project?`<button class="btn ghost small vwbs" data-act="vwOpen" data-o="${esc(o.id)}" title="Чертёж изделия">📐</button>`:''; }   /* 29.11: 📐 и на «Задачах в цеху» (производство), на любом этапе — job/PLAN_view3d.md */

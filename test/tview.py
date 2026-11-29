@@ -12,8 +12,10 @@ def ck(n, c, d=''): res.append(bool(c)); print(('OK   ' if c else 'FAIL ') + n, 
 INIT = """(() => { const D = { 'К 2111': [%s, 'ab12cd', 'S1'], 'Т 2410': [%s, 'tr24', 'T1'] }; window.CALLS = [];
   window.VW_MOCK = async b => { CALLS.push(b); await new Promise(r => setTimeout(r, 150)); if (localStorage.getItem('tOff')) throw new Error('Failed to fetch');
     const x = D[b.order]; if (!x) throw new Error('Заказ не найден: ' + b.order);
-    const o = { project: x[1], order: b.order, file: x[1] + '.json', sha: x[2], saved: '2026-11-22 19:05', committed: '2026-11-22 19:06' };
-    if (b.sha === x[2]) o.same = true; else o.data = x[0]; return o; }; })()""" % (json.dumps(T1), json.dumps(T2))
+    const w = b.src === 'stanok' && b.order === 'К 2111', sha = w ? 'W' + x[2] : x[2];   /* 29.11: рабочая копия станка — только у К 2111 */
+    const o = { project: x[1], order: b.order, file: x[1] + '.json', sha, saved: w ? '2026-11-23 10:00' : '2026-11-22 19:05', committed: '2026-11-22 19:06', src: w ? 'stanok' : 'orig' };
+    if (b.src === 'stanok' && !w) o.noWork = true; if (w && localStorage.getItem('tStale')) o.stale = true;
+    if (b.sha === sha) o.same = true; else o.data = x[0]; return o; }; })()""" % (json.dumps(T1), json.dumps(T2))
 def touch(q, typ, pts):
     CDP.send('Input.dispatchTouchEvent', {'type': typ, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(pts)]})
 def drag(q, a, b, n=8):
@@ -33,7 +35,7 @@ with sync_playwright() as p:
     ck('открывается в 3D (основной режим просмотра, 29.11)', q.evaluate('!!SK.iso') and q.inner_text('#vwBar [data-vw="3d"]') == '2D')
     q.click('#vwBar [data-vw="3d"]'); q.wait_for_timeout(500)   # дальше — прежние проверки видов (2D)
     s0 = S(); bar = q.inner_text('#vwBar')
-    ck('загрузка по заказу: проект Тамар Мепе, 24 объекта, «версия от 22.11.26 19:05», один запрос', s0['n'] == 24 and 'Тамар Мепе' in bar and 'версия от 22.11.26 19:05' in bar and q.evaluate('CALLS.length') == 1, [s0['n'], bar])
+    ck('загрузка по заказу: проект Тамар Мепе, 24 объекта, источник «Станок» (копия ПК у станка), «версия от 23.11.26 10:00», один запрос', s0['n'] == 24 and 'Тамар Мепе' in bar and 'версия от 23.11.26 10:00' in bar and q.evaluate('CALLS[0].src') == 'stanok' and q.inner_text('#vwBar [data-vw=\"src\"]') == 'Станок' and q.evaluate('CALLS.length') == 1, [s0['n'], bar])
     g = q.evaluate("() => { const r = $('skc').getBoundingClientRect(), d = $('vwDock').getBoundingClientRect(); return { w: r.width, h: r.height, top: r.top, bot: r.bottom, dock: d.top, dockB: d.bottom, inH: innerHeight } }")
     ck('панель внизу (412 px): холст от верха до панели, панель у нижнего края', g['w'] >= 380 and g['h'] >= 700 and g['top'] < 2 and abs(g['bot'] - g['dock']) < 2 and abs(g['dockB'] - g['inH']) < 2, g)
     z = q.locator('#vwBar [data-vz]').all_inner_texts()
@@ -71,14 +73,25 @@ with sync_playwright() as p:
     q.keyboard.press('Delete'); q.keyboard.press('Control+z'); q.wait_for_timeout(200); ck('клавиши правки не действуют', S()['mods'] == s0['mods'])
     # повторное открытие: копия сразу, sha совпал → данные не передаются
     q.reload(); q.wait_for_function('() => typeof VW !== "undefined" && VW.st === "ok" && !VW.busy', timeout=30000)
-    cl = q.evaluate('CALLS'); ck('повторно: запрос с sha копии → «same», проект из копии', cl[-1].get('sha') == 'S1' and S()['n'] == 24, cl)
+    cl = q.evaluate('CALLS'); ck('повторно: запрос с sha копии → «same», проект из копии', cl[-1].get('sha') == 'WS1' and cl[-1].get('src') == 'stanok' and S()['n'] == 24, cl)
     ck('выход без вопроса «не сохранено»', not dl, dl)
     # нет сети → копия
     q.evaluate("localStorage.setItem('tOff', '1')"); q.reload(); q.wait_for_function('() => typeof VW !== "undefined" && VW.st === "copy"', timeout=30000)
-    bar = q.inner_text('#vwBar'); ck('нет связи → копия на телефоне: чертёж есть, «⚠ нет связи — копия, версия от …»', S()['n'] == 24 and 'нет связи' in bar and '22.11.26 19:05' in bar, bar)
+    bar = q.inner_text('#vwBar'); ck('нет связи → копия на телефоне: чертёж есть, «⚠ нет связи — копия, версия от …»', S()['n'] == 24 and 'нет связи' in bar and '23.11.26 10:00' in bar, bar)
     q.evaluate("localStorage.removeItem('tOff')")
+    # источник: «Станок» ⇄ «Оригинал» — одна кнопка, запоминается, у каждого своя копия; пометки
+    q.reload(); q.wait_for_function('() => typeof VW !== "undefined" && VW.st === "ok" && !VW.busy', timeout=30000)
+    q.click('#vwBar [data-vw="src"]'); q.wait_for_function('() => !VW.busy && VW.cp && VW.cp.src === "orig"', timeout=30000); q.wait_for_timeout(200)
+    bar = q.inner_text('#vwBar'); cl = q.evaluate('CALLS')
+    ck('кнопка → «Оригинал»: запрос src orig, «версия от 22.11.26 19:05», своя копия на телефоне', q.inner_text('#vwBar [data-vw="src"]') == 'Оригинал' and cl[-1].get('src') == 'orig' and 'версия от 22.11.26 19:05' in bar and q.evaluate("!!localStorage.getItem('akxView:o:К 2111') && !!localStorage.getItem('akxView:o:К 2111|s')"), [bar, cl[-1]])
+    q.reload(); q.wait_for_function('() => typeof VW !== "undefined" && VW.st === "ok" && !VW.busy', timeout=30000)
+    ck('выбор «Оригинал» запомнен на телефоне', q.inner_text('#vwBar [data-vw="src"]') == 'Оригинал' and q.evaluate('CALLS').__getitem__(-1).get('src') == 'orig')
+    q.evaluate("localStorage.setItem('tStale', '1')"); q.click('#vwBar [data-vw="src"]'); q.wait_for_function('() => !VW.busy && VW.cp && VW.cp.src === "stanok"', timeout=30000); q.wait_for_timeout(200)
+    ck('«Станок», оригинал изменён позже копии → «⚠ оригинал изменён после копии станка»', '⚠ оригинал изменён после копии станка' in q.inner_text('#vwBar'), q.inner_text('#vwBar'))
+    q.evaluate("localStorage.removeItem('tStale')")
     # заказ с двумя изделиями — чипы
     q.goto(V.as_uri() + '?order=' + 'Т%202410'); q.wait_for_function('() => typeof VW !== "undefined" && VW.st === "ok"', timeout=30000); q.wait_for_timeout(400)
+    ck('у заказа нет копии станка → оригинал, «копии станка нет — оригинал»', 'копии станка нет — оригинал' in q.inner_text('#vwBar'), q.inner_text('#vwBar'))
     chips = q.locator('#vwPr button').all_inner_texts(); ck('два изделия — чипы «Кухня», «Прихожая»', chips == ['Кухня', 'Прихожая'], chips)
     n0 = S()['n']; q.click('#vwPr button >> nth=1'); q.wait_for_timeout(500)
     ck('чип «Прихожая» — другое изделие; чипы — в панели над кнопками, холст до панели', q.evaluate('P.active') == 1 and q.evaluate("Math.abs($('skc').getBoundingClientRect().bottom - $('vwDock').getBoundingClientRect().top) < 2 && $('vwPr').getBoundingClientRect().bottom <= $('vwBar').getBoundingClientRect().top + 1"), q.evaluate('P.active'))
