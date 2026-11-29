@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1241, сборка 2026-11-29 18:59, 8ab71f3526 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1241, сборка 2026-11-29 19:03, a5da6bcae3 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -38152,8 +38152,10 @@ function popVPos(sk, box) { const wr = box.parentElement, c = $('skc'); if (!wr 
    Жесты: 1 палец — сдвиг (2D) / поворот (3D), 2 пальца — масштаб, тап — модуль (выделение — кодом конструктора), двойной тап — вписать.
    Цены, сметы, библиотеки, панели — скрыты. Ничего не пишется обратно ни в Job, ни в akrix-projects.
    29.11 (job/PLAN_view3d.md): открывается в 3D; в 3D все стены равноправны — тап по детали любой стены (VW3), повторный тап — следующая под пальцем, ◌ — полупрозрачно;
-   вращение вверх-вниз инвертировано; скорость — кадр жеста по requestAnimationFrame, пониженное разрешение и без отверстий во время жеста, сцена видеокарты не пересобирается. */
-const VW = { on: true, key: '', q: {}, cp: null, st: '', err: '', busy: false, pt: new Map(), g: null, tap0: 0, sel: null, gest: false, raf: 0, gen: 0, pk: null, bx: null, vm0: null };
+   вращение вверх-вниз инвертировано; скорость — кадр жеста по requestAnimationFrame, пониженное разрешение и без отверстий во время жеста, сцена видеокарты не пересобирается.
+   29.11 вечер (Дмитрий): кнопка «Деталь / Модуль» — что выделяет тап в 3D; вид — три состояния ◌ светлый полупрозрачный → ◐ цвет полупрозрачный → ● сплошной с текстурой (запоминается на телефоне);
+   ⤢ и ⟳ убраны (масштаб пальцами, свежая версия — при открытии); 3D: два пальца — поворот вращением пальцев (на месте) + сдвиг + масштаб; двойной тап по пустому — вписать. */
+const VW = { on: true, key: '', q: {}, cp: null, st: '', err: '', busy: false, pt: new Map(), g: null, tap0: 0, sel: null, gest: false, raf: 0, gen: 0, pk: null, bx: null, vm0: null, sm: 'part', emT: 0, tw: null };
 /* ─── [SUB] VW: стиль и разметка ─── */
 (function vwCss() {
   const s = document.createElement('style'); s.id = 'vwCss';
@@ -38176,6 +38178,7 @@ body.akx-view .sk-cv>*:not(#skc):not(#skGL){display:none!important} body.akx-vie
 #vwCard{position:fixed;left:8px;right:8px;bottom:calc(var(--vwB,100px) + 8px);z-index:51;background:#fff;border:1px solid #E3A83B;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.18);padding:10px 12px;font:14px system-ui,sans-serif;color:#1F2933}
 #vwCard .vw-h{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px} #vwCard .vw-h span{flex:1} #vwCard .vw-h button{width:34px;height:34px;border:1px solid #D8D2C6;border-radius:8px;background:#FAF8F4;font-size:16px}
 #vwCard .vw-d{display:flex;gap:14px;margin-top:6px;font-variant-numeric:tabular-nums;flex-wrap:wrap} #vwCard .vw-d div{line-height:1.2} #vwCard .vw-d i{display:block;font-style:normal;font-size:11px;color:#5B6B76} #vwCard .vw-d b{font-size:18px}
+#vwBar button.vt{font-size:13px;font-weight:600;padding:0 10px;min-width:74px}
 #vwCard .vw-n{margin-left:auto;font-size:12px;font-weight:500;color:#5B6B76;white-space:nowrap}
 body.akx-view #btnFin,body.akx-view #finReg{display:none!important}
 #vwMsg{position:fixed;left:16px;right:16px;top:40%;text-align:center;font:15px system-ui,sans-serif;color:#5B6B76;z-index:48}`;
@@ -38206,7 +38209,7 @@ async function vwApply(c) {
   if (j.P) { try { prjUnpackSide(j); } catch (e) {} try { await prjUnMsr(j); } catch (e) {} }
   const o = prjFix(JSON.parse(JSON.stringify(o0))), pa = VW.cp && VW.cp.project === c.project ? P.active : 0;
   if (pa > 0 && pa < o.products.length) o.active = pa;
-  PRJ.dirty = false; prjSwap(o, ''); PRJ.dirty = false; VW.sel = null; VW.pk = null; VW.gen++; SK.ms = []; SK.sel = null; vwIsoH(); vwFit(); vwPrUi(); vwCardUi(); vwBxSoon();
+  PRJ.dirty = false; prjSwap(o, ''); PRJ.dirty = false; VW.sel = null; VW.pk = null; VW.gen++; SK.ms = []; SK.sel = null; vwIsoH(); vwVmInit(); vwFit(); vwPrUi(); vwCardUi(); vwBxSoon();
 }
 function vwBxSoon() { const go = () => { try { if (SK.iso) vw3Bx(); } catch (e) {} }; clearTimeout(VW.bxT); VW.bxT = setTimeout(() => window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1500 }) : go(), 200); }   /* брусы всех стен — заранее, в простое после открытия: первый тап без задержки */
 function vwIsoH() {   /* 29.11: стены с модулями в 3D не скрываются (скрытие стен — настройка конструктора; в просмотре все стены равноправны), пустые — как в проекте */
@@ -38227,18 +38230,19 @@ const vwD = s => { const m = String(s || '').match(/^(\d{4})-(\d\d)-(\d\d) (\d\d
 function vwDock() { let d = $('vwDock'); if (!d) { d = document.createElement('div'); d.id = 'vwDock'; d.innerHTML = '<div id="vwPr"></div><div id="vwBar"></div>'; document.body.appendChild(d); } return d; }
 function vwBarUi() {   /* панель — внизу над системной полосой телефона (Дмитрий 23.11): название · версия, ← · зоны вида сверху · 3D · ⤢ · ⟳ */
   vwDock(); const b = $('vwBar'); if (!b.dataset.on) { b.dataset.on = 1;
-    b.innerHTML = `<div class="vw-t"><b data-vw-n></b><span data-vw-s></span></div><div class="vw-b"><button data-vw="back" title="Назад в Akrix Job">←</button><span data-vw-z style="display:flex;gap:6px"></span><i></i><button data-vw="semi" title="Полупрозрачно: видны внутренние детали">◌</button><button data-vw="3d" title="3D / виды">3D</button><button data-vw="fit" title="Вписать в экран">⤢</button><button data-vw="re" title="Обновить чертёж">⟳</button></div>`;
+    b.innerHTML = `<div class="vw-t"><b data-vw-n></b><span data-vw-s></span></div><div class="vw-b"><button data-vw="back" title="Назад в Akrix Job">←</button><span data-vw-z style="display:flex;gap:6px"></span><i></i><button data-vw="sm" class="vt" title="Что выделяет тап в 3D: одну деталь или модуль целиком">Деталь</button><button data-vw="vm" title="Вид: светлый полупрозрачный → цвет полупрозрачный → сплошной с текстурой">◌</button><button data-vw="3d" title="3D / виды">3D</button></div>`;
     b.onclick = e => { const a = e.target.closest('[data-vw],[data-vz]'); if (!a) return; if (a.dataset.vz != null) { vwZone(a.dataset.vz); return; } const k = a.dataset.vw;
       if (k === 'back') { if (history.length > 1) history.back(); else location.href = '../'; }
       if (k === '3d') { try { isoToggle(!SK.iso); } catch (x) { SK.iso = !SK.iso; } VW.pk = null; VW.sel = null; SK.ms = []; SK.sel = null; vwCardUi(); vwFit(); vwBarUi(); }
-      if (k === 'semi') vwSemi();
-      if (k === 'fit') vwFit(); if (k === 're') vwLoad(); }; }
+      if (k === 'vm') vwVm();
+      if (k === 'sm') { VW.sm = VW.sm === 'mod' ? 'part' : 'mod'; try { localStorage.setItem('akxViewSm', VW.sm); } catch (x) {} VW.pk = null; if (VW.sel && VW.sel.p3) { VW.sel = null; SK.ms = []; SK.sel = null; SK.dwp = null; vwCardUi(); vwDrawSoon(); } vwBarUi(); } }; }
   const c = VW.cp, nm = typeof P !== 'undefined' && c ? [P.client, P.name].filter(Boolean).join(' · ') || 'Проект' : (VW.q.order ? 'Заказ ' + VW.q.order : 'Чертёж');
   b.querySelector('[data-vw-n]').textContent = nm;
   const s = b.querySelector('[data-vw-s]'), v = c ? 'версия от ' + vwD(c.saved || c.committed) : '';
   s.className = VW.err ? 'err' : ''; s.textContent = VW.busy ? (v ? v + ' · проверка…' : 'загрузка…') : VW.err ? (c ? '⚠ нет связи — копия, ' + v : '⚠ ' + VW.err) : v;
   s.title = VW.err || ''; const i3 = b.querySelector('[data-vw="3d"]'); i3.classList.toggle('on', !!SK.iso); i3.textContent = SK.iso ? '2D' : '3D';
-  const sm = b.querySelector('[data-vw="semi"]'); if (sm) sm.classList.toggle('on', typeof P !== 'undefined' && P.set && P.set.vm === 'semi');
+  const vb = b.querySelector('[data-vw="vm"]'), vm = typeof P !== 'undefined' && P.set ? P.set.vm : ''; if (vb) { const i = VW_VM.indexOf(vm); vb.textContent = VW_VMI[i] || '◌'; vb.title = 'Вид: ' + (VW_VMN[i] || 'как в проекте') + ' — нажать: следующий'; }
+  const sb = b.querySelector('[data-vw="sm"]'); if (sb) { sb.hidden = !SK.iso; sb.textContent = VW.sm === 'mod' ? 'Модуль' : 'Деталь'; sb.classList.toggle('on', VW.sm === 'mod'); }
   vwZoneUi(); vwLayout();
 }
 /* зоны вида сверху (Низ / Верх …) — кнопками панели вместо значков на холсте; та же логика, что клик по значку в конструкторе (видно → полупрозрачно → скрыто), без записи */
@@ -38291,6 +38295,14 @@ function vwTap(x, y) {
   VW.sel = vwSelRead(); skDraw(); vwCardUi();
 }
 function vwRot(dx, dy) { const o = isoS(), [a, b] = isoAB(); o.a = Math.round((((a + dx * 0.4) % 360) + 360) % 360 * 10) / 10; o.b = Math.round(Math.max(-90, Math.min(90, b + dy * 0.4)) * 10) / 10; skDraw(); }   /* 29.11: вверх-вниз инвертировано (тянешь вниз — модель наклоняется вниз); влево-вправо — как было */
+function vwTwist(da, m) {   /* 3D, два пальца: вращение пальцев — поворот модели вокруг вертикали на месте (точка под пальцами остаётся под ними); порог 6° — щипок без поворота */
+  da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI; const T = VW.tw || (VW.tw = { acc: 0, on: false, W: null }); T.acc += da; if (!T.on) { if (Math.abs(T.acc) < 6 * Math.PI / 180) return; T.on = true; da = T.acc; }
+  if (!T.W) T.W = vwPivot(m); const W = T.W, scr = () => { const q = isoPrj()(W[0], W[1], W[2]); return [SK.v.ox + q[0] * SK.v.s, SK.v.oy - q[1] * SK.v.s]; }, s0 = scr();
+  const o = isoS(), [a] = isoAB(); o.a = Math.round((((a - da * 180 / Math.PI) % 360) + 360) % 360 * 10) / 10; const s1 = scr(); SK.v.ox += s0[0] - s1[0]; SK.v.oy += s0[1] - s1[1]; }
+function vwPivot(m) {   /* точка вращения: деталь под пальцами (центр ближней), иначе центр всех деталей; координаты активной стены */
+  const sk = prod().sk, aw = wlOn(sk) ? wlAw(sk) : null, C = h => { const b = h.b; let x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2; if (h.k != null && aw != null && h.k !== String(aw)) [x, z] = wlXf(sk, h.k, aw, x, z); return [x, (b.y0 + b.y1) / 2, z]; };
+  try { const L = vw3Hits(m[0], m[1]); if (L.length) return C(L[0]); const A = vw3Bx(); if (A.length) { const S = [0, 0, 0]; A.forEach(h => { const c = C(h); S[0] += c[0]; S[1] += c[1]; S[2] += c[2]; }); return S.map(v => v / A.length); } } catch (e) {}
+  return [0, 0, 0]; }
 function vwPan(dx, dy) { SK.v.ox += dx; SK.v.oy += dy; skDraw(); }
 const vwOnCv = e => e.target && e.target.id === 'skc';
 ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'dblclick', 'contextmenu', 'wheel', 'click', 'mousedown', 'mouseup', 'touchstart', 'touchmove'].forEach(t => document.addEventListener(t, e => {
@@ -38300,12 +38312,13 @@ const vwOnCv = e => e.target && e.target.id === 'skc';
   if (t === 'pointermove') { if (!VW.pt.has(e.pointerId)) return; const p0 = VW.pt.get(e.pointerId), p1 = vwXY(e);
     if (VW.pt.size >= 2) { const [a, b] = [...VW.pt.values()], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]), m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       VW.pt.set(e.pointerId, p1); const [a2, b2] = [...VW.pt.values()], d1 = Math.hypot(a2[0] - b2[0], a2[1] - b2[1]), m1 = [(a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2];
-      if (d0 > 4 && d1 > 4) { SK.v.ox += m1[0] - m0[0]; SK.v.oy += m1[1] - m0[1]; skZoom(d1 / d0, m1[0], m1[1]); } return; }
+      if (d0 > 4 && d1 > 4) { SK.v.ox += m1[0] - m0[0]; SK.v.oy += m1[1] - m0[1]; if (SK.iso) vwTwist(Math.atan2(a2[1] - b2[1], a2[0] - b2[0]) - Math.atan2(a[1] - b[1], a[0] - b[0]), m1); skZoom(d1 / d0, m1[0], m1[1]); } return; }
     const g = VW.g; if (!g) return; if (!g.moved && Math.hypot(p1[0] - g.x0[0], p1[1] - g.x0[1]) < 8) return; if (!g.moved) vwGest(true); g.moved = true; VW.pt.set(e.pointerId, p1);
     if (SK.iso) vwRot(p1[0] - p0[0], p1[1] - p0[1]); else vwPan(p1[0] - p0[0], p1[1] - p0[1]); return; }
   if (t === 'pointerup' || t === 'pointercancel') { const had = VW.pt.delete(e.pointerId), g = VW.g; if (!had) return; VW.upT = performance.now();
+    if (VW.pt.size < 2) VW.tw = null;
     if (!VW.pt.size) { VW.g = null; if (VW.gest) vwGest(false); if (t === 'pointerup' && g && !g.moved && Date.now() - g.t0 < 600) { const now = Date.now(), [x, y] = g.x0;
-      if (now - VW.tap0 < 330) { VW.tap0 = 0; vwFit(); } else { VW.tap0 = now; vwTap(x, y); } } } }
+      if (SK.iso) vwTap(x, y); else if (now - VW.tap0 < 330) { VW.tap0 = 0; vwFit(); } else { VW.tap0 = now; vwTap(x, y); } } } }   /* 3D: каждый тап — выбор (второй в ту же точку — следующий), двойной по пустому — вписать */
 }, { capture: true, passive: false }));
 window.addEventListener('beforeunload', e => { if (VW.on) e.stopImmediatePropagation(); }, { capture: true });   /* без «Не сохранено» при выходе */
 window.addEventListener('keydown', e => { if (VW.on && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) e.stopImmediatePropagation(); }, { capture: true });   /* горячие клавиши правки — выкл. */
@@ -38348,28 +38361,36 @@ function vw3Hits(x, y) {   /* детали под точкой экрана, о�
     if (d > -Infinity) out.push({ h, d }); }
   return out.sort((a, b) => b.d - a.d).map(o => o.h).filter(h => { const u = h.k + '|' + h.key; if (seen.has(u)) return false; seen.add(u); return true; }); }
 function vw3Tap(x, y) {
-  const L0 = VW.pk, same = L0 && Math.hypot(x - L0.x, y - L0.y) <= 14 && VW.sel && VW.sel.p3, L = same ? L0.L : vw3Hits(x, y);
-  if (!L.length) { const was = !!(VW.sel || SK.ms.length); VW.pk = null; VW.sel = null; SK.ms = []; SK.sel = null; SK.dwp = null; vwCardUi(); if (was) vwDrawSoon(); return; }
-  const i = same ? (L0.i + 1) % L.length : 0; VW.pk = { x, y, L, i }; vw3Sel(L[i], i, L.length); }
+  const L0 = VW.pk, same = L0 && L0.sm === VW.sm && Math.hypot(x - L0.x, y - L0.y) <= 14 && VW.sel && VW.sel.p3;
+  let L = same ? L0.L : vw3Hits(x, y); if (!same && VW.sm === 'mod') { const u = new Set(); L = L.filter(h => { const k = h.k + '|' + h.mid; if (u.has(k)) return false; u.add(k); return true; }); }   /* модуль — по ближней детали, дальше — следующий модуль под пальцем */
+  if (!L.length) { const now = Date.now(); if (now - VW.emT < 400) { VW.emT = 0; vwFit(); return; } VW.emT = now;   /* двойной тап по пустому — вписать */
+    const was = !!(VW.sel || SK.ms.length); VW.pk = null; VW.sel = null; SK.ms = []; SK.sel = null; SK.dwp = null; vwCardUi(); if (was) vwDrawSoon(); return; }
+  const i = same ? (L0.i + 1) % L.length : 0; VW.pk = { x, y, L, i, sm: VW.sm }; vw3Sel(L[i], i, L.length); }
 function vw3Sel(h, i, n) {
   let sk = prod().sk; const aw = wlOn(sk) ? wlAw(sk) : null;
   if (h.k != null && aw != null && h.k !== String(aw)) { const f = { save, skModUi, skList, skDraw }; save = () => {}; skModUi = () => {}; skList = () => {}; skDraw = () => {};   /* смена стены — без записи и перерисовки панелей (просмотр); кадр — один, ниже */
     try { wlSetWall(h.k); } finally { ({ save, skModUi, skList, skDraw } = f); } sk = prod().sk; }
   const mi = sk.mods.findIndex(o => o.id === h.mid); if (mi < 0) { VW.sel = null; vwCardUi(); vwDrawSoon(); return; } const m = sk.mods[mi];
+  const mn = m.k === 'fac' ? 'Фасад ' + mNo(m) : m.k === 'part' ? 'Деталь ' + mNo(m) : m.k ? lyN(sk, lyOf(m)) + ' ' + mNo(m) : 'М' + mNo(m), w = h.k != null && aw != null ? 'С' + wlNo(sk, h.k) : '';
+  if (VW.sm === 'mod') { SK.ms = [mi]; SK.sel = { m: mi, e: null, p: null }; SK.dwp = null; SK.g = null;   /* модуль целиком: габарит всех его деталей в осях его стены */
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; vw3Bx().forEach(q => { if (q.k !== h.k || q.mid !== h.mid) return; const b = q.b; (b.c8 || [[b.x0, b.y0, b.z0], [b.x1, b.y1, b.z1]]).forEach(P => { for (let j = 0; j < 3; j++) { lo[j] = Math.min(lo[j], P[j]); hi[j] = Math.max(hi[j], P[j]); } }); });
+    VW.sel = { p3: 1, w, mn, pn: '', H: hi[1] - lo[1], W: hi[0] - lo[0], D: hi[2] - lo[2], i, n }; vwCardUi(); vwDrawSoon(); return; }
   const e = h.eid != null && m.els ? m.els.findIndex(q => q.id === h.eid) : -1;
   SK.ms = [mi]; SK.sel = { m: mi, e: e >= 0 ? e : null, p: h.p, d: h.dk ?? null, dwp: h.pk }; SK.dwp = h.pk; SK.g = null;
   const b = h.b, ex = j => b.c8 ? Math.max(...b.c8.map(q => q[j])) - Math.min(...b.c8.map(q => q[j])) : [b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0][j];
-  const mn = m.k === 'fac' ? 'Фасад ' + mNo(m) : m.k === 'part' ? 'Деталь ' + mNo(m) : m.k ? lyN(sk, lyOf(m)) + ' ' + mNo(m) : 'М' + mNo(m);
   let pn = ''; if (h.key !== m.id) { if (e >= 0) pn = m.els[e].o === 'h' ? 'полка' : 'перегородка'; else if (h.p && PR_NM[h.p]) pn = PR_NM[h.p]; else { try { const d = pdPart(h.key); pn = d && d.p && d.p.nm || ''; } catch (x) {} } if (!pn) pn = h.kind === 'back' ? 'задняя' : h.kind === 'dw' ? 'ящик' : ''; }
-  VW.sel = { p3: 1, w: h.k != null && aw != null ? 'С' + wlNo(sk, h.k) : '', mn, pn, H: ex(1), W: ex(0), D: ex(2), i, n };
+  VW.sel = { p3: 1, w, mn, pn, H: ex(1), W: ex(0), D: ex(2), i, n };
   vwCardUi(); vwDrawSoon(); }
 function vwDrawSoon() {   /* карточка — сразу (следующий кадр экрана), подсветка в 3D — следом: сборка сцены (особенно после смены стены) не задерживает ответ на тап */
   clearTimeout(VW.dT); cancelAnimationFrame(VW.dR); VW.dR = requestAnimationFrame(() => { VW.dT = setTimeout(() => { if (!VW.gest) skDraw(); }, 0); }); }
 function vwCard3(c, q) { const f = v => { const n = Math.round(+v * 10) / 10; return isFinite(n) ? String(n).replace('.', ',') : '—'; };
-  c.innerHTML = `<div class="vw-h"><span>${esc([q.w, q.mn, q.pn].filter(Boolean).join(' · '))}</span>${q.n > 1 ? `<span class="vw-n" title="Под пальцем ${q.n} деталей; ещё тап в ту же точку — следующая">${q.i + 1} из ${q.n}</span>` : ''}<button data-vwx title="Закрыть">✕</button></div>
+  c.innerHTML = `<div class="vw-h"><span>${esc([q.w, q.mn, q.pn].filter(Boolean).join(' · '))}</span>${q.n > 1 ? `<span class="vw-n" title="Под пальцем ${q.n}; ещё тап в ту же точку — следующий">${q.i + 1} из ${q.n}</span>` : ''}<button data-vwx title="Закрыть">✕</button></div>
     <div class="vw-d"><div><i>Высота</i><b>${f(q.H)}</b></div><div><i>Ширина</i><b>${f(q.W)}</b></div><div><i>Глубина</i><b>${f(q.D)}</b></div></div>`; }
-function vwSemi() {   /* ◌ — «Полупрозрачный» конструктора (грани светлые, рёбра тёмные); повторно — вид проекта; только в памяти */
-  if (P.set.vm === 'semi') { P.set.vm = VW.vm0 && VW.vm0 !== 'semi' ? VW.vm0 : 'color'; } else { VW.vm0 = P.set.vm || 'wire'; P.set.vm = 'semi'; } skDraw(); vwBarUi(); }
+const VW_VM = ['semi', 'color', 'tex'], VW_VMI = ['◌', '◐', '●'], VW_VMN = ['светлый полупрозрачный', 'цвет полупрозрачный', 'сплошной с текстурой'];
+function vwVm() {   /* вид: ◌ «Полупрозрачный» (грани светлые, рёбра тёмные) → ◐ «Цвет материала» (полупрозрачно) → ● «Текстура» (сплошной) — режимы конструктора; запоминается на телефоне */
+  const i = VW_VM.indexOf(P.set.vm), v = VW_VM[(i + 1) % VW_VM.length]; P.set.vm = v; try { localStorage.setItem('akxViewVm', v); } catch (e) {} skDraw(); vwBarUi(); }
+function vwVmInit() { let v = ''; try { v = localStorage.getItem('akxViewVm') || ''; } catch (e) {} if (VW_VM.includes(v)) P.set.vm = v; else if (!VW_VM.includes(P.set.vm)) P.set.vm = 'semi';   /* каркас (линии) на телефоне — светлый полупрозрачный */
+  try { const m = localStorage.getItem('akxViewSm'); if (m === 'mod' || m === 'part') VW.sm = m; } catch (e) {} }
 /* ─── [SUB] VW: старт — после INIT конструктора ─── */
 async function vwStart() {
   try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js'); } catch (e) {}   /* страница — офлайн */

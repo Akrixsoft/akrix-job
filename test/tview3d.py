@@ -2,7 +2,8 @@
 # tview3d: просмотр чертежа в Akrix Job — 3D, все стены равноправны (job/PLAN_view3d.md, 29.11.2026). Телефон 412 px, касания (CDP).
 #  Проекты: Ольга · Горгасали (С1 / С2, calc/build/audit/prj_gorgasali_d4.json) и Кети М. Геловани (3 стены, Projects/).
 #  Проверки: открытие в 3D; модули всех стен в сцене (не скрыты); тап по детали каждой стены → стена активна, камера на месте, выделение, карточка
-#  «С№ · модуль · деталь» + В → Ш → Г; повторный тап — следующая деталь под пальцем (по кругу); ◌ — «Полупрозрачный» и обратно;
+#  «С№ · модуль · деталь» + В → Ш → Г; повторный тап — следующая деталь под пальцем (по кругу); вид ◌ → ◐ → ●; «Деталь / Модуль»; двойной тап по пустому — вписать;
+#  два пальца — поворот вращением пальцев на месте;
 #  вращение: вниз — наклон растёт (инверсия), вправо — как было; во время жеста — холст 1×, после — полное разрешение; проект не меняется; без ошибок и записи.
 #  Оба способа отрисовки: холст (gl3 = 0) и видеокарта (gl3 = 1, SwiftShader).
 #  python3 tview3d.py [akrix-job/view/index.html] [akrix-soft]
@@ -56,11 +57,37 @@ def run(p, nm, gl):
             ck(tag + f'  повторный тап — следующая деталь под пальцем ({n}), по кругу к первой; «2 из {n}»', h[1] != h[0] and ('2 из %d' % n) in seq[1] and h[n] == h[0] and E('VW.pk.i') == 0, seq)
     # пустое место — выделение снято
     tap(lft + 30, top + 30); ck(tag + 'тап по пустому — карточки нет, выделение снято', not E("!!$('vwCard')") and not E('SK.ms.length'))
+    E("() => { SK.v.s *= 1.7; skDraw(); }"); s9 = E('SK.v.s'); tch('touchStart', [(lft + 30, top + 30)]); tch('touchEnd', []); q.wait_for_timeout(100); tch('touchStart', [(lft + 30, top + 30)]); tch('touchEnd', []); q.wait_for_timeout(500)
+    ck(tag + 'двойной тап по пустому — вписать; кнопок ⤢ ⟳ нет', abs(E('SK.v.s') - s9 / 1.7) / s9 < 0.05 and not q.locator('#vwBar [data-vw="fit"], #vwBar [data-vw="re"]').count(), [s9, E('SK.v.s')])
+    # два пальца: вращение пальцев по часовой — поворот на месте (точка под пальцами — на месте), нижняя (ближняя) точка круга уходит влево
+    c = E("[$('skc').clientWidth / 2, $('skc').clientHeight / 2]"); a0 = E('isoAB()[0]')
+    W = E("([x, y]) => vwPivot([x, y])", c); S0 = E("W => { const q = isoPrj()(...W); return [SK.v.ox + q[0] * SK.v.s, SK.v.oy - q[1] * SK.v.s]; }", W)
+    near = E("""W => { const P3 = isoPrj(); let best = null; for (let t = 0; t < 360; t += 5) { const r = t * Math.PI / 180, p = [W[0] + 600 * Math.cos(r), W[1], W[2] + 600 * Math.sin(r)], q = P3(...p); if (!best || q[1] < best.v) best = { v: q[1], p }; } return best.p; }""", W)
+    sx0 = E("p => SK.v.ox + isoPrj()(...p)[0] * SK.v.s", near)
+    import math
+    R0 = 90; cx, cy = c[0] + lft, c[1] + top
+    pts = lambda ang: [(cx + R0 * math.cos(ang), cy + R0 * math.sin(ang)), (cx - R0 * math.cos(ang), cy - R0 * math.sin(ang))]
+    tch('touchStart', pts(0))
+    for i in range(1, 13): tch('touchMove', pts(math.radians(3 * i))); q.wait_for_timeout(20)
+    tch('touchEnd', []); q.wait_for_timeout(500)
+    a1 = E('isoAB()[0]'); S1 = E("W => { const q = isoPrj()(...W); return [SK.v.ox + q[0] * SK.v.s, SK.v.oy - q[1] * SK.v.s]; }", W); sx1 = E("p => SK.v.ox + isoPrj()(...p)[0] * SK.v.s", near)
+    da = ((a1 - a0 + 540) % 360) - 180
+    ck(tag + 'два пальца: вращение по часовой 36° — поворот ≈ 36° (с порога 6° — без потери угла), точка под пальцами на месте (< 3 px), ближняя сторона уходит влево', 30 < abs(da) < 40 and math.hypot(S1[0] - S0[0], S1[1] - S0[1]) < 3 and sx1 < sx0, [a0, a1, S0, S1, sx0, sx1])
     # ◌
-    vm0 = E('P.set.vm || "wire"'); q.click('#vwBar [data-vw="semi"]'); q.wait_for_timeout(300)
-    on = E('P.set.vm') == 'semi' and 'on' in (q.get_attribute('#vwBar [data-vw="semi"]', 'class') or '')
-    q.click('#vwBar [data-vw="semi"]'); q.wait_for_timeout(300)
-    ck(tag + f'◌ — «Полупрозрачный» (грани светлые, рёбра тёмные), повторно — прежний вид ({vm0})', on and E('P.set.vm || "wire"') == (vm0 if vm0 != 'semi' else 'color'))
+    seq = [E('P.set.vm')]; ic = [q.inner_text('#vwBar [data-vw="vm"]')]
+    for i in range(3): q.click('#vwBar [data-vw="vm"]'); q.wait_for_timeout(300); seq.append(E('P.set.vm')); ic.append(q.inner_text('#vwBar [data-vw="vm"]'))
+    ck(tag + 'вид: три состояния по кругу ◌ semi → ◐ color → ● tex, запоминается на телефоне', set(seq[:3]) == {'semi', 'color', 'tex'} and seq[3] == seq[0] and dict(zip(seq, ic)) == {'semi': '◌', 'color': '◐', 'tex': '●'} and E("localStorage.getItem('akxViewVm')") == seq[3], [seq, ic])
+    # режим «Модуль»: тап выделяет модуль целиком, карточка — габарит модуля; повторный тап — следующий модуль
+    q.click('#vwBar [data-vw="sm"]'); q.wait_for_timeout(200)
+    pm = E("""() => { const sk = prod().sk, cw = $('skc').clientWidth, ch = $('skc').clientHeight; for (let y = 60; y < ch - 60; y += 24) for (let x = 40; x < cw - 40; x += 24) { const L = vw3Hits(x, y), M = new Set(L.map(h => h.k + '|' + h.mid)); if (M.size >= 2) return { x, y, n: M.size }; } return null; }""")
+    if pm:
+        tap(pm['x'] + lft, pm['y'] + top); c1 = E("() => ({ card: $('vwCard').innerText.replace(/\\n/g, ' '), sel: SK.sel, mod: prod().sk.mods[SK.ms[0]] && [mH(prod().sk.mods[SK.ms[0]]), mW(prod().sk.mods[SK.ms[0]])], lb: $('#vwBar [data-vw=\"sm\"]') ? '' : '' })")
+        lb = q.inner_text('#vwBar [data-vw="sm"]')
+        ok = c1['sel'] and c1['sel']['e'] is None and not c1['sel']['p'] and lb == 'Модуль' and ('из %d' % pm['n']) in c1['card']
+        tap(pm['x'] + lft, pm['y'] + top); c2 = E("$('vwCard').innerText.split('\\n')[0]")
+        ck(tag + f'«Модуль»: тап — модуль целиком (В / Ш модуля, «1 из {pm["n"]}»), повторный — следующий модуль', ok and c2 != c1['card'].split(' 1 из')[0], [c1, c2, lb])
+    else: ck(tag + '«Модуль»: точка с двумя модулями под пальцем найдена', False)
+    q.click('#vwBar [data-vw="sm"]'); q.wait_for_timeout(200); ck(tag + 'кнопка → снова «Деталь»', q.inner_text('#vwBar [data-vw="sm"]') == 'Деталь')
     # вращение: вниз → наклон больше; вправо → поворот больше (как было); во время жеста — 1×
     def drag(a, b2, n=10, mid=None):
         tch('touchStart', [a])
