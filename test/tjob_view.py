@@ -31,9 +31,11 @@ with sync_playwright() as p:
     E("() => { S.tab = 'borders'; S.role = 'boss'; render(); }"); pg.wait_for_timeout(200)
     if not pg.locator('details.ord[data-ord="К 2111"][open]').count(): pg.click('details.ord[data-ord="К 2111"] summary'); pg.wait_for_timeout(200)
     e0 = list(errs); nav = []; pg.on('framenavigated', lambda f: nav.append(f.url) if f == pg.main_frame else None)
+    AU = []; pg.expose_function('__au', lambda v: AU.append(v))   # view/ — другой документ (file://): запись akxViewAuth ловится в момент записи
+    E("() => { const s0 = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'akxViewAuth') __au(v); return s0.apply(this, arguments); }; }")
     pg.click('details.ord[data-ord="К 2111"] [data-act=vwOpen]'); pg.wait_for_timeout(800)
     ck('нажатие → view/?order=К 2111', any('/view/?order=' + '%D0%9A%202111' in u for u in nav), nav)
-    au = json.loads(E("() => localStorage.getItem('akxViewAuth')") or '{}')
+    au = json.loads(AU[-1] if AU else '{}')
     ck('akxViewAuth: адрес сервера и ключ телефона (без Telegram)', au.get('key') == 'a' * 48 and 'api' in au and not au.get('init'), au)
     ck('без ошибок (до перехода на view/)', not e0, e0[:3])
     b.close()

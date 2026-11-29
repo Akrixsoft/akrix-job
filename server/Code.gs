@@ -102,7 +102,10 @@ function doGet(){ return ContentService.createTextOutput('Akrix Job API рабо
 function doPost(e){   /* LOG (29.11): каждое обращение — одна строка в журнале выполнений: действие, время, кэш листов (попал / прочитал) */
   const t0 = Date.now(); let a = '?'; try { a = e && e.parameter && e.parameter.tg ? 'tg' : (JSON.parse(e.postData.contents).action || '?'); } catch (x) {}
   RD_ST = { h: 0, m: 0 }; let ok = true; try { return doPost0_(e); } catch (x) { ok = false; throw x; }
-  finally { try { console.log('API ' + a + ' ' + (Date.now() - t0) + ' мс' + (RD_ST.h + RD_ST.m ? ' · листы: кэш ' + RD_ST.h + ', чтение ' + RD_ST.m : '') + (ok ? '' : ' · ошибка')); } catch (x) {} } }
+  finally { try { const s = 'API ' + a + ' ' + (Date.now() - t0) + ' мс' + (RD_ST.h + RD_ST.m ? ' · листы: кэш ' + RD_ST.h + ', чтение ' + RD_ST.m : '') + (ok ? '' : ' · ошибка'); console.log(s); logPut_(s); } catch (x) {} } }
+/* LOG2 (29.11): строки журнала веб-приложения в журнале выполнений не видны — копия в кэше скрипта (последние 300, 6 ч); посмотреть — запустить logShow() в редакторе */
+function logPut_(s){ try { const c = CacheService.getScriptCache(), a = JSON.parse(c.get('apilog') || '[]'); a.push(Utilities.formatDate(new Date(), TZ, 'dd.MM HH:mm:ss') + ' ' + s); while (a.length > 300) a.shift(); c.put('apilog', JSON.stringify(a), 21600); } catch (x) {} }
+function logShow(){ const a = JSON.parse(CacheService.getScriptCache().get('apilog') || '[]'); console.log(a.join('\n') || 'пусто'); return a.length; }
 function doPost0_(e){
   let out;
   if (e && e.parameter && e.parameter.tg){   // вебхук Telegram: кнопки и команды в чате бота
