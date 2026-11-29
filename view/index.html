@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1250, сборка 2026-11-29 22:50, 1db4746220 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1250, сборка 2026-11-29 22:55, 7dd874ca02 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -38544,7 +38544,7 @@ const VW = { on: true, key: '', q: {}, cp: null, st: '', err: '', busy: false, p
 (function vwCss() {
   const s = document.createElement('style'); s.id = 'vwCss';
   s.textContent = `body.akx-view{overflow:hidden;touch-action:none;overscroll-behavior:none}
-body.akx-view>*:not(main):not(#vwDock):not(#vwCard):not(#vwDr):not(#vwAs):not(#skPDN):not(#toast){display:none!important} #vwDr[hidden],#vwAs[hidden]{display:none!important}
+body.akx-view>*:not(main):not(#vwDock):not(#vwCard):not(#vwDr):not(#vwAs):not(#skPDN):not(#vwWl):not(#toast){display:none!important} #vwDr[hidden],#vwAs[hidden]{display:none!important}
 body.akx-view main>*:not(#prodCard){display:none!important} body.akx-view #prodCard>*:not(#sketch){display:none!important}
 body.akx-view #sketch>*:not(.sk-wrap){display:none!important} body.akx-view .sk-wrap>*:not(.sk-cv){display:none!important}
 body.akx-view main,body.akx-view #prodCard,body.akx-view #sketch,body.akx-view .sk-wrap{margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important}
@@ -38629,12 +38629,13 @@ const vwD = s => { const m = String(s || '').match(/^(\d{4})-(\d\d)-(\d\d) (\d\d
 function vwDock() { let d = $('vwDock'); if (!d) { d = document.createElement('div'); d.id = 'vwDock'; d.innerHTML = '<div id="vwPr"></div><div id="vwBar"></div>'; document.body.appendChild(d); } return d; }
 function vwBarUi() {   /* панель — внизу над системной полосой телефона (Дмитрий 23.11): название · версия, ← · зоны вида сверху · 3D · ⤢ · ⟳ */
   vwDock(); const b = $('vwBar'); if (!b.dataset.on) { b.dataset.on = 1;
-    b.innerHTML = `<div class="vw-t"><b data-vw-n></b><span data-vw-s></span></div><div class="vw-b"><button data-vw="back" title="Назад в Akrix Job">←</button><span data-vw-z style="display:flex;gap:6px"></span><i></i><button data-vw="src" class="vt" title="Источник: рабочая копия ПК у станка / оригинал">Станок</button><button data-vw="sm" class="vt" title="Что выделяет тап в 3D: одну деталь или модуль целиком">Деталь</button><button data-vw="vm" title="Вид: светлый полупрозрачный → цвет полупрозрачный → сплошной с текстурой">◌</button><button data-vw="3d" title="3D / виды">3D</button></div>`;
+    b.innerHTML = `<div class="vw-t"><b data-vw-n></b><span data-vw-s></span></div><div class="vw-b"><button data-vw="back" title="Назад в Akrix Job">←</button><span data-vw-z style="display:flex;gap:6px"></span><i></i><button data-vw="src" class="vt" title="Источник: рабочая копия ПК у станка / оригинал">Станок</button><button data-vw="wl" class="vt" title="Стены: точки крепежа для монтажа — размеры от края стены и от пола">Стены</button><button data-vw="sm" class="vt" title="Что выделяет тап в 3D: одну деталь или модуль целиком">Деталь</button><button data-vw="vm" title="Вид: светлый полупрозрачный → цвет полупрозрачный → сплошной с текстурой">◌</button><button data-vw="3d" title="3D / виды">3D</button></div>`;
     b.onclick = e => { const a = e.target.closest('[data-vw],[data-vz]'); if (!a) return; if (a.dataset.vz != null) { vwZone(a.dataset.vz); return; } const k = a.dataset.vw;
       if (k === 'back') { if (history.length > 1) history.back(); else location.href = '../'; }
       if (k === '3d') { try { isoToggle(!SK.iso); } catch (x) { SK.iso = !SK.iso; } VW.pk = null; VW.sel = null; SK.ms = []; SK.sel = null; vwCardUi(); vwFit(); vwBarUi(); }
       if (k === 'vm') vwVm();
       if (k === 'src') vwSrc();
+      if (k === 'wl') vwWlOpen();
       if (k === 'sm') { VW.sm = VW.sm === 'mod' ? 'part' : 'mod'; try { localStorage.setItem('akxViewSm', VW.sm); } catch (x) {} VW.pk = null; if (VW.sel && VW.sel.p3) { VW.sel = null; SK.ms = []; SK.sel = null; SK.dwp = null; vwCardUi(); vwDrawSoon(); } vwBarUi(); } }; }
   const c = VW.cp, nm = typeof P !== 'undefined' && c ? [P.client, P.name].filter(Boolean).join(' · ') || 'Проект' : (VW.q.order ? 'Заказ ' + VW.q.order : 'Чертёж');
   b.querySelector('[data-vw-n]').textContent = nm;
@@ -38643,6 +38644,7 @@ function vwBarUi() {   /* панель — внизу над системной 
   s.className = VW.err ? 'err' : c && (c.stale || c.noWork) ? 'wn' : ''; s.textContent = VW.busy ? (v ? v + ' · проверка…' : 'загрузка…') : VW.err ? (c ? '⚠ нет связи — копия, ' + v : '⚠ ' + VW.err) : v;
   s.title = VW.err || ''; const i3 = b.querySelector('[data-vw="3d"]'); i3.classList.toggle('on', !!SK.iso); i3.textContent = SK.iso ? '2D' : '3D';
   const vb = b.querySelector('[data-vw="vm"]'), vm = typeof P !== 'undefined' && P.set ? P.set.vm : ''; if (vb) { const i = VW_VM.indexOf(vm); vb.textContent = VW_VMI[i] || '◌'; vb.title = 'Вид: ' + (VW_VMN[i] || 'как в проекте') + ' — нажать: следующий'; }
+  { const wb = b.querySelector('[data-vw="wl"]'); if (wb) { let on = false; try { on = !!VW.cp && typeof mntWallPts === 'function' && wlOn(prod().sk); } catch (e) {} wb.hidden = !on; } }
   const sb = b.querySelector('[data-vw="sm"]'); if (sb) { sb.hidden = !SK.iso; sb.textContent = VW.sm === 'mod' ? 'Модуль' : 'Деталь'; sb.classList.toggle('on', VW.sm === 'mod'); }
   vwZoneUi(); vwLayout();
 }
@@ -38884,6 +38886,102 @@ function vwAsBind(box) {   /* жесты окна сборки: перехват
       const i = same ? (L0.i + 1) % L.length : 0; VWA.pk = { x, y, L, i }; ASM.hl = L[i]; vwAsDraw(); vwAsUi(); } };
   box.addEventListener('pointerup', up, true); box.addEventListener('pointercancel', up, true);
   addEventListener('resize', () => { if (VWA.on) vwAsDraw(); }); }
+/* ─── [SUB] VWW: стены — точки крепежа для монтажа, только просмотр (29.11, job/TO_JOB_wallpts.md; записка calc/TO_FURN_wallpts.md). Данные — функции конструктора
+   mntWallPts / mntWallOpens / mntFloor (v1248–v1249, один источник), здесь только показ: развёртка стены изнутри помещения (x слева направо, y — от нуля проекта),
+   модули (корпуса, фасады, техника), планки, проёмы, перепад пола, точки. Тап по точке — размер от края стены (слева / справа — кнопка, запоминается на телефоне)
+   и снизу от пола в базе (bx / by при перепаде), выноски на чертеже; проём между краем и точкой — предупреждение. Повторный тап там же — следующая точка рядом.
+   Список уровней: высота от пола → все точки на ней от выбранного края и расстояния между соседними; тап по строке — уровень на чертеже. ─── */
+const VWW = { on: false, W: [], k: '', sel: null, lv: null, v: null, pt: new Map(), g: null, tap0: 0, side: 'L', hit: null };
+const vwF1 = v => String(Math.round(+v));   /* без разделителя тысяч — как в конструкторе */
+function vwWlData() { const sk = prod().sk, on = typeof wlOn === 'function' && wlOn(sk); if (!on || typeof mntWallPts !== 'function') return [];
+  let P = [], O = [], F = []; try { P = mntWallPts(sk); } catch (e) { console.warn('mntWallPts', e); } try { O = mntWallOpens(sk); } catch (e) {} try { F = typeof mntFloor === 'function' ? mntFloor(sk) : []; } catch (e) {}
+  const M = {}; try { wlEach(sk, k => { M[String(k)] = sk.mods.filter(m => !m.hid && (!m.k || m.k === 'fac' || m.k === 'ap') && num(m.W) > 0 && num(m.H) > 0).map(m => ({ k: m.k || '', x: num(m.x), y: num(m.y), w: num(m.W), h: num(m.H) })); }); } catch (e) { console.warn('wlEach', e); }
+  const g = wlGeo(sk); return wlWalls(sk).map((w, i) => { const k = String(w.id), L = Math.round(g.L[i]); let c0 = wlH(sk), c1 = c0; try { c0 = wlCeil(sk, w.id, 0); c1 = wlCeil(sk, w.id, L); } catch (e) {}
+    return { k, wn: wlLbl(sk, w.id), isl: !!w.isl, L, c0, c1, pts: P.filter(p => p.k === k), op: O.filter(o => o.k === k), st: ((F.find(f => f.k === k) || {}).st) || [], mods: M[k] || [] }; })
+    .filter(w => !w.isl && (w.pts.length || w.mods.some(m => !m.k))); }
+function vwWl() { return VWW.W.find(w => w.k === VWW.k) || null; }
+function vwWlOpen() { VWW.W = vwWlData(); if (!VWW.W.length) { toast('Стены: в изделии нет стен с модулями'); return; }
+  try { VWW.side = localStorage.getItem('akxViewWlSide') === 'R' ? 'R' : 'L'; } catch (e) {}
+  const aw = String(wlAw(prod().sk)), wp = VWW.W.filter(w => w.pts.length); if (!VWW.W.some(w => w.k === VWW.k)) VWW.k = (wp.find(w => w.k === aw) || wp[0] || VWW.W[0]).k;
+  Object.assign(VWW, { on: true, sel: null, lv: null, v: null, hit: null });
+  let w = $('vwWl'); if (!w) { w = document.createElement('div'); w.id = 'vwWl'; document.body.appendChild(w);
+    w.innerHTML = `<div class="vl-h"><button data-vl="x" title="Назад к 3D">←</button><div class="vl-w" data-vl-w></div><button data-vl="s" class="vt" title="Размер по горизонтали — от левого или правого края стены (вид из помещения)">от лев.</button></div><canvas id="vwWc"></canvas><div class="vl-i"><div data-vl-c></div><div class="vl-l" data-vl-l></div></div>`;
+    w.onclick = e => { const a = e.target.closest('[data-vl],[data-vk],[data-vy]'); if (!a) return;
+      if (a.dataset.vl === 'x') vwWlClose(); if (a.dataset.vl === 's') { VWW.side = VWW.side === 'L' ? 'R' : 'L'; try { localStorage.setItem('akxViewWlSide', VWW.side); } catch (x) {} vwWlUi(); }
+      if (a.dataset.vk != null) { VWW.k = a.dataset.vk; VWW.sel = null; VWW.lv = null; VWW.v = null; vwWlUi(); }
+      if (a.dataset.vy != null) { VWW.lv = VWW.lv === a.dataset.vy ? null : a.dataset.vy; if (VWW.sel && vwWlLk(VWW.sel) !== VWW.lv) VWW.sel = null; vwWlUi(); } };
+    vwWlBind($('vwWc')); }
+  w.hidden = false; vwWlUi(); }
+function vwWlClose() { VWW.on = false; const w = $('vwWl'); if (w) w.hidden = true; }
+const vwWlLk = p => (p.bx == null ? '' : p.bx + '/' + p.bh + '/') + p.by;   /* уровень: высота от пола в своей базе */
+const vwWlDx = (p, w) => VWW.side === 'L' ? p.x : w.L - p.x;
+function vwWlLv(w) { const G = new Map(); w.pts.forEach(p => { const k = vwWlLk(p); if (!G.has(k)) G.set(k, { k, by: p.by, bx: p.bx, bh: p.bh, y: p.y, P: [] }); G.get(k).P.push(p); });
+  return [...G.values()].map(l => ({ ...l, P: l.P.sort((a, b) => vwWlDx(a, w) - vwWlDx(b, w)) })).sort((a, b) => b.y - a.y); }
+function vwWlOpIn(p, w) { const a = VWW.side === 'L' ? 0 : p.x, b = VWW.side === 'L' ? p.x : w.L; return w.op.filter(o => o.x1 > a && o.x0 < b); }
+function vwWlUi() { const w = $('vwWl'), W = vwWl(); if (!w || !W) return;
+  w.querySelector('[data-vl-w]').innerHTML = VWW.W.map(q => `<button data-vk="${esc(q.k)}" class="${q.k === VWW.k ? 'on' : ''}">${esc(q.wn)}<small>${q.pts.length || ''}</small></button>`).join('');
+  const sb = w.querySelector('[data-vl="s"]'); sb.textContent = VWW.side === 'L' ? 'от лев.' : 'от прав.'; sb.classList.toggle('on', VWW.side === 'R');
+  const s = VWW.sel, C = w.querySelector('[data-vl-c]'), ed = VWW.side === 'L' ? 'слева' : 'справа';
+  if (s) { const op = vwWlOpIn(s, W);
+    C.className = 'vl-c'; C.innerHTML = `<div class="vl-ch">${esc(s.mod)} · ${esc(s.hw || 'крепёж')} · ${esc(s.n)}<span>${esc(s.side)} бок${s.dbl ? ' · общая планка' : ''}${s.d ? ' · ' + esc(s.d) : ''}</span></div>`
+      + `<div class="vl-d"><div><i>${ed}</i><b>${vwF1(vwWlDx(s, W))}</b></div><div><i>снизу</i><b>${vwF1(s.by)}</b></div><div><i>стена ${esc(W.wn)}</i>${vwF1(W.L)}</div></div>`
+      + (s.bx != null ? `<div class="vl-n">Пол с перепадом: снизу — от пола у стены на ${vwF1(VWW.side === 'L' ? s.bx : W.L - s.bx)} ${ed} (уровень ${s.bh > 0 ? '+' : ''}${s.bh}), от нуля проекта ${vwF1(s.y)}</div>` : '')
+      + op.map(o => `<div class="vl-n wn">⚠ Между краем и точкой — ${o.t === 'door' ? 'дверь' : 'окно'} ${vwF1(VWW.side === 'L' ? o.x0 : W.L - o.x1)}–${vwF1(VWW.side === 'L' ? o.x1 : W.L - o.x0)} ${ed}</div>`).join(''); }
+  else { C.className = 'vl-c0'; C.textContent = W.pts.length ? 'Тап по точке — размеры; строка уровня — все точки на высоте' : 'На стене нет точек крепежа'; }
+  const L = vwWlLv(W), lb = w.querySelector('[data-vl-l]');
+  lb.innerHTML = L.map(l => { let pv = null; const P = l.P.map(p => { const d = vwWlDx(p, W), gp = pv == null ? '' : `<u>${vwF1(d - pv)}</u>`; pv = d; return gp + `<b class="${p === s ? 'on' : ''}">${vwF1(d)}</b>`; }).join('');
+    return `<div data-vy="${esc(l.k)}" class="${VWW.lv === l.k ? 'on' : ''}"><em>↑${vwF1(l.by)}</em><span>${P}</span></div>`; }).join('');
+  vwWlDraw(); }
+function vwWlFit(cw, ch) { const W = vwWl(), H = Math.max(W.c0, W.c1, ...W.pts.map(p => p.y + 60)), lo = Math.min(0, ...W.st.map(q => q.h)), s = Math.min((cw - 28) / W.L, (ch - 44) / (H - lo));
+  VWW.v = { s, ox: (cw - W.L * s) / 2, oy: (ch + (H - lo) * s) / 2 + lo * s }; }
+function vwWlDraw() { const c = $('vwWc'), W = vwWl(); if (!c || !VWW.on || !W) return; const dpr = window.devicePixelRatio || 1, cw = c.clientWidth, ch = c.clientHeight;
+  if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) { c.width = cw * dpr; c.height = ch * dpr; }
+  if (!VWW.v) vwWlFit(cw, ch); const g = c.getContext('2d'), v = VWW.v, X = x => v.ox + x * v.s, Y = y => v.oy - y * v.s; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
+  g.fillStyle = '#F7F4EE'; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(W.L), Y(0)); g.lineTo(X(W.L), Y(W.c1)); g.lineTo(X(0), Y(W.c0)); g.closePath(); g.fill(); g.strokeStyle = '#1F2933'; g.lineWidth = 1.5; g.stroke();
+  W.st.forEach(q => { g.fillStyle = q.h > 0 ? '#E8E1D4' : '#fff'; g.fillRect(X(q.x0), Y(Math.max(0, q.h)), (q.x1 - q.x0) * v.s, Math.abs(q.h) * v.s); g.strokeStyle = '#8A7F6E'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(q.x0), Y(0)); g.lineTo(X(q.x0), Y(q.h)); g.lineTo(X(q.x1), Y(q.h)); g.lineTo(X(q.x1), Y(0)); g.stroke(); });
+  W.op.forEach(o => { g.fillStyle = '#E6F0F8'; g.fillRect(X(o.x0), Y(o.y1), (o.x1 - o.x0) * v.s, (o.y1 - o.y0) * v.s); g.strokeStyle = '#2563EB'; g.lineWidth = 1; g.strokeRect(X(o.x0), Y(o.y1), (o.x1 - o.x0) * v.s, (o.y1 - o.y0) * v.s); });
+  W.mods.forEach(m => { const r = [X(m.x), Y(m.y + m.h), m.w * v.s, m.h * v.s]; if (m.k === 'fac') { g.fillStyle = 'rgba(227,168,59,.10)'; g.fillRect(...r); } else if (m.k === 'ap') { g.setLineDash([4, 3]); g.strokeStyle = '#9AA5AD'; g.lineWidth = 1; g.strokeRect(...r); g.setLineDash([]); } else { g.strokeStyle = '#5B6B76'; g.lineWidth = 1.2; g.strokeRect(...r); } });
+  const pl = new Set(); W.pts.forEach(p => { const r = p.r || [], k = r.join(); if (r.length !== 4 || pl.has(k)) return; pl.add(k); g.setLineDash([4, 3]); g.strokeStyle = '#6B7280'; g.lineWidth = 1; g.strokeRect(X(r[0]), Y(r[3]), (r[2] - r[0]) * v.s, (r[3] - r[1]) * v.s); g.setLineDash([]); });
+  const s = VWW.sel, lv = VWW.lv; if (lv) { const l = vwWlLv(W).find(q => q.k === lv); if (l) { g.strokeStyle = '#E3A83B'; g.lineWidth = 1.5; g.setLineDash([8, 5]); g.beginPath(); g.moveTo(X(0), Y(l.y)); g.lineTo(X(W.L), Y(l.y)); g.stroke(); g.setLineDash([]); } }
+  W.pts.forEach(p => { const on = p === s, hl = lv && vwWlLk(p) === lv, x = X(p.x), y = Y(p.y), r = on ? 6 : hl ? 5 : 4; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = on ? '#E3A83B' : hl ? '#FDECC8' : '#fff'; g.fill(); g.lineWidth = on ? 2.5 : 1.6; g.strokeStyle = on ? '#B45309' : '#C8102E'; g.stroke();
+    if (v.s > 0.45) { g.fillStyle = '#C8102E'; g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'left'; g.fillText(p.n, x + r + 3, y - 3); } });
+  if (s) { const xe = VWW.side === 'L' ? 0 : W.L, x = X(s.x), y = Y(s.y), x0 = X(xe), bb = s.bx == null ? s.x : s.bx, yb = Y(s.bh || 0);   /* выноски: от края стены до точки на её высоте; от пола в базе до точки */
+    g.strokeStyle = '#B45309'; g.fillStyle = '#B45309'; g.lineWidth = 1.4; const ar = (ax, ay, bx2, by2) => { const a = Math.atan2(by2 - ay, bx2 - ax); [[ax, ay, a], [bx2, by2, a + Math.PI]].forEach(([px, py, t]) => { g.beginPath(); g.moveTo(px, py); g.lineTo(px + 8 * Math.cos(t + 0.35), py + 8 * Math.sin(t + 0.35)); g.lineTo(px + 8 * Math.cos(t - 0.35), py + 8 * Math.sin(t - 0.35)); g.closePath(); g.fill(); }); };
+    g.beginPath(); g.moveTo(x0, y); g.lineTo(x, y); g.stroke(); ar(x0, y, x, y);
+    const xv = X(bb); if (s.bx != null) { g.setLineDash([3, 3]); g.beginPath(); g.moveTo(xv, Y(s.y)); g.lineTo(x, Y(s.y)); g.stroke(); g.setLineDash([]); } g.beginPath(); g.moveTo(xv, yb); g.lineTo(xv, Y(s.y)); g.stroke(); ar(xv, yb, xv, Y(s.y));
+    g.font = '700 14px system-ui,sans-serif'; const lh = vwF1(vwWlDx(s, W)), lw = vwF1(s.by), tw = g.measureText(lh).width; g.lineWidth = 4; g.strokeStyle = '#fff';
+    const tx = Math.max(4, Math.min(cw - tw - 4, (x0 + x) / 2 - tw / 2)); g.strokeText(lh, tx, y - 7); g.fillText(lh, tx, y - 7);
+    g.save(); g.translate(xv - 7, (yb + Y(s.y)) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.strokeText(lw, 0, 0); g.fillText(lw, 0, 0); g.restore(); }
+  g.fillStyle = '#5B6B76'; g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'left'; g.fillText(W.wn + ' · ' + vwF1(W.L), Math.max(4, X(0)), Math.min(ch - 4, Y(0) + 16)); }
+function vwWlHits(x, y) { const W = vwWl(), v = VWW.v; return W.pts.map(p => ({ p, d: Math.hypot(v.ox + p.x * v.s - x, v.oy - p.y * v.s - y) })).filter(q => q.d < 24).sort((a, b) => a.d - b.d).map(q => q.p); }
+function vwWlTap(x, y) { const L = vwWlHits(x, y); if (!L.length) return false; const h = VWW.hit, same = h && Math.hypot(h.x - x, h.y - y) < 14 && h.L.length === L.length && h.L.every(p => L.includes(p));
+  const i = same ? (h.i + 1) % L.length : 0; VWW.hit = { x, y, L: same ? h.L : L, i }; VWW.sel = VWW.hit.L[i]; VWW.lv = vwWlLk(VWW.sel); vwWlUi(); return true; }
+function vwWlBind(c) {   /* 1 палец — сдвиг, 2 — масштаб, тап — точка (повтор — следующая рядом), двойной тап по пустому — вписать */
+  const xy = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, soon = () => { if (VWW.raf) return; VWW.raf = requestAnimationFrame(() => { VWW.raf = 0; vwWlDraw(); }); };
+  c.addEventListener('pointerdown', e => { try { c.setPointerCapture(e.pointerId); } catch (x) {} VWW.pt.set(e.pointerId, xy(e)); if (VWW.pt.size === 1) VWW.g = { x0: xy(e), t0: Date.now(), moved: false }; else if (VWW.g) VWW.g.moved = true; });
+  c.addEventListener('pointermove', e => { if (!VWW.pt.has(e.pointerId) || !VWW.v) return; const p0 = VWW.pt.get(e.pointerId), p1 = xy(e), v = VWW.v;
+    if (VWW.pt.size >= 2) { const [a, b] = [...VWW.pt.values()], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); VWW.pt.set(e.pointerId, p1); const [a2, b2] = [...VWW.pt.values()], d1 = Math.hypot(a2[0] - b2[0], a2[1] - b2[1]), m = [(a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2];
+      if (d0 > 4 && d1 > 4) { const k = d1 / d0; v.ox = m[0] - (m[0] - v.ox) * k + (p1[0] - p0[0]) / 2; v.oy = m[1] - (m[1] - v.oy) * k + (p1[1] - p0[1]) / 2; v.s *= k; soon(); } return; }
+    const g = VWW.g; if (!g) return; if (!g.moved && Math.hypot(p1[0] - g.x0[0], p1[1] - g.x0[1]) < 8) return; g.moved = true; VWW.pt.set(e.pointerId, p1); v.ox += p1[0] - p0[0]; v.oy += p1[1] - p0[1]; soon(); });
+  const up = e => { const had = VWW.pt.delete(e.pointerId), g = VWW.g; if (!had || VWW.pt.size) return; VWW.g = null;
+    if (e.type === 'pointerup' && g && !g.moved && Date.now() - g.t0 < 600) { const now = Date.now(), [x, y] = g.x0; if (vwWlTap(x, y)) { VWW.tap0 = 0; return; }
+      if (now - VWW.tap0 < 400) { VWW.v = null; VWW.tap0 = 0; vwWlDraw(); return; } VWW.tap0 = now; VWW.hit = null; if (VWW.sel || VWW.lv) { VWW.sel = null; VWW.lv = null; vwWlUi(); } } };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  c.addEventListener('wheel', e => { e.preventDefault(); const v = VWW.v, [x, y] = xy(e), k = e.deltaY < 0 ? 1.15 : 1 / 1.15; v.ox = x - (x - v.ox) * k; v.oy = y - (y - v.oy) * k; v.s *= k; soon(); }, { passive: false });
+  addEventListener('resize', () => { if (VWW.on) { VWW.v = null; vwWlDraw(); } }); }
+{ const a0 = vwApply; vwApply = async function () { const r = await a0.apply(this, arguments); if (VWW.on) { VWW.W = vwWlData(); if (!vwWl()) vwWlClose(); else { VWW.sel = null; VWW.lv = null; VWW.v = null; vwWlUi(); } } return r; }; }   /* новая версия / другой источник — стена перечитывается */
+(function vwWlCss() { const s = document.createElement('style'); s.id = 'vwWlCss'; s.textContent = `#vwWl{position:fixed;inset:0;z-index:60;background:#fff;display:flex;flex-direction:column;font:14px system-ui,sans-serif;color:#1F2933} #vwWl[hidden]{display:none!important}
+#vwWl .vl-h{order:9;display:flex;align-items:center;gap:6px;padding:6px 8px calc(8px + var(--vwSB,0px));border-top:1px solid #E2DED6} #vwWl canvas{margin-top:var(--vwT,0px)}
+#vwWl button{height:42px;min-width:42px;border:1px solid #D8D2C6;border-radius:9px;background:#FAF8F4;font-size:16px;padding:0 10px;flex:none} #vwWl button.on{background:#FDECC8;border-color:#E3A83B} #vwWl button.vt{font-size:13px;font-weight:600;min-width:78px}
+#vwWl .vl-w{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto} #vwWl .vl-w button{font-size:14px;font-weight:600;padding:0 12px} #vwWl .vl-w small{font-size:11px;font-weight:500;color:#C8102E;margin-left:4px;vertical-align:super}
+#vwWl canvas{flex:1;min-height:0;width:100%;touch-action:none;display:block}
+#vwWl .vl-i{order:8;border-top:1px solid #E2DED6;padding:6px 10px 8px;font-variant-numeric:tabular-nums;max-height:46%;display:flex;flex-direction:column;gap:6px}
+#vwWl .vl-c0{font-size:13px;color:#5B6B76} #vwWl .vl-ch{font-weight:600;font-size:15px} #vwWl .vl-ch span{font-weight:400;font-size:12px;color:#5B6B76;margin-left:8px}
+#vwWl .vl-d{display:flex;gap:16px;align-items:flex-end;margin-top:4px} #vwWl .vl-d div{line-height:1.15} #vwWl .vl-d i{display:block;font-style:normal;font-size:11px;color:#5B6B76} #vwWl .vl-d b{font-size:22px} #vwWl .vl-d div:last-child{margin-left:auto;font-size:13px;color:#5B6B76;text-align:right}
+#vwWl .vl-n{font-size:12px;color:#5B6B76;margin-top:3px} #vwWl .vl-n.wn{color:#B45309;font-weight:600}
+#vwWl .vl-l{overflow-y:auto;min-height:0;border-top:1px dashed #E2DED6;padding-top:4px} #vwWl .vl-l:empty{display:none} #vwWl .vl-l div{display:flex;gap:8px;align-items:baseline;padding:5px 2px;border-radius:6px}
+#vwWl .vl-l div.on{background:#FDF3DF} #vwWl .vl-l em{flex:none;width:58px;font-style:normal;font-weight:700;color:#B45309} #vwWl .vl-l span{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline}
+#vwWl .vl-l b{font-weight:600} #vwWl .vl-l b.on{background:#E3A83B;color:#fff;border-radius:4px;padding:0 3px} #vwWl .vl-l u{text-decoration:none;font-size:11px;color:#9AA5AD} #vwWl .vl-l u::before{content:'‹'} #vwWl .vl-l u::after{content:'›'}`; document.head.appendChild(s); })();
 /* ─── [SUB] VW: старт — после INIT конструктора ─── */
 async function vwStart() {
   try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js'); } catch (e) {}   /* страница — офлайн */
