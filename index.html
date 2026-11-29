@@ -656,7 +656,9 @@ details.kpk[open]>summary.ksum{margin:0 -8px;padding:0 8px}
 .t1c{background:var(--card,#fff);border-radius:12px;overflow:hidden;font-size:13px;margin-bottom:10px;border:1px solid var(--line,#e3e5e9)}
 .t1r{display:grid;grid-template-columns:1.6fr .7fr .7fr .9fr .9fr;gap:4px;align-items:center;padding:7px 10px;border:0;border-top:1px solid var(--line,#e3e5e9);background:none;width:100%;font:inherit;color:inherit;text-align:right}
 .t1r>:first-child{text-align:left}.t1r.w4{grid-template-columns:1.6fr 1fr .8fr .8fr}
-button.t1r{cursor:pointer}button.t1r:active{background:rgba(0,0,0,.04)}
+button.t1r{cursor:pointer}
+.t1r.t1dead{display:block;text-align:left;color:var(--mute);font-size:13.5px}.t1dead svg{width:14px;height:14px;vertical-align:-2px;margin-right:6px}
+button.t1r:active{background:rgba(0,0,0,.04)}
 .t1c>.t1r:nth-child(even):not(.th):not(.tt){background:rgba(0,0,0,.018)}
 .t1r.th{border-top:0;font-size:11px;color:var(--mute,#777);background:rgba(0,0,0,.03);text-transform:none}
 .t1r.tt{font-weight:700;background:rgba(0,0,0,.03)}
@@ -775,12 +777,25 @@ function mkCell(oid, k){ const own=OWNER[oid+'|'+k], all=[...(PART[oid+'|'+k]||[
   return {empty:false, html:show.map(p=>mkHtml(p,[p===own?'own':'',run[p]?'run':''].filter(Boolean).join(' '))).join('')+(L.length>4?`<span class="mk more">+${L.length-3}</span>`:'')}; }
 /* поле ввода метки: [__][_] — после двух символов курсор сам переходит в скобки */
 function mkInput(pref, id){ const m=id?mkOf(id):{b:'',i:''};
-  return `<span class="mkin"><input id="${pref}-b" class="mkb" type="text" maxlength="2" value="${esc(m.b)}" placeholder="Аа" autocomplete="off" autocapitalize="off" aria-label="Метка"><span class="mkbr">[</span><input id="${pref}-i" class="mki" type="text" maxlength="1" value="${esc(m.i)}" autocomplete="off" autocapitalize="off" aria-label="Индекс"><span class="mkbr">]</span></span>`; }
+  return `<span class="mkin"><input id="${pref}-b" data-keep class="mkb" type="text" maxlength="2" value="${esc(m.b)}" placeholder="Аа" autocomplete="off" autocapitalize="off" aria-label="Метка"><span class="mkbr">[</span><input id="${pref}-i" data-keep class="mki" type="text" maxlength="1" value="${esc(m.i)}" autocomplete="off" autocapitalize="off" aria-label="Индекс"><span class="mkbr">]</span></span>`; }
 document.addEventListener('input',e=>{ const t=e.target;
   if(t.classList&&t.classList.contains('mkb')){ t.dataset.man='1'; if(Array.from(t.value).length>=2){ const n=t.parentNode.querySelector('.mki'); if(n){ n.focus(); n.select(); } } }
-  if(t.id==='st-n'){ const b=document.getElementById('st-b'); if(b&&!b.dataset.man) b.value=mkAuto(t.value); } });
+  if(t.id==='st-n'){ const b=document.getElementById('st-b'); if(b&&!b.dataset.man){ b.value=mkAuto(t.value); b.dataset.dirty='1'; } } });
 document.addEventListener('keydown',e=>{ const t=e.target; if(e.key==='Backspace'&&t.classList&&t.classList.contains('mki')&&!t.value){ const b=t.parentNode.querySelector('.mkb'); if(b){ e.preventDefault(); b.focus(); } } });
 /* ===== END BLOCK: MARK ===== */
+
+/* ============ BLOCK: KEEP — поля ввода переживают перерисовку (Димитрий 29.11.2026) ============
+   Поле с id и data-keep, в которое что-то вводили (data-dirty), после render() получает своё значение и фокус обратно. Другие формы не затронуты.
+   После успешной отправки формы вызвать formDone(id…) — тогда поле придёт пустым/новым. */
+let KEEP_DROP=new Set();
+document.addEventListener('input',e=>{ const t=e.target; if(t&&t.id&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.closest('#view')) t.dataset.dirty='1'; },true);
+document.addEventListener('change',e=>{ const t=e.target; if(t&&t.id&&t.tagName==='SELECT'&&t.closest('#view')) t.dataset.dirty='1'; },true);
+function formDone(...ids){ ids.forEach(id=>KEEP_DROP.add(id)); }
+function formKeep(){ const k={}, a=document.activeElement; document.querySelectorAll('#view [data-keep][data-dirty][id]').forEach(el=>{ if(el.type==='checkbox'||el.type==='radio') return;
+    k[el.id]={v:el.value, man:el.dataset.man||'', f:a===el, s:a===el&&el.setSelectionRange?[el.selectionStart,el.selectionEnd]:null}; }); return k; }
+function formRestore(k){ Object.keys(k).forEach(id=>{ if(KEEP_DROP.has(id)) return; const el=document.getElementById(id), x=k[id]; if(!el) return;
+    el.value=x.v; el.dataset.dirty='1'; if(x.man) el.dataset.man=x.man; if(x.f){ el.focus({preventScroll:true}); if(x.s) try{ el.setSelectionRange(x.s[0],x.s[1]); }catch(e){} } }); KEEP_DROP=new Set(); }
+/* ===== END BLOCK: KEEP ===== */
 
 /* ============ BLOCK: DATA (строится из таблицы в build()) ============ */
 let CAPS=[], FIXES=[], PARTS={}, DRILLED={}; let TIMEJ=[], FACT={}, PART={}, BUY=[], BUYCAT=[], ASSIGN={}, CAT_M2={}, CAT_PCT={}, PEOPLE={}, ROLE={}, ME='', IS_BOSS=false, ORDERS=[], LIB={furn:[],tools:[]}, CAL={}, DEADLINES=[], TAKEN={}, MARKS=[], SHIFTS=[], WORKERS=[], SKILLS=null, PLANS=[], PLANNED={}, PAYS=[], PAYMODE={}, CLOSED=new Set(), ONAME={}, DONE=[], OPSKILL={}, SHARE={}, SKLOG=[], MYSUBS=[], MYOFF=[];
@@ -1526,7 +1541,9 @@ function render(){
     document.getElementById(S.role==='boss'?'role-emp':'role-boss').classList.toggle('hasdot', tot>0); document.getElementById(S.role==='boss'?'role-boss':'role-emp').classList.remove('hasdot'); }
   const v={today:vToday,orders:vOrders,borders:vBossOrders,fund:vBossFund,staff:vBossStaff,norms:vBossNorms,tomorrow:vBossTomorrow,cal:vCal,mount:vMountTab,buy:vBuy,reg:vReg,cnc:vCnc}[S.tab];
   const tapeX={}; document.querySelectorAll('.ptape').forEach(x=>tapeX[x.id]=x.scrollLeft);
+  const keep=formKeep();   // KEEP 29.11: введённое в поля (метка, имя…) переживает перерисовку от синхронизации
   document.getElementById('view').innerHTML=(S.settings?vSettings():v())+(S.role==='emp'?vStartPick():'')+(S.role==='boss'?vNewOrder():'');
+  formRestore(keep);
   stickTops(); document.querySelectorAll('.ptape').forEach(x=>{ if(tapeX[x.id]!=null) x.scrollLeft=tapeX[x.id]; });
   bindUnits(); bindPlan();
 }
@@ -1872,8 +1889,8 @@ function vStaffAccess(){ if(!S.stOpen) return UI.sec('', `<button class="btn gho
   if(!ST.d&&!ST.busy&&!ST.err) setTimeout(stLoad,0);
   const roles=ST_ROLES(), L=(ST.d&&ST.d.staff)||[], link='https://t.me/'+BOT;
   const add=`<div class="wgh">Новый сотрудник</div>
-    <div class="stadd"><input id="st-n" type="text" placeholder="Имя" autocomplete="off"><input id="st-t" type="text" placeholder="@ник или Telegram ID" autocomplete="off" autocapitalize="off"></div>
-    <div class="mkrow">${mkInput('st','')}<select id="st-r" style="flex:1;min-width:0">${roles.map(r=>`<option${r==='сборщик'?' selected':''}>${esc(r)}</option>`).join('')}</select></div>
+    <div class="stadd"><input id="st-n" data-keep type="text" placeholder="Имя" autocomplete="off"><input id="st-t" data-keep type="text" placeholder="@ник или Telegram ID" autocomplete="off" autocapitalize="off"></div>
+    <div class="mkrow">${mkInput('st','')}<select id="st-r" data-keep style="flex:1;min-width:0">${roles.map(r=>`<option${r==='сборщик'?' selected':''}>${esc(r)}</option>`).join('')}</select></div>
     <button class="btn" data-act="stAdd" style="width:100%;margin-top:4px" ${ST.busy?'disabled':''}>Добавить и дать доступ</button>
     ${ST.last?`<div class="flag" style="margin-top:8px">✅ ${esc(ST.last.name)} добавлен (${esc(ST.last.role)}). Пусть откроет бота <b>@${esc(BOT)}</b> → кнопка «Akrix Job».
       <button class="btn small" data-act="stShare" style="width:100%;margin-top:6px">Отправить ему ссылку на бота</button></div>`:''}
@@ -1892,11 +1909,11 @@ function vStaffAccess(){ if(!S.stOpen) return UI.sec('', `<button class="btn gho
   return UI.sec('👤 Доступ сотрудников', add+`<div class="wgh" style="padding-top:12px">Все сотрудники</div>`+(ST.busy&&!ST.d?UI.note('Загрузка…'):`<div class="stl">${live.map(row).join('')}</div>`+deadBox),
     `<button class="btn small ghost" data-act="stOpen">Свернуть</button>`); }
 function stAdd(){ const v=id=>(document.getElementById(id)||{}).value||'', n=v('st-n'), t=v('st-t'), r=v('st-r'), mb=v('st-b').trim()||mkAuto(n), mi=v('st-i').trim(), man=(document.getElementById('st-b')||{dataset:{}}).dataset.man;
-  ST.busy=true; ST.err=''; render(); api('staffAdd',{name:n, tg:t, role:r, base:mb, idx:mi}).then(d=>{ ST.last=d; ST.d=null; ST.busy=false; stLoad(); reload(); toast('Добавлен: '+d.name+' ('+mkTxt(d.id)+')'); })
+  ST.busy=true; ST.err=''; render(); api('staffAdd',{name:n, tg:t, role:r, base:mb, idx:mi}).then(d=>{ formDone('st-n','st-t','st-b','st-i','st-r'); ST.last=d; ST.d=null; ST.busy=false; stLoad(); reload(); toast('Добавлен: '+d.name+' ('+mkTxt(d.id)+')'); })
     .catch(e=>{ ST.busy=false; ST.err=e.message||String(e); render(); const put=(id,x)=>{ const el=document.getElementById(id); if(el) el.value=x; }; put('st-n',n); put('st-t',t); put('st-b',mb); put('st-i',mi); const b=document.getElementById('st-b'); if(b&&man) b.dataset.man='1'; }); }
 /* MARK 29.11: смена метки = смена ID во всех листах (сервер staffMark); после — полная перечитка */
 function stMkSave(p){ const v=id=>((document.getElementById(id)||{}).value||'').trim(), mb=v('stm-b'), mi=v('stm-i');
-  ST.busy=true; ST.err=''; render(); api('staffMark',{id:p, base:mb, idx:mi}).then(d=>{ ST.busy=false; ST.mk=''; ST.d=null; if(d.me) ME=d.me; toast('Метка: '+mkTxt(d.id)); stLoad(); reload(); })
+  ST.busy=true; ST.err=''; render(); api('staffMark',{id:p, base:mb, idx:mi}).then(d=>{ formDone('stm-b','stm-i'); ST.busy=false; ST.mk=''; ST.d=null; if(d.me) ME=d.me; toast('Метка: '+mkTxt(d.id)); stLoad(); reload(); })
     .catch(e=>{ ST.busy=false; ST.err=e.message||String(e); render(); const a=document.getElementById('stm-b'), b=document.getElementById('stm-i'); if(a) a.value=mb; if(b) b.value=mi; }); }
 function stSet(p, ch, msg){ api('staffSet',Object.assign({id:p},ch)).then(()=>{ toast(msg); ST.d=null; ST.arm=''; stLoad(); }).catch(e=>{ ST.err=e.message||String(e); render(); }); }
 function stShare(){ const u='https://t.me/share/url?url='+encodeURIComponent('https://t.me/'+BOT)+'&text='+encodeURIComponent('Akrix Job — открой бота и нажми кнопку «Akrix Job»');
@@ -1931,11 +1948,14 @@ function vBossStaff(){
   const from=weekStart(), e=earnedBy(from), hh=hoursBy(from), t0=iso(TODAY);
   const ppl=staffOrder();
   let T=[0,0,0,0];
-  const rows=ppl.map(p=>{ const ea=e[p]||0, h=hh[p]||0, perH=h?ea/h:0, m=money(p), fl=flagsOf(p).length, sh=SHIFTS.filter(r=>d10(r[0])===t0&&String(r[1])===p).pop();
+  const row=p=>{ const ea=e[p]||0, h=hh[p]||0, perH=h?ea/h:0, m=money(p), fl=flagsOf(p).length, sh=SHIFTS.filter(r=>d10(r[0])===t0&&String(r[1])===p).pop();
     const now=sh?(sh[3]?'ушёл':'на смене'):'';
     T=[T[0]+h,T[1]+ea,T[2]+m.toPay,T[3]+m.open];
     return `<button class="t1r" data-act="person" data-p="${esc(p)}"><span class="t1n"><b>${esc(PEOPLE[p])}</b>${now?`<i class="dot ${now==='на смене'?'on':''}"></i>`:''}${fl?`<span class="t1f">⚑${fl}</span>`:''}</span>
-      <span class="num">${h?fmt(h):'—'}</span><span class="num ${h?(perH>=RATE_H?'good':perH>=RATE_H*0.6?'':'bad'):''}">${h?fmt(perH):'—'}</span><span class="num ${m.toPay>0.5?'good':''}">${fmt0(m.toPay)}</span><span class="num mute">${fmt0(m.open)}</span></button>`; }).join('');
+      <span class="num">${h?fmt(h):'—'}</span><span class="num ${h?(perH>=RATE_H?'good':perH>=RATE_H*0.6?'':'bad'):''}">${h?fmt(perH):'—'}</span><span class="num ${m.toPay>0.5?'good':''}">${fmt0(m.toPay)}</span><span class="num mute">${fmt0(m.open)}</span></button>`; };
+  /* ST-COMPACT 29.11: выключенные — в конце, свёрнуты в одну строку; в «Итого» входят всегда */
+  const live=ppl.filter(p=>WORKERS.includes(p)), dead=ppl.filter(p=>!WORKERS.includes(p));
+  const rows=live.map(row).join('')+(dead.length?`<button class="t1r t1dead" data-act="sDead"><span>${svgChev}👻 Выключенные · ${dead.length}</span></button>${S.sDead?dead.map(row).join(''):(dead.forEach(row),'')}`:'');
   const table=`<div class="t1c"><div class="t1r th">${[['name','Сотрудник'],['h','ч нед'],['ph','₾/ч'],['pay','к выпл.'],['open','в работе']].map(([k,n])=>`<button class="lnk" data-act="sSort" data-k="${k}">${n}${(S.sSort||'name')===k?' ▾':''}</button>`).join('')}</div>${rows}
     <div class="t1r tt"><span>Итого</span><span class="num">${fmt(T[0])}</span><span></span><span class="num">${fmt0(T[2])}</span><span class="num">${fmt0(T[3])}</span></div></div>
     <div class="small mute" style="margin:4px 2px 10px">Неделя с ${dShort(iso(from))} · норма ${RATE_H} ₾/ч · ● на смене · ⚑ флаги. Тап по строке — карточка сотрудника.</div>`;
@@ -2487,7 +2507,7 @@ document.addEventListener('click',e=>{
   if(a==='fixDel'){ const f=FIXES.find(x=>x.row===+b.dataset.row); if(!f) return; FIXES=FIXES.filter(x=>x!==f); MARKS=MARKS.filter(m=>m[4]!=='fix'+f.row); api('fixDel',{row:f.row}).catch(fail); toast('Удалено'); }
   if(a==='stOpen'){ S.stOpen=!S.stOpen; if(S.stOpen){ ST.d=null; ST.last=null; ST.err=''; } ST.ord=null; ST.dead=null; ST.deadOpen=false; render(); return; }   /* STAFF 23.11 */
   if(a==='stAdd'){ stAdd(); return; } if(a==='stShare'){ stShare(); return; }
-  if(a==='stMk'){ ST.mk=ST.mk===b.dataset.p?'':b.dataset.p; ST.err=''; render(); const f=document.getElementById('stm-b'); if(f) f.focus(); return; } if(a==='stMkSave'){ stMkSave(b.dataset.p); return; }   /* MARK 29.11 */
+  if(a==='stMk'){ formDone('stm-b','stm-i'); ST.mk=ST.mk===b.dataset.p?'':b.dataset.p; ST.err=''; render(); const f=document.getElementById('stm-b'); if(f) f.focus(); return; } if(a==='stMkSave'){ stMkSave(b.dataset.p); return; }   /* MARK 29.11 */
   if(a==='stDead'){ ST.deadOpen=!ST.deadOpen; render(); return; }
   if(a==='pultOpen'){ S.scOpen=true; pultOpen(b); return; }   /* ЯРЛЫКИ 23.11 */
   if(a==='apkGet'){ if(TG&&TG.openLink&&TG.initData) TG.openLink(APK_URL); else window.open(APK_URL,'_blank'); return; }
@@ -2551,6 +2571,7 @@ document.addEventListener('click',e=>{
   if(a==='sdx'){ S.sdx=S.sdx===b.dataset.k?null:b.dataset.k; }
   if(a==='stDraft'){ S.stDraft=!S.stDraft; S.stSel={}; }
   if(a==='sSort'){ S.sSort=b.dataset.k; }
+  if(a==='sDead'){ S.sDead=!S.sDead; }   /* ST-COMPACT 29.11 */
   if(a==='pQuick'){ const p=b.dataset.p; S.ptab='acc'; const A=S.acc||(S.acc={}); (A[p]=A[p]||{}).form=b.dataset.f; }
   if(a==='settings'){ S.settings=!S.settings; window.scrollTo(0,0); }
   if(a==='stEx'){ S.stEx=S.stEx===b.dataset.p?null:b.dataset.p; }
