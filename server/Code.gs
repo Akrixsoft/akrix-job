@@ -936,7 +936,7 @@ Object.assign(API, {
     const rows = stRows_();
     if (t.un && rows.some(r => String(r[2] || '').replace('@', '').trim().toLowerCase() === t.un.toLowerCase())) throw new Error('@' + t.un + ' уже есть в списке');
     if (t.id && rows.some(r => String(r[3] || '').trim() === t.id)) throw new Error('Telegram ID ' + t.id + ' уже есть в списке');
-    const n = Math.max(0, ...rows.map(r => { const m = String(r[0]).trim().match(/^s(\d+)$/i); return m ? +m[1] : 0; })) + 1, ids = rows.map(r => String(r[0]).trim().toUpperCase()); let k = n; while (ids.indexOf('S' + k) >= 0) k++; const id = 'S' + k;   // 25.11: S1 и s1 — разные ID, путались; номер — по S/s, ID с заглавной
+    const id = markFree_(markId_(b.base == null ? markAuto_(name) : b.base, b.idx), rows, '');   // MARK 29.11: ID = метка сотрудника (Di или Di[M]) вместо S<N> — счётчик сотрудников не виден
     const s = sh_(SH.staff), row = s.getLastRow() + 1; s.getRange(row, 1, 1, 7).setValues([[id, name, t.un ? '@' + t.un : '', t.id ? "'" + t.id : '', role, '', 'да']]);
     return { id, name, role, tg: t.un || '', tgid: t.id || '' }; }),
   staffSet: bossOnly_(function(me, b){ const r = stRows_().find(x => String(x[0]).trim() === String(b.id || '').trim()); if (!r) throw new Error('Нет сотрудника'); const s = sh_(SH.staff), row = r[7];
@@ -947,3 +947,46 @@ Object.assign(API, {
     return { id: String(r[0]).trim() }; })
 });
 /* ===== END BLOCK: STAFF ===== */
+
+/* ============ BLOCK: MARK — метка сотрудника = его ID (Димитрий 29.11.2026) ============
+   Метка: 1–2 символа (любой алфавит, цифры) + необязательный 3-й идентификатор: «Di» или «Di[M]». Хранится в столбце A «Сотрудники» — это и есть ID.
+   Единственный источник — лист «Сотрудники»; все листы ссылаются на ID. Смена метки (staffMark) переписывает ID во всех местах из MARK_REFS
+   и в свойствах скрипта (ключи входа AK_*, закреплённые сообщения TM_*). Метка не освобождается: уволенные (доступ «нет») остаются в реестре.
+   Совпадение — без учёта регистра (Di = DI). Новое место хранения ID сотрудника → добавить строку в MARK_REFS. */
+SH.markLog = 'Метки — история';
+const MARK_REFS = [   // [лист, столбец (1…), вид]: id — ячейка целиком · list — «a, b» · text — ID внутри служебной строки · head — «Имя ID» в шапке
+  ['shifts', 2, 'id'], ['time', 2, 'id'], ['time', 11, 'text'], ['takes', 2, 'id'], ['takes', 5, 'text'], ['plans', 2, 'id'],
+  ['kit', 5, 'id'], ['notes', 3, 'id'], ['buy', 2, 'id'], ['buy', 8, 'id'], ['tasks', 3, 'id'], ['tasks', 5, 'text'],
+  ['pays', 2, 'id'], ['pays', 6, 'id'], ['fix', 3, 'id'], ['fix', 8, 'id'], ['fix', 9, 'id'], ['marks', 2, 'id'], ['marks', 10, 'id'],
+  ['skills', 0, 'head'], ['skillLog', 2, 'id'], ['skillLog', 6, 'id'], ['orders', ORD.team + 1, 'list'], ['orders', ORD.master + 1, 'id'],
+  ['drill', 13, 'id'], ['drill', 17, 'id'], ['cnc', 5, 'id'], ['cnc', 35, 'id']];
+function markRe_(id){ return new RegExp('(^|[^\\p{L}\\p{N}\\[\\]])' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}\\[])', 'gu'); }
+function markAuto_(name){ const a = Array.from(String(name || '').replace(/[^\p{L}\p{N}]/gu, '')); return a.length ? a[0].toUpperCase() + (a[1] ? a[1].toLowerCase() : '') : ''; }
+function markId_(base, idx){ const ok = v => /^[\p{L}\p{N}]*$/u.test(v), B = String(base || '').trim(), I = String(idx || '').trim();
+  if (!B || !ok(B) || Array.from(B).length > 2) throw new Error('Метка: 1–2 буквы или цифры'); if (!ok(I) || Array.from(I).length > 1) throw new Error('Индекс: 1 буква или цифра');
+  return B + (I ? '[' + I + ']' : ''); }
+function markFree_(id, rows, self){ const k = id.toLowerCase(), r = rows.find(x => String(x[0]).trim().toLowerCase() === k && String(x[0]).trim() !== self);
+  if (r) throw new Error('Метка ' + id + ' занята (' + String(r[1]) + (String(r[6]).trim() === 'нет' ? ', уволен' : '') + ') — добавь индекс'); return id; }
+function markRename_(from, to){ const re = markRe_(from), n = {};
+  const fix = (v, kind) => { const t = String(v); if (kind === 'id') return t.trim() === from ? to : v;
+    if (kind === 'list') return t.split(',').map(x => x.trim() === from ? to : x.trim()).join(', ');
+    if (kind === 'head') return t.replace(/(\S+)$/, m => m === from ? to : m); return t.replace(re, (m, p) => p + to); };
+  MARK_REFS.forEach(([key, col, kind]) => { const s = sh_(SH[key]); if (!s) return; const last = s.getLastRow(); if (last < 1) return;
+    if (kind === 'head'){ const lc = s.getLastColumn(); if (lc < 3) return; const g = s.getRange(1, 3, 1, lc - 2), v = g.getValues(), w = v.map(r => r.map(x => fix(x, kind)));
+      if (JSON.stringify(v) !== JSON.stringify(w)){ g.setValues(w); n[key] = 1; } return; }
+    if (last < 2) return; const g = s.getRange(2, col, last - 1, 1), v = g.getValues(); let c = 0;
+    const w = v.map(r => { const x = r[0]; if (x === '' || x == null) return [x]; const y = fix(x, kind); if (y !== x && String(y) !== String(x)){ c++; return [y]; } return [x]; });
+    if (c){ g.setValues(w); n[key + ':' + col] = c; } });
+  const pr = PropertiesService.getScriptProperties(), all = pr.getProperties ? pr.getProperties() : {};
+  Object.keys(all).forEach(k => { if (/^AK_/.test(k) && all[k] === from){ pr.setProperty(k, to); n.keys = (n.keys || 0) + 1; }
+    if (k === 'TM_' + from){ pr.setProperty('TM_' + to, all[k]); pr.deleteProperty(k); } });
+  return n; }
+Object.assign(API, {
+  staffMark: bossOnly_(function(me, b){ const rows = stRows_(), from = String(b.id || '').trim(), r = rows.find(x => String(x[0]).trim() === from); if (!r) throw new Error('Нет сотрудника');
+    const to = markFree_(markId_(b.base, b.idx), rows, from); if (to === from) return { id: to, changed: {} };
+    sh_(SH.staff).getRange(r[7], 1).setValue(to); const changed = markRename_(from, to);
+    let lg = sh_(SH.markLog); if (!lg){ lg = book_().insertSheet(SH.markLog); lg.appendRow(['Дата', 'Было', 'Стало', 'Имя', 'Кто изменил', 'Где заменено']); }
+    lg.appendRow([now_(), from, to, String(r[1]), me.id === from ? to : me.id, JSON.stringify(changed)]);   // журнал смен меток
+    return { id: to, from, changed, me: me.id === from ? to : me.id }; })
+});
+/* ===== END BLOCK: MARK ===== */

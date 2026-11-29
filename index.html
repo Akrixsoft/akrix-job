@@ -436,6 +436,25 @@ details.wo.urg-warn>summary{box-shadow:inset 3px 0 0 var(--warn)}
 .tplay,.tppl-btn{width:36px;height:36px}
 .tplay{font-size:14px}
 .tppl-btn svg{width:18px;height:18px}
+/* MARK 29.11: метки участников 2×2 вместо кружка; шрифт — как у названия операции */
+.tppl-btn.mks{width:auto;min-width:36px;height:36px;padding:0 2px;border:0;border-radius:8px;background:none;display:grid;grid-template-columns:repeat(2,auto);column-gap:6px;align-content:center;justify-content:end;font-size:14px;line-height:18px;color:var(--ink)}
+.tppl-btn.mks.open{background:var(--acc-soft)}
+.mk{white-space:nowrap;font-weight:400;color:var(--ink);text-align:left}
+.mk sup{font-size:9px;line-height:0;margin-left:1px;vertical-align:7px}
+.mk.own{color:var(--acc-text)}
+.mk.run{font-weight:700}
+.mk.more{color:var(--mute)}
+.tdone .tppl-btn.mks .mk{opacity:.4}
+.tppl-btn.mkadd{border:0;background:none;color:var(--acc-text)}
+.tppl-btn.mkadd svg.mkplus{width:36px;height:36px}
+.tppl-btn.mkadd.open{background:var(--acc-soft)}
+.mkin{display:inline-flex;align-items:center;gap:2px;font-size:16px}
+.mkin input{min-height:36px;padding:4px 6px;text-align:center;font-size:16px;font-weight:600}
+.mkin .mkb{width:56px}.mkin .mki{width:34px}
+.mkbr{color:var(--mute);font-weight:600}
+.mkrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}
+.mkchip{min-height:0;line-height:1.3;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:1px 6px;font-size:14px;color:var(--ink)}
+.rt .mk{font-weight:600}
 .tpop{right:44px}
 .tjoinp{padding-left:30px}
 
@@ -722,6 +741,30 @@ function payParts(amount, op, pct){
   return {fix: amount*(pct==null?P.prisAuto:pct)/100, prem:0};
 }
 
+/* ============ BLOCK: MARK — метка сотрудника = его ID (Димитрий 29.11.2026) ============
+   «Di» или «Di[M]» (индекс — надстрочно). Старые ID S1… — до смены метки показываются двумя буквами имени. Все экраны берут метку отсюда. */
+let NAME={}, OWNER={};
+const MK_OLD=/^s\d+$/i;
+function mkAuto(name){ const a=Array.from(String(name||'').replace(/[^\p{L}\p{N}]/gu,'')); return a.length?a[0].toUpperCase()+(a[1]?a[1].toLowerCase():''):''; }
+function mkOf(id){ const s=String(id||''); if(MK_OLD.test(s)) return {b:mkAuto(NAME[s])||s, i:'', old:true}; const m=s.match(/^(.+?)\[(.+)\]$/); return m?{b:m[1], i:m[2]}:{b:s, i:''}; }
+function mkTxt(id){ const m=mkOf(id); return m.b+(m.i?'·'+m.i:''); }
+function mkHtml(id, cls){ const m=mkOf(id); return `<span class="mk${cls?' '+cls:''}">${esc(m.b)}${m.i?`<sup>${esc(m.i)}</sup>`:''}</span>`; }
+/* поле участников операции: метки 2×2 · владелец — тёмно-жёлтым · у кого идёт таймер — жирным · больше 4 — три + «+N» · пусто — крупный «+» */
+function mkCell(oid, k){ const own=OWNER[oid+'|'+k], all=[...(PART[oid+'|'+k]||[])], run={};
+  TIMEJ.forEach(t=>{ if(!t.end&&t.order===oid&&t.op===k) run[t.who]=1; });
+  if(own&&!all.includes(own)) all.unshift(own);
+  if(!all.length) return {empty:true, html:`<svg class="mkplus" viewBox="0 0 36 36" aria-hidden="true"><path d="M18 7v22M7 18h22" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`};
+  const L=all.sort((a,b)=>(b===own)-(a===own)), show=L.length>4?L.slice(0,3):L;
+  return {empty:false, html:show.map(p=>mkHtml(p,[p===own?'own':'',run[p]?'run':''].filter(Boolean).join(' '))).join('')+(L.length>4?`<span class="mk more">+${L.length-3}</span>`:'')}; }
+/* поле ввода метки: [__][_] — после двух символов курсор сам переходит в скобки */
+function mkInput(pref, id){ const m=id?mkOf(id):{b:'',i:''};
+  return `<span class="mkin"><input id="${pref}-b" class="mkb" type="text" maxlength="2" value="${esc(m.b)}" placeholder="Аа" autocomplete="off" autocapitalize="off" aria-label="Метка"><span class="mkbr">[</span><input id="${pref}-i" class="mki" type="text" maxlength="1" value="${esc(m.i)}" autocomplete="off" autocapitalize="off" aria-label="Индекс"><span class="mkbr">]</span></span>`; }
+document.addEventListener('input',e=>{ const t=e.target;
+  if(t.classList&&t.classList.contains('mkb')){ t.dataset.man='1'; if(Array.from(t.value).length>=2){ const n=t.parentNode.querySelector('.mki'); if(n){ n.focus(); n.select(); } } }
+  if(t.id==='st-n'){ const b=document.getElementById('st-b'); if(b&&!b.dataset.man) b.value=mkAuto(t.value); } });
+document.addEventListener('keydown',e=>{ const t=e.target; if(e.key==='Backspace'&&t.classList&&t.classList.contains('mki')&&!t.value){ const b=t.parentNode.querySelector('.mkb'); if(b){ e.preventDefault(); b.focus(); } } });
+/* ===== END BLOCK: MARK ===== */
+
 /* ============ BLOCK: DATA (строится из таблицы в build()) ============ */
 let CAPS=[], FIXES=[], PARTS={}, DRILLED={}; let TIMEJ=[], FACT={}, PART={}, BUY=[], BUYCAT=[], ASSIGN={}, CAT_M2={}, CAT_PCT={}, PEOPLE={}, ROLE={}, ME='', IS_BOSS=false, ORDERS=[], LIB={furn:[],tools:[]}, CAL={}, DEADLINES=[], TAKEN={}, MARKS=[], SHIFTS=[], WORKERS=[], SKILLS=null, PLANS=[], PLANNED={}, PAYS=[], PAYMODE={}, CLOSED=new Set(), ONAME={}, DONE=[], OPSKILL={}, SHARE={}, SKLOG=[], MYSUBS=[], MYOFF=[];
 let TODAY = new Date(); TODAY.setHours(0,0,0,0);
@@ -733,7 +776,7 @@ function build(D){
   CAPS=D.caps||[]; P=D.params; RATE_H=P.rateH||15; ME=D.me.id; IS_BOSS=D.me.boss; PLAN.to=toMin(P.planTo||'18:00'); PLAN.hoursPerDay=P.hoursDay||8;
   const rp=String(P.remindPlan||'').split(',').map(s=>s.trim()).filter(Boolean); PLAN.remind=rp.length?toMin(rp[rp.length-1]):PLAN.to-30;
   TODAY=fromIso(D.today);
-  PEOPLE={}; ROLE={}; D.staff.forEach(s=>{ PEOPLE[s.id]=s.name||s.id; ROLE[s.id]=s.role; });
+  PEOPLE={}; ROLE={}; NAME={}; D.staff.forEach(s=>{ NAME[s.id]=s.name||s.id; ROLE[s.id]=s.role; }); D.staff.forEach(s=>{ PEOPLE[s.id]=NAME[s.id]+' ('+mkTxt(s.id)+')'; });   // MARK 29.11: везде «Имя (метка)» — один источник
   WORKERS=D.staff.filter(s=>s.active).map(s=>s.id);
   { const me=D.staff.find(x=>x.id===ME)||{}; MYSUBS=me.subs||[]; MYOFF=String(me.subsRaw||'').split(',').map(x=>x.trim()).filter(x=>x[0]==='-').map(x=>x.slice(1)); }
   SKILLS=D.skills||null; SKLOG=(D.skillLog||[]).map(r=>({at:String(r[0]), who:String(r[1]), code:String(r[2]), from:r[3]===''?null:+r[3], to:r[4]===''?null:+r[4]}));
@@ -817,6 +860,8 @@ function build(D){
   const tk={}; D.takes.forEach(r=>{ if(String(r[4]).indexOf('доли ')===0) return; tk[String(r[2]).trim()+'|'+r[3]+'|'+r[1]]=String(r[4]); });
   Object.entries(tk).forEach(([k,act])=>{ const joined=act.startsWith('подключ'); if(act!=='взял'&&!joined) return; const [oid,op,who]=k.split('|'), o=ord(oid); if(!o) return;
     if(who===ME){ if(!o.tasks.some(t=>t.op===op)) o.tasks.push({op, self:!joined, joined, due:null}); } else if(!joined&&!TAKEN[o.id+'|'+op]) TAKEN[o.id+'|'+op]=who; });
+  OWNER={}; { const hold={}; D.takes.forEach(r=>{ const a=String(r[4]); if(a.indexOf('доли ')===0) return; const o=ord(r[2]), k=(o?o.id:String(r[2]).trim())+'|'+String(r[3]).trim(), w=String(r[1]).trim(), L=(hold[k]=hold[k]||[]), i=L.indexOf(w); if(i>=0) L.splice(i,1); if(a==='взял') L.push(w); });   // MARK 29.11: владелец — первый, кто взял и не отказался; иначе первый назначенный
+    Object.entries(hold).forEach(([k,L])=>{ if(L.length) OWNER[k]=L[0]; }); Object.entries(ASSIGN).forEach(([k,L])=>{ if(!OWNER[k]&&L.length) OWNER[k]=L[0].who; }); }
   ORDERS.forEach(o=>{ o.tasks=o.tasks.filter(t=>{ try{ const {op}=findOp(o,t.op); return !!op; }catch(e){ return false; } }); });
   // планы выхода
   CAL={}; Object.keys(PEOPLE).forEach(p=>CAL[p]={});
@@ -1038,7 +1083,7 @@ function taskRow(o,line,op,t,boss){
   return `<div class="trow ${run?'run':''} ${done?'tdone':''}">
       <input type="checkbox" class="ochk tchk" aria-label="Готово" data-o="${oi}" data-op="${k}" ${boss?'data-boss="1"':''} ${done?'checked':''} ${lock?'disabled':''}>
       <div class="tmain"><span class="tn">${op[1]}</span><span class="ts">${opNums(o,line,op)}</span></div>
-      <button type="button" class="tppl-btn ${ppl.length>(boss?0:0)?'grp':''} ${open?'open':''}" data-act="joinOpen" data-k="${esc(o.id+'|'+k+(boss?'|b':''))}" aria-label="Участники задачи">${ppl.length>1||(!boss&&ppl.length)?ICON.pair:ICON.person}</button>
+      ${(c=>`<button type="button" class="tppl-btn ${c.empty?'mkadd':'mks'} ${open?'open':''}" data-act="joinOpen" data-k="${esc(o.id+'|'+k+(boss?'|b':''))}" aria-label="Участники задачи">${c.html}</button>`)(mkCell(o.id,k))}
       <button type="button" class="tplay ${run?'on':''}" data-act="${run?'workStop':'workStart'}" data-o="${oi}" data-op="${k}" ${run||(S.onShift&&!done)?'':'disabled'} aria-label="${run?'Пауза':'Приступить'}">${run?'⏸':'▶'}</button>
       ${open?vJoin(o,oi,k,Object.assign({},t,{boss})):''}</div>`; }
 function vJoin(o,oi,k,t){ // всплывающий список: время и доля суммы каждого; жёлтым — кто в задаче; тап по другому — подключить / отключить
@@ -1653,8 +1698,7 @@ function vBossFund(){
 const SK_LV=['0 — только учеником','1 — помощник, доля 0–40%','2 — делает сам','3 — ведёт, учит'];
 function skPick(){ if(!S.skPick) S.skPick=WORKERS.slice(0,5); return S.skPick.filter(id=>PEOPLE[id]); }
 function skVal(r,id){ const i=SKILLS.ids.indexOf(id); return i<0?'':(r.vals[i]===undefined?'':r.vals[i]); }
-function skInit(ids){ const one=id=>String(PEOPLE[id]||id).trim(); const f=ids.map(id=>one(id).slice(0,1).toUpperCase());
-  return ids.map((id,i)=>f.filter(x=>x===f[i]).length>1?one(id).slice(0,2):f[i]); }
+function skInit(ids){ return ids.map(mkTxt); }   // MARK 29.11: столбцы карты навыков — метки сотрудников
 function vSkills(){
   const back=`<button class="btn small ghost" data-act="skClose">← Люди</button>`;
   if(!SKILLS) return UI.h('Навыки')+back+UI.note('В таблице нет листа «Навыки».');
@@ -1791,7 +1835,7 @@ function vAndroid(){ if(AND) return ''; const c=S.pairCode;
 /* ===== BLOCK: STAFF — доступ сотрудников: добавить человека, роль, выключить доступ (Дмитрий 23.11.2026) =====
    «Люди» → «👤 Доступ сотрудников». Новый человек: имя + Telegram (ник или числовой ID) + роль → строка в листе «Сотрудники»; он открывает бота → Akrix Job — и входит.
    Список — с сервера (staffAll) при раскрытии; выключить доступ — со второго нажатия. */
-const ST={ d:null, busy:false, err:'', arm:'', last:null };
+const ST={ d:null, busy:false, err:'', arm:'', last:null, mk:'' };
 const ST_ROLES=()=>[...new Set(['сборщик','помощник','руководитель','администратор'].concat(Object.values(ROLE).filter(Boolean)))];
 function stLoad(){ if(ST.busy) return; ST.busy=true; api('staffAll').then(d=>{ ST.d=d; ST.err=''; }).catch(e=>{ ST.err=e.message||String(e); }).finally(()=>{ ST.busy=false; render(); }); }
 function vStaffAccess(){ if(!S.stOpen) return UI.sec('', `<button class="btn ghost" data-act="stOpen" style="width:100%">👤 Доступ сотрудников · добавить человека</button>`);
@@ -1800,20 +1844,26 @@ function vStaffAccess(){ if(!S.stOpen) return UI.sec('', `<button class="btn gho
   const add=`<div class="wgh">Новый сотрудник</div>
     <input id="st-n" type="text" placeholder="Имя" autocomplete="off" style="width:100%;margin:4px 0">
     <input id="st-t" type="text" placeholder="Telegram: @ник или числовой ID" autocomplete="off" autocapitalize="off" style="width:100%;margin:4px 0">
+    <div class="mkrow"><span class="small mute">Метка</span>${mkInput('st','')}<span class="small mute">индекс — если метка занята</span></div>
     <select id="st-r" style="width:100%;margin:4px 0">${roles.map(r=>`<option${r==='сборщик'?' selected':''}>${esc(r)}</option>`).join('')}</select>
     <button class="btn" data-act="stAdd" style="width:100%;margin-top:4px" ${ST.busy?'disabled':''}>Добавить и дать доступ</button>
     ${ST.last?`<div class="flag" style="margin-top:8px">✅ ${esc(ST.last.name)} добавлен (${esc(ST.last.role)}). Пусть откроет бота <b>@${esc(BOT)}</b> → кнопка «Akrix Job».
       <button class="btn small" data-act="stShare" style="width:100%;margin-top:6px">Отправить ему ссылку на бота</button></div>`:''}
     ${ST.err?`<div class="small" style="color:var(--bad);margin-top:6px">⚠ ${esc(ST.err)}</div>`:''}`;
   const rows=L.map(p=>{ const me=ST.d&&p.id===ST.d.me, st=!p.active?['bad','выключен']:p.tgid?['ok','входил']:['warn','ждёт входа'];
-    return `<div class="row"><div class="rm"><div class="rt">${esc(p.name)} ${chip(st[0],st[1])}</div><div class="rs">${p.tg?'@'+esc(p.tg)+' · ':''}
+    const mkEd=ST.mk===p.id?`<div class="mkrow">${mkInput('stm',p.id)}<button class="btn small" data-act="stMkSave" data-p="${esc(p.id)}" ${ST.busy?'disabled':''}>Сохранить</button><button class="btn small ghost" data-act="stMk" data-p="">Отмена</button></div>`:'';
+    return `<div class="row"><div class="rm"><div class="rt">${esc(p.name)} <button class="mkchip" data-act="stMk" data-p="${esc(p.id)}" aria-label="Метка">${mkHtml(p.id)} ✎</button>${MK_OLD.test(p.id)?' <span class="small" style="color:var(--warn)">задай метку</span>':''} ${chip(st[0],st[1])}</div>${mkEd}<div class="rs">${p.tg?'@'+esc(p.tg)+' · ':''}
       <select data-strole="${esc(p.id)}" ${me?'disabled':''}>${[...new Set(roles.concat(p.role?[p.role]:[]))].map(r=>`<option${r===p.role?' selected':''}>${esc(r)}</option>`).join('')}</select></div></div>
       <div class="rr">${me?'<span class="small mute">это ты</span>':p.active?`<button class="btn small ghost ${ST.arm===p.id?'warnbtn':''}" data-act="stOff" data-p="${esc(p.id)}">${ST.arm===p.id?'Точно выключить?':'Выключить'}</button>`:`<button class="btn small" data-act="stOn" data-p="${esc(p.id)}">Включить</button>`}</div></div>`; }).join('');
   return UI.sec('👤 Доступ сотрудников', add+`<div class="wgh" style="padding-top:12px">Все сотрудники</div>`+(ST.busy&&!ST.d?UI.note('Загрузка…'):UI.list(rows||'')),
     `<button class="btn small ghost" data-act="stOpen">Свернуть</button>`); }
-function stAdd(){ const n=(document.getElementById('st-n')||{}).value||'', t=(document.getElementById('st-t')||{}).value||'', r=(document.getElementById('st-r')||{}).value||'';
-  ST.busy=true; ST.err=''; render(); api('staffAdd',{name:n, tg:t, role:r}).then(d=>{ ST.last=d; ST.d=null; ST.busy=false; stLoad(); toast('Добавлен: '+d.name); })
-    .catch(e=>{ ST.busy=false; ST.err=e.message||String(e); render(); const a=document.getElementById('st-n'), b=document.getElementById('st-t'); if(a) a.value=n; if(b) b.value=t; }); }
+function stAdd(){ const v=id=>(document.getElementById(id)||{}).value||'', n=v('st-n'), t=v('st-t'), r=v('st-r'), mb=v('st-b').trim()||mkAuto(n), mi=v('st-i').trim(), man=(document.getElementById('st-b')||{dataset:{}}).dataset.man;
+  ST.busy=true; ST.err=''; render(); api('staffAdd',{name:n, tg:t, role:r, base:mb, idx:mi}).then(d=>{ ST.last=d; ST.d=null; ST.busy=false; stLoad(); reload(); toast('Добавлен: '+d.name+' ('+mkTxt(d.id)+')'); })
+    .catch(e=>{ ST.busy=false; ST.err=e.message||String(e); render(); const put=(id,x)=>{ const el=document.getElementById(id); if(el) el.value=x; }; put('st-n',n); put('st-t',t); put('st-b',mb); put('st-i',mi); const b=document.getElementById('st-b'); if(b&&man) b.dataset.man='1'; }); }
+/* MARK 29.11: смена метки = смена ID во всех листах (сервер staffMark); после — полная перечитка */
+function stMkSave(p){ const v=id=>((document.getElementById(id)||{}).value||'').trim(), mb=v('stm-b'), mi=v('stm-i');
+  ST.busy=true; ST.err=''; render(); api('staffMark',{id:p, base:mb, idx:mi}).then(d=>{ ST.busy=false; ST.mk=''; ST.d=null; if(d.me) ME=d.me; toast('Метка: '+mkTxt(d.id)); stLoad(); reload(); })
+    .catch(e=>{ ST.busy=false; ST.err=e.message||String(e); render(); const a=document.getElementById('stm-b'), b=document.getElementById('stm-i'); if(a) a.value=mb; if(b) b.value=mi; }); }
 function stSet(p, ch, msg){ api('staffSet',Object.assign({id:p},ch)).then(()=>{ toast(msg); ST.d=null; ST.arm=''; stLoad(); }).catch(e=>{ ST.err=e.message||String(e); render(); }); }
 function stShare(){ const u='https://t.me/share/url?url='+encodeURIComponent('https://t.me/'+BOT)+'&text='+encodeURIComponent('Akrix Job — открой бота и нажми кнопку «Akrix Job»');
   if(TG&&TG.openTelegramLink&&TG.initData) TG.openTelegramLink(u); else window.open(u,'_blank'); }
@@ -2398,6 +2448,7 @@ document.addEventListener('click',e=>{
   if(a==='fixDel'){ const f=FIXES.find(x=>x.row===+b.dataset.row); if(!f) return; FIXES=FIXES.filter(x=>x!==f); MARKS=MARKS.filter(m=>m[4]!=='fix'+f.row); api('fixDel',{row:f.row}).catch(fail); toast('Удалено'); }
   if(a==='stOpen'){ S.stOpen=!S.stOpen; if(S.stOpen){ ST.d=null; ST.last=null; ST.err=''; } render(); return; }   /* STAFF 23.11 */
   if(a==='stAdd'){ stAdd(); return; } if(a==='stShare'){ stShare(); return; }
+  if(a==='stMk'){ ST.mk=ST.mk===b.dataset.p?'':b.dataset.p; ST.err=''; render(); const f=document.getElementById('stm-b'); if(f) f.focus(); return; } if(a==='stMkSave'){ stMkSave(b.dataset.p); return; }   /* MARK 29.11 */
   if(a==='stOff'){ const p=b.dataset.p; if(ST.arm!==p){ ST.arm=p; render(); setTimeout(()=>{ if(ST.arm===p){ ST.arm=''; render(); } },3000); return; } stSet(p,{active:false},'Доступ выключен'); return; }
   if(a==='stOn'){ stSet(b.dataset.p,{active:true},'Доступ включён'); return; }
   if(a==='pultOpen'){ S.scOpen=true; pultOpen(b); return; }   /* ЯРЛЫКИ 23.11 */
