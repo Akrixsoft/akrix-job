@@ -422,7 +422,7 @@ details.wo.urg-warn>summary{box-shadow:inset 3px 0 0 var(--warn)}
 .tpi{border:0;background:var(--bg);border-radius:8px;padding:8px 12px;text-align:left;font-size:14px;min-height:36px}
 .tpi.on{background:var(--acc);color:var(--acc-ink);font-weight:600}
 .tpi.undo{background:none;color:var(--mute);font-size:12.5px}
-.tph{font-size:12px;color:var(--mute);padding:0 4px 4px}
+.tph{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--mute);padding:0 4px 4px} .tpt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px} .tpt b{font-size:15px;color:var(--ink,#1F2933);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .tpx{flex:none;width:40px;height:40px;border:0;border-radius:20px;background:var(--line,#eee);font-size:18px;line-height:1;color:var(--ink,#1F2933);cursor:pointer}
 .tpi{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .tpi.me{cursor:default}
 .tpv{font-size:12.5px;white-space:nowrap}
@@ -1136,7 +1136,7 @@ function vJoin(o,oi,k,t){ // всплывающий список: время и 
     if(p===ME&&!t.boss) return `<div class="tpi on me">${body}</div>`;
     const on2=t.boss?ppl.has(p):on; return `<button class="tpi ${on2?'on':''}" data-act="join" data-o="${oi}" data-op="${k}" data-who="${p}" aria-pressed="${on2}">${body}</button>`; };
   return `<div class="tpop" role="dialog" aria-label="Участники задачи">
-    <div class="tph num">${fmt0(sum)} ₾ · время ${fmt(tot/60)} ч</div>
+    <div class="tph"><div class="tpt"><b>${esc(op[1])}</b><span>${esc([o.client,o.product].filter(Boolean).join(' · '))}</span><span class="num">${fmt0(sum)} ₾ · время ${fmt(tot/60)} ч</span></div><button type="button" class="tpx" data-act="joinClose" aria-label="Закрыть">✕</button></div>
     ${(()=>{ const all=[ME,...WORKERS.filter(p=>p!==ME)], isOn=p=>t.boss?ppl.has(p):(ppl.has(p)||p===ME), on=all.filter(isOn), off=all.filter(p=>!isOn(p)), jk=o.id+'|'+k, add=S.joinAdd===jk;   // JOIN2 25.11: видны только участники; остальные — по «＋ добавить»
       return on.map(row).join('')+(off.length?(add?off.map(row).join('')+`<button class="linkbtn tpadd" data-act="joinAdd" data-k="${esc(jk)}">скрыть остальных</button>`:`<button class="linkbtn tpadd" data-act="joinAdd" data-k="${esc(jk)}">＋ добавить участника</button>`):''); })()}
     ${t.boss?'<div class="small mute" style="padding:2px 4px">Отметь, кто делает, затем ставь галку «готово».</div>':''}
@@ -2613,6 +2613,7 @@ document.addEventListener('click',e=>{
     if(i<0){ SKILLS.ids.push(w); i=SKILLS.ids.length-1; } while(r.vals.length<=i) r.vals.push('');
     const cur=r.vals[i], nx=cur===''?0:cur>=3?'':cur+1; r.vals[i]=nx;
     api('skillSet',{code:r.code, who:w, level:nx}).catch(fail); }
+  if(a==='joinClose'){ S.joinOpen=null; S.joinAdd=null; render(); return; }   // JOINX 29.11: ✕ справа сверху и название задачи в окне участников (Дмитрий)
   if(a==='joinAdd'){ S.joinAdd = S.joinAdd===b.dataset.k ? null : b.dataset.k; }
   if(a==='joinOpen'&&/\|d$/.test(b.dataset.k||'')){ const d=b.closest('details.dli'); if(d) S.dliOpen=d.dataset.op; }
   { const d=b.closest('details.dli');   // TODAY2: действия внутри «Сделано» — экран не прыгает (держим строку операции на месте)
@@ -2792,7 +2793,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1795973857';
+const BUILD='1795979000';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 
