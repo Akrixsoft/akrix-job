@@ -2845,7 +2845,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796000000';
+const BUILD='1796001000';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 
@@ -2865,6 +2865,7 @@ function start(){
   document.getElementById('view').innerHTML=UI.sec('', UI.note('Загрузка…'));
   { const c=window.MOCK_API&&!window.BOOT_CACHE_TEST?null:bootLoad(); if(c){ try{ applyBoot(c.D, true); }catch(e){ console.warn('boot cache', e); ORDERS=[]; ME=''; } } }   /* BOOT-CACHE: копия — сразу */
   reload(); checkUpdate(); hsInit();
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkUpdate(); });   // UPD-VIS 30.11: вернулись в свёрнутое приложение — тоже проверяем новую сборку
   // синхронизация: каждые 12 с спрашиваем счётчик изменений (мгновенно) — перечитываем таблицу только если кто-то что-то записал; полная перечитка — раз в 5 мин
   let lastFull=Date.now();
   setInterval(()=>{ if(busy()||S.closing||document.visibilityState!=='visible'||window.MOCK_API) return;
