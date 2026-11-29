@@ -25,17 +25,25 @@ with sync_playwright() as p:
     st = E("""() => { const w = document.getElementById('vwWl'), r = w.getBoundingClientRect(), P = mntWallPts(prod().sk); return { vis: !w.hidden, full: r.top <= 0 && r.bottom >= innerHeight - 1,
       chips: [...w.querySelectorAll('[data-vk]')].map(b => b.innerText.replace(/\\s+/g, '')), k: VWW.k, n: vwWl().pts.length, nP: P.filter(p => p.k === VWW.k).length, wn: vwWl().wn,
       low: w.querySelector('.vl-h').getBoundingClientRect().top > innerHeight / 2 } }""")
-    ck('окно «Стены» во весь экран; чипы С1 20 · С2 4; на стене — все её точки из mntWallPts; кнопки внизу', st['vis'] and st['full'] and st['chips'] == ['С120', 'С24'] and st['n'] == st['nP'] == 20 and st['low'], st)
+    ck('окно «Стены» во весь экран; чипы С1 20 · С2 4 · С3; на стене — все её точки из mntWallPts; кнопки внизу', st['vis'] and st['full'] and st['chips'] == ['С120', 'С24', 'С3'] and st['n'] == st['nP'] == 20 and st['low'], st)
     E("() => { try { localStorage.removeItem('akxViewWlSide'); } catch (e) {} VWW.side = 'L'; vwWlUi(); }")
+    rb = E("""() => VWW.W.map(w => [w.wn, w.o, w.L, w.ch])""")
+    ck('лента помещения: стены по обходу С1 → С2 → С3 подряд (начало следующей — конец предыдущей), углы помечены', [r[0] for r in rb] == ['С1', 'С2', 'С3'] and rb[1][1] == rb[0][1] + rb[0][2] and rb[2][1] == rb[1][1] + rb[1][2] and not rb[0][3] and rb[1][3] and rb[2][3], rb)
+    pl = E("""() => { const c = document.getElementById('vwWp'), r = c.getBoundingClientRect(), V = VWW.pv, w = VWW.W.find(w => w.wn === 'С2'); return { h: r.height, top: r.top, x: r.left + (V.X(w.V[0]) + V.X(w.E[0])) / 2, y: r.top + (V.Y(w.V[1]) + V.Y(w.E[1])) / 2 } }""")
+    ck('план помещения сверху', pl['h'] > 100 and pl['top'] < 60, pl)
+    q.mouse.click(pl['x'], pl['y']); q.wait_for_timeout(250)
+    cx = E("() => { const v = VWW.v, W = vwWl(), c = document.getElementById('vwWc'); return [W.wn, Math.abs(v.ox + (W.o + W.L / 2) * v.s - c.clientWidth / 2)]; }")
+    ck('тап по стене на плане — стена С2 выбрана и по центру ленты', cx[0] == 'С2' and cx[1] < 2, cx)
+    q.click('#vwWl [data-vk]:nth-child(1)'); q.wait_for_timeout(200)
     def pxy(js):
-        return E("""() => { const W = vwWl(), v = VWW.v, p = (%s)(W), r = document.getElementById('vwWc').getBoundingClientRect(); return [r.left + v.ox + p.x * v.s, r.top + v.oy - p.y * v.s, p.x, p.by, W.L]; }""" % js)
+        return E("""() => { const W = vwWl(), v = VWW.v, p = (%s)(W), r = document.getElementById('vwWc').getBoundingClientRect(); return [r.left + v.ox + (W.o + p.x) * v.s, r.top + v.oy - p.y * v.s, p.x, p.by, W.L]; }""" % js)
     def tap(x, y): q.touchscreen.tap(x, y); q.wait_for_timeout(350)
     x, y, px, pby, L = pxy("W => W.pts.find(p => p.mod === 'С1·М16' && p.n === 'C' && p.side === 'лев.')")
     E("([x, y]) => { const r = document.getElementById('vwWc').getBoundingClientRect(), cx = x - r.left, cy = y - r.top, v = VWW.v; v.s *= 4; v.ox = cx - (cx - v.ox) * 4; v.oy = cy - (cy - v.oy) * 4; vwWlDraw(); }", [x, y])   # приблизить у точки: C и A не сливаются
     x, y, px, pby, L = pxy("W => W.pts.find(p => p.mod === 'С1·М16' && p.n === 'C' && p.side === 'лев.')")
     tap(x, y); c = E("document.querySelector('#vwWl .vl-c').innerText.replace(/\\n/g, ' ')")
     ck('тап по точке — «С1·М16 · WP2 · C», слева %d · снизу %d (данные mntWallPts)' % (px, pby), E('VWW.sel && VWW.sel.mod') == 'С1·М16' and 'WP2 · C' in c and ('слева %d' % px) in c and ('снизу %d' % pby) in c, c)
-    pc = E("""() => { const c = document.getElementById('vwWc'), g = c.getContext('2d'), d = devicePixelRatio, W = vwWl(), v = VWW.v, s = VWW.sel, y = Math.round((v.oy - s.y * v.s - 1) * d), x0 = Math.round((v.ox + 5 * v.s) * d), x1 = Math.round((v.ox + (s.x - 8) * v.s) * d);
+    pc = E("""() => { const c = document.getElementById('vwWc'), g = c.getContext('2d'), d = devicePixelRatio, W = vwWl(), v = VWW.v, s = VWW.sel, y = Math.round((v.oy - s.y * v.s - 1) * d), x0 = Math.round((v.ox + (W.o + 5) * v.s) * d), x1 = Math.round((v.ox + (W.o + s.x - 8) * v.s) * d);
       let n = 0, k = 0; for (let x = Math.max(0, x0); x < Math.min(c.width, x1); x += 3) { const q = g.getImageData(x, y, 1, 3).data; k++; for (let i = 0; i < 12; i += 4) if (q[i] > 150 && q[i + 2] < 60 && q[i + 1] < 120) { n++; break; } } return { n, k }; }""")
     ck('  выноска от левого края до точки на её высоте — на чертеже', pc['k'] > 5 and pc['n'] > pc['k'] * 0.7, pc)
     lv = E("""() => { const L = [...document.querySelectorAll('#vwWl .vl-l [data-vy]')], W = vwWl(), ys = [...new Set(W.pts.map(p => p.by))].sort((a, b) => b - a), r = L.find(e => e.classList.contains('on'));

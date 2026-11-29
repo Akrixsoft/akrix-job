@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1251, сборка 2026-11-29 23:58, 51e4544638 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1251, сборка 2026-11-30 00:04, e869bf3398 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -38919,34 +38919,44 @@ function vwAsBind(box) {   /* жесты окна сборки: перехват
   box.addEventListener('pointerup', up, true); box.addEventListener('pointercancel', up, true);
   addEventListener('resize', () => { if (VWA.on) vwAsDraw(); }); }
 /* ─── [SUB] VWW: стены — точки крепежа для монтажа, только просмотр (29.11, job/TO_JOB_wallpts.md; записка calc/TO_FURN_wallpts.md). Данные — функции конструктора
-   mntWallPts / mntWallOpens / mntFloor (v1248–v1249, один источник), здесь только показ: развёртка стены изнутри помещения (x слева направо, y — от нуля проекта),
-   модули (корпуса, фасады, техника), планки, проёмы, перепад пола, точки. Тап по точке — размер от края стены (слева / справа — кнопка, запоминается на телефоне)
-   и снизу от пола в базе (bx / by при перепаде), выноски на чертеже; проём между краем и точкой — предупреждение. Повторный тап там же — следующая точка рядом.
-   Список уровней: высота от пола → все точки на ней от выбранного края и расстояния между соседними; тап по строке — уровень на чертеже. ─── */
+   mntWallPts / mntWallOpens / mntFloor (v1248–v1249) и геометрия стен wlGeo (V / E — начало / конец стены на плане, n — нормаль, a — угол, nx / pv — соседние), здесь только показ.
+   30.11 (Дмитрий 23:49): помещение целиком — сверху план (ломаная стен с номерами, выбранная подсвечена, тап — к этой стене), ниже развёртка всех стен одной лентой
+   в порядке обхода (вид изнутри, x слева направо), углы помечены; лента сдвигается пальцем, выбранная стена — по центру.
+   На стене: стена (L × потолок), перепад пола, проёмы, корпуса / фасады / техника, планки, точки. Тап по точке — размер от края её стены (слева / справа — кнопка, запоминается)
+   и снизу от пола в базе (bx / by при перепаде), выноски; проём между краем и точкой — предупреждение. Повторный тап там же — следующая точка рядом.
+   Список уровней выбранной стены: высота → точки от края, между соседними — разница; тап по строке — уровень на ленте. ─── */
 const VWW = { on: false, W: [], k: '', sel: null, lv: null, v: null, pt: new Map(), g: null, tap0: 0, side: 'L', hit: null };
 const vwF1 = v => String(Math.round(+v));   /* без разделителя тысяч — как в конструкторе */
 function vwWlData() { const sk = prod().sk, on = typeof wlOn === 'function' && wlOn(sk); if (!on || typeof mntWallPts !== 'function') return [];
   let P = [], O = [], F = []; try { P = mntWallPts(sk); } catch (e) { console.warn('mntWallPts', e); } try { O = mntWallOpens(sk); } catch (e) {} try { F = typeof mntFloor === 'function' ? mntFloor(sk) : []; } catch (e) {}
   const M = {}; try { wlEach(sk, k => { M[String(k)] = sk.mods.filter(m => !m.hid && (!m.k || m.k === 'fac' || m.k === 'ap') && num(m.W) > 0 && num(m.H) > 0).map(m => ({ k: m.k || '', x: num(m.x), y: num(m.y), w: num(m.W), h: num(m.H) })); }); } catch (e) { console.warn('wlEach', e); }
-  const g = wlGeo(sk); return wlWalls(sk).map((w, i) => { const k = String(w.id), L = Math.round(g.L[i]); let c0 = wlH(sk), c1 = c0; try { c0 = wlCeil(sk, w.id, 0); c1 = wlCeil(sk, w.id, L); } catch (e) {}
-    return { k, wn: wlLbl(sk, w.id), isl: !!w.isl, L, c0, c1, pts: P.filter(p => p.k === k), op: O.filter(o => o.k === k), st: ((F.find(f => f.k === k) || {}).st) || [], mods: M[k] || [] }; })
-    .filter(w => !w.isl && (w.pts.length || w.mods.some(m => !m.k))); }
+  const g = wlGeo(sk), ws = wlWalls(sk);
+  const W = ws.map((w, i) => { const k = String(w.id), L = Math.round(g.L[i]); let c0 = wlH(sk), c1 = c0; try { c0 = wlCeil(sk, w.id, 0); c1 = wlCeil(sk, w.id, L); } catch (e) {}
+    return { k, i, wn: wlLbl(sk, w.id), isl: !!w.isl, L, c0, c1, V: g.V[i], E: g.E[i], n: g.n && g.n[i], T: (g.T && g.T[i]) || 100, a: g.a ? g.a[i] : null, nx: g.nx ? g.nx[i] : -1, pv: g.pv ? g.pv[i] : -1,
+      pts: P.filter(p => p.k === k), op: O.filter(o => o.k === k), st: ((F.find(f => f.k === k) || {}).st) || [], mods: M[k] || [], o: 0 }; }).filter(w => !w.isl);
+  /* лента: цепочки по nx от стены без предыдущей (замкнутое помещение — от первой), между цепочками — разрыв */
+  const byI = new Map(W.map(w => [w.i, w])), done = new Set(), order = []; let x = 0;
+  const run = w0 => { if (order.length) x += 600; let w = w0; while (w && !done.has(w.i)) { done.add(w.i); w.o = x; w.ch = order.length ? (order[order.length - 1].nx === w.i) : false; order.push(w); x += w.L; w = byI.get(w.nx); } };
+  W.filter(w => !(w.pv >= 0 && byI.has(w.pv))).forEach(run); W.forEach(w => { if (!done.has(w.i)) run(w); });
+  return order; }
 function vwWl() { return VWW.W.find(w => w.k === VWW.k) || null; }
-function vwWlOpen() { VWW.W = vwWlData(); if (!VWW.W.length) { toast('Стены: в изделии нет стен с модулями'); return; }
+function vwWlOpen() { VWW.W = vwWlData(); if (!VWW.W.length) { toast('Стены: в изделии нет стен'); return; }
   try { VWW.side = localStorage.getItem('akxViewWlSide') === 'R' ? 'R' : 'L'; } catch (e) {}
   const aw = String(wlAw(prod().sk)), wp = VWW.W.filter(w => w.pts.length); if (!VWW.W.some(w => w.k === VWW.k)) VWW.k = (wp.find(w => w.k === aw) || wp[0] || VWW.W[0]).k;
   Object.assign(VWW, { on: true, sel: null, lv: null, v: null, hit: null });
   let w = $('vwWl'); if (!w) { w = document.createElement('div'); w.id = 'vwWl'; document.body.appendChild(w);
-    w.innerHTML = `<div class="vl-h"><button data-vl="x" title="Назад к 3D">←</button><div class="vl-w" data-vl-w></div><button data-vl="s" class="vt" title="Размер по горизонтали — от левого или правого края стены (вид из помещения)">от лев.</button></div><canvas id="vwWc"></canvas><div class="vl-i"><div data-vl-c></div><div class="vl-l" data-vl-l></div></div>`;
+    w.innerHTML = `<div class="vl-h"><button data-vl="x" title="Назад к 3D">←</button><div class="vl-w" data-vl-w></div><button data-vl="s" class="vt" title="Размер по горизонтали — от левого или правого края стены (вид из помещения)">от лев.</button></div><canvas id="vwWp" title="План помещения: тап по стене — к ней"></canvas><canvas id="vwWc"></canvas><div class="vl-i"><div data-vl-c></div><div class="vl-l" data-vl-l></div></div>`;
     w.onclick = e => { const a = e.target.closest('[data-vl],[data-vk],[data-vy]'); if (!a) return;
       if (a.dataset.vl === 'x') vwWlClose(); if (a.dataset.vl === 's') { VWW.side = VWW.side === 'L' ? 'R' : 'L'; try { localStorage.setItem('akxViewWlSide', VWW.side); } catch (x) {} vwWlUi(); }
-      if (a.dataset.vk != null) { VWW.k = a.dataset.vk; VWW.sel = null; VWW.lv = null; VWW.v = null; vwWlUi(); }
+      if (a.dataset.vk != null) vwWlGo(a.dataset.vk);
       if (a.dataset.vy != null) { VWW.lv = VWW.lv === a.dataset.vy ? null : a.dataset.vy; if (VWW.sel && vwWlLk(VWW.sel) !== VWW.lv) VWW.sel = null; vwWlUi(); } };
-    vwWlBind($('vwWc')); }
+    vwWlBind($('vwWc')); vwWpBind($('vwWp')); }
   w.hidden = false; vwWlUi(); }
+function vwWlGo(k) { if (!VWW.W.some(w => w.k === k)) return; VWW.k = k; VWW.sel = null; VWW.lv = null; VWW.hit = null; VWW.v = null; vwWlUi(); }   /* стена — по центру ленты */
 function vwWlClose() { VWW.on = false; const w = $('vwWl'); if (w) w.hidden = true; }
 const vwWlLk = p => (p.bx == null ? '' : p.bx + '/' + p.bh + '/') + p.by;   /* уровень: высота от пола в своей базе */
 const vwWlDx = (p, w) => VWW.side === 'L' ? p.x : w.L - p.x;
+const vwWlOf = p => VWW.W.find(w => w.k === p.k) || vwWl();
 function vwWlLv(w) { const G = new Map(); w.pts.forEach(p => { const k = vwWlLk(p); if (!G.has(k)) G.set(k, { k, by: p.by, bx: p.bx, bh: p.bh, y: p.y, P: [] }); G.get(k).P.push(p); });
   return [...G.values()].map(l => ({ ...l, P: l.P.sort((a, b) => vwWlDx(a, w) - vwWlDx(b, w)) })).sort((a, b) => b.y - a.y); }
 function vwWlOpIn(p, w) { const a = VWW.side === 'L' ? 0 : p.x, b = VWW.side === 'L' ? p.x : w.L; return w.op.filter(o => o.x1 > a && o.x0 < b); }
@@ -38959,36 +38969,59 @@ function vwWlUi() { const w = $('vwWl'), W = vwWl(); if (!w || !W) return;
       + `<div class="vl-d"><div><i>${ed}</i><b>${vwF1(vwWlDx(s, W))}</b></div><div><i>снизу</i><b>${vwF1(s.by)}</b></div><div><i>стена ${esc(W.wn)}</i>${vwF1(W.L)}</div></div>`
       + (s.bx != null ? `<div class="vl-n">Пол с перепадом: снизу — от пола у стены на ${vwF1(VWW.side === 'L' ? s.bx : W.L - s.bx)} ${ed} (уровень ${s.bh > 0 ? '+' : ''}${s.bh}), от нуля проекта ${vwF1(s.y)}</div>` : '')
       + op.map(o => `<div class="vl-n wn">⚠ Между краем и точкой — ${o.t === 'door' ? 'дверь' : 'окно'} ${vwF1(VWW.side === 'L' ? o.x0 : W.L - o.x1)}–${vwF1(VWW.side === 'L' ? o.x1 : W.L - o.x0)} ${ed}</div>`).join(''); }
-  else { C.className = 'vl-c0'; C.textContent = W.pts.length ? 'Тап по точке — размеры; строка уровня — все точки на высоте' : 'На стене нет точек крепежа'; }
+  else { C.className = 'vl-c0'; C.textContent = W.pts.length ? `${W.wn}: тап по точке — размеры; строка уровня — все точки на высоте` : `${W.wn}: на стене нет точек крепежа`; }
   const L = vwWlLv(W), lb = w.querySelector('[data-vl-l]');
   lb.innerHTML = L.map(l => { let pv = null; const P = l.P.map(p => { const d = vwWlDx(p, W), gp = pv == null ? '' : `<u>${vwF1(d - pv)}</u>`; pv = d; return gp + `<b class="${p === s ? 'on' : ''}">${vwF1(d)}</b>`; }).join('');
     return `<div data-vy="${esc(l.k)}" class="${VWW.lv === l.k ? 'on' : ''}"><em>↑${vwF1(l.by)}</em><span>${P}</span></div>`; }).join('');
-  vwWlDraw(); }
-function vwWlFit(cw, ch) { const W = vwWl(), H = Math.max(W.c0, W.c1, ...W.pts.map(p => p.y + 60)), lo = Math.min(0, ...W.st.map(q => q.h)), s = Math.min((cw - 28) / W.L, (ch - 44) / (H - lo));
-  VWW.v = { s, ox: (cw - W.L * s) / 2, oy: (ch + (H - lo) * s) / 2 + lo * s }; }
-function vwWlDraw() { const c = $('vwWc'), W = vwWl(); if (!c || !VWW.on || !W) return; const dpr = window.devicePixelRatio || 1, cw = c.clientWidth, ch = c.clientHeight;
+  vwWlDraw(); vwWpDraw(); }
+/* ── план помещения ── */
+function vwWpView(cw, ch) { const P = VWW.W.flatMap(w => [w.V, w.E]).filter(Boolean); if (!P.length) return null; const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), s = Math.min((cw - 56) / Math.max(1, x1 - x0), (ch - 36) / Math.max(1, y1 - y0));
+  return { s, X: x => (cw - (x1 - x0) * s) / 2 + (x - x0) * s, Y: y => (ch - (y1 - y0) * s) / 2 + (y - y0) * s }; }
+function vwWpDraw() { const c = $('vwWp'); if (!c || !VWW.on) return; const dpr = window.devicePixelRatio || 1, cw = c.clientWidth, ch = c.clientHeight; if (!cw || !ch) return;
+  if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) { c.width = cw * dpr; c.height = ch * dpr; } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
+  const V = vwWpView(cw, ch); if (!V) return; VWW.pv = V;
+  VWW.W.forEach(w => { if (!w.V || !w.E) return; const on = w.k === VWW.k, a = [V.X(w.V[0]), V.Y(w.V[1])], b = [V.X(w.E[0]), V.Y(w.E[1])];
+    g.strokeStyle = on ? '#E3A83B' : '#5B6B76'; g.lineWidth = on ? 7 : 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+    if (w.pts.length) { g.fillStyle = '#C8102E'; w.pts.forEach(p => { const t = p.x / Math.max(1, w.L); g.fillRect(a[0] + (b[0] - a[0]) * t - 1.2, a[1] + (b[1] - a[1]) * t - 1.2, 2.4, 2.4); }); }
+    const n = w.n || [0, 0], mx = (a[0] + b[0]) / 2 + n[0] * 16, my = (a[1] + b[1]) / 2 + n[1] * 16;
+    g.font = (on ? '700 ' : '600 ') + '13px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#fff'; g.strokeText(w.wn, mx, my); g.fillStyle = on ? '#B45309' : '#1F2933'; g.fillText(w.wn, mx, my);
+    g.fillStyle = on ? '#B45309' : '#9AA5AD'; g.beginPath(); g.arc(a[0], a[1], 2.5, 0, 7); g.fill(); });   /* точка — начало стены (x = 0, левый край при виде изнутри) */
+  g.textBaseline = 'alphabetic'; }
+function vwWpBind(c) { c.addEventListener('click', e => { const V = VWW.pv; if (!V) return; const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = 24;
+  VWW.W.forEach(w => { if (!w.V || !w.E) return; const a = [V.X(w.V[0]), V.Y(w.V[1])], b = [V.X(w.E[0]), V.Y(w.E[1])], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2)), d = Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y); if (d < bd) { bd = d; best = w; } });
+  if (best) vwWlGo(best.k); }); }
+/* ── лента развёртки ── */
+function vwWlFit(cw, ch) { const W = vwWl(), H = Math.max(...VWW.W.map(w => Math.max(w.c0, w.c1, ...w.pts.map(p => p.y + 60)))), lo = Math.min(0, ...VWW.W.flatMap(w => w.st.map(q => q.h))), s = Math.min((cw - 40) / W.L, (ch - 48) / (H - lo));
+  VWW.v = { s, ox: (cw - W.L * s) / 2 - W.o * s, oy: (ch + (H - lo) * s) / 2 + lo * s - 6 }; }
+function vwWlDraw() { const c = $('vwWc'), W0 = vwWl(); if (!c || !VWW.on || !W0) return; const dpr = window.devicePixelRatio || 1, cw = c.clientWidth, ch = c.clientHeight;
   if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) { c.width = cw * dpr; c.height = ch * dpr; }
-  if (!VWW.v) vwWlFit(cw, ch); const g = c.getContext('2d'), v = VWW.v, X = x => v.ox + x * v.s, Y = y => v.oy - y * v.s; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
-  g.fillStyle = '#F7F4EE'; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(W.L), Y(0)); g.lineTo(X(W.L), Y(W.c1)); g.lineTo(X(0), Y(W.c0)); g.closePath(); g.fill(); g.strokeStyle = '#1F2933'; g.lineWidth = 1.5; g.stroke();
-  W.st.forEach(q => { g.fillStyle = q.h > 0 ? '#E8E1D4' : '#fff'; g.fillRect(X(q.x0), Y(Math.max(0, q.h)), (q.x1 - q.x0) * v.s, Math.abs(q.h) * v.s); g.strokeStyle = '#8A7F6E'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(q.x0), Y(0)); g.lineTo(X(q.x0), Y(q.h)); g.lineTo(X(q.x1), Y(q.h)); g.lineTo(X(q.x1), Y(0)); g.stroke(); });
-  W.op.forEach(o => { g.fillStyle = '#E6F0F8'; g.fillRect(X(o.x0), Y(o.y1), (o.x1 - o.x0) * v.s, (o.y1 - o.y0) * v.s); g.strokeStyle = '#2563EB'; g.lineWidth = 1; g.strokeRect(X(o.x0), Y(o.y1), (o.x1 - o.x0) * v.s, (o.y1 - o.y0) * v.s); });
-  W.mods.forEach(m => { const r = [X(m.x), Y(m.y + m.h), m.w * v.s, m.h * v.s]; if (m.k === 'fac') { g.fillStyle = 'rgba(227,168,59,.10)'; g.fillRect(...r); } else if (m.k === 'ap') { g.setLineDash([4, 3]); g.strokeStyle = '#9AA5AD'; g.lineWidth = 1; g.strokeRect(...r); g.setLineDash([]); } else { g.strokeStyle = '#5B6B76'; g.lineWidth = 1.2; g.strokeRect(...r); } });
-  const pl = new Set(); W.pts.forEach(p => { const r = p.r || [], k = r.join(); if (r.length !== 4 || pl.has(k)) return; pl.add(k); g.setLineDash([4, 3]); g.strokeStyle = '#6B7280'; g.lineWidth = 1; g.strokeRect(X(r[0]), Y(r[3]), (r[2] - r[0]) * v.s, (r[3] - r[1]) * v.s); g.setLineDash([]); });
-  const s = VWW.sel, lv = VWW.lv; if (lv) { const l = vwWlLv(W).find(q => q.k === lv); if (l) { g.strokeStyle = '#E3A83B'; g.lineWidth = 1.5; g.setLineDash([8, 5]); g.beginPath(); g.moveTo(X(0), Y(l.y)); g.lineTo(X(W.L), Y(l.y)); g.stroke(); g.setLineDash([]); } }
-  W.pts.forEach(p => { const on = p === s, hl = lv && vwWlLk(p) === lv, x = X(p.x), y = Y(p.y), r = on ? 6 : hl ? 5 : 4; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = on ? '#E3A83B' : hl ? '#FDECC8' : '#fff'; g.fill(); g.lineWidth = on ? 2.5 : 1.6; g.strokeStyle = on ? '#B45309' : '#C8102E'; g.stroke();
-    if (v.s > 0.45) { g.fillStyle = '#C8102E'; g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'left'; g.fillText(p.n, x + r + 3, y - 3); } });
-  if (s) { const xe = VWW.side === 'L' ? 0 : W.L, x = X(s.x), y = Y(s.y), x0 = X(xe), bb = s.bx == null ? s.x : s.bx, yb = Y(s.bh || 0);   /* выноски: от края стены до точки на её высоте; от пола в базе до точки */
+  if (!VWW.v) vwWlFit(cw, ch); const g = c.getContext('2d'), v = VWW.v; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
+  const s = VWW.sel, lv = VWW.lv;
+  VWW.W.forEach(W => { const X = x => v.ox + (W.o + x) * v.s, Y = y => v.oy - y * v.s, cur = W.k === VWW.k; if (X(W.L) < -40 || X(0) > cw + 40) return; g.globalAlpha = cur ? 1 : 0.6;
+    g.fillStyle = cur ? '#F7F4EE' : '#F3F1EC'; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(W.L), Y(0)); g.lineTo(X(W.L), Y(W.c1)); g.lineTo(X(0), Y(W.c0)); g.closePath(); g.fill(); g.strokeStyle = cur ? '#1F2933' : '#8A949B'; g.lineWidth = cur ? 1.6 : 1; g.stroke();
+    W.st.forEach(q => { g.fillStyle = q.h > 0 ? '#E8E1D4' : '#fff'; g.fillRect(X(q.x0), Y(Math.max(0, q.h)), (q.x1 - q.x0) * v.s, Math.abs(q.h) * v.s); g.strokeStyle = '#8A7F6E'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(q.x0), Y(0)); g.lineTo(X(q.x0), Y(q.h)); g.lineTo(X(q.x1), Y(q.h)); g.lineTo(X(q.x1), Y(0)); g.stroke(); });
+    W.op.forEach(o => { g.fillStyle = '#E6F0F8'; g.fillRect(X(o.x0), Y(o.y1), (o.x1 - o.x0) * v.s, (o.y1 - o.y0) * v.s); g.strokeStyle = '#2563EB'; g.lineWidth = 1; g.strokeRect(X(o.x0), Y(o.y1), (o.x1 - o.x0) * v.s, (o.y1 - o.y0) * v.s); });
+    W.mods.forEach(m => { const r = [X(m.x), Y(m.y + m.h), m.w * v.s, m.h * v.s]; if (m.k === 'fac') { g.fillStyle = 'rgba(227,168,59,.10)'; g.fillRect(...r); } else if (m.k === 'ap') { g.setLineDash([4, 3]); g.strokeStyle = '#9AA5AD'; g.lineWidth = 1; g.strokeRect(...r); g.setLineDash([]); } else { g.strokeStyle = '#5B6B76'; g.lineWidth = 1.2; g.strokeRect(...r); } });
+    const pl = new Set(); W.pts.forEach(p => { const r = p.r || [], k = r.join(); if (r.length !== 4 || pl.has(k)) return; pl.add(k); g.setLineDash([4, 3]); g.strokeStyle = '#6B7280'; g.lineWidth = 1; g.strokeRect(X(r[0]), Y(r[3]), (r[2] - r[0]) * v.s, (r[3] - r[1]) * v.s); g.setLineDash([]); });
+    if (cur && lv) { const l = vwWlLv(W).find(q => q.k === lv); if (l) { g.strokeStyle = '#E3A83B'; g.lineWidth = 1.5; g.setLineDash([8, 5]); g.beginPath(); g.moveTo(X(0), Y(l.y)); g.lineTo(X(W.L), Y(l.y)); g.stroke(); g.setLineDash([]); } }
+    W.pts.forEach(p => { const on = p === s, hl = cur && lv && vwWlLk(p) === lv, x = X(p.x), y = Y(p.y), r = on ? 6 : hl ? 5 : 4; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = on ? '#E3A83B' : hl ? '#FDECC8' : '#fff'; g.fill(); g.lineWidth = on ? 2.5 : 1.6; g.strokeStyle = on ? '#B45309' : '#C8102E'; g.stroke();
+      if (v.s > 0.45) { g.fillStyle = '#C8102E'; g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'left'; g.fillText(p.n, x + r + 3, y - 3); } });
+    g.fillStyle = cur ? '#B45309' : '#5B6B76'; g.font = (cur ? '700 ' : '600 ') + '12px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(W.wn + ' · ' + vwF1(W.L), Math.max(30, Math.min(cw - 30, X(W.L / 2))), Math.min(ch - 4, Y(0) + 16));
+    g.globalAlpha = 1;
+    if (W.ch) { const xa = X(0); g.strokeStyle = '#B45309'; g.lineWidth = 1; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(xa, Y(Math.max(W.c0, 0))); g.lineTo(xa, Y(0)); g.stroke(); g.setLineDash([]);   /* угол между соседними стенами */
+      const an = W.a != null ? Math.round(Math.abs(W.a)) : null; if (an != null) { g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#fff'; const t = 'угол ' + (180 - an) + '°'; g.strokeText(t, xa, Y(W.c0) - 6); g.fillStyle = '#B45309'; g.fillText(t, xa, Y(W.c0) - 6); } } });
+  if (s) { const W = vwWlOf(s), X = x => v.ox + (W.o + x) * v.s, Y = y => v.oy - y * v.s, xe = VWW.side === 'L' ? 0 : W.L, x = X(s.x), y = Y(s.y), x0 = X(xe), bb = s.bx == null ? s.x : s.bx, yb = Y(s.bh || 0);   /* выноски: от края стены до точки на её высоте; от пола в базе до точки */
     g.strokeStyle = '#B45309'; g.fillStyle = '#B45309'; g.lineWidth = 1.4; const ar = (ax, ay, bx2, by2) => { const a = Math.atan2(by2 - ay, bx2 - ax); [[ax, ay, a], [bx2, by2, a + Math.PI]].forEach(([px, py, t]) => { g.beginPath(); g.moveTo(px, py); g.lineTo(px + 8 * Math.cos(t + 0.35), py + 8 * Math.sin(t + 0.35)); g.lineTo(px + 8 * Math.cos(t - 0.35), py + 8 * Math.sin(t - 0.35)); g.closePath(); g.fill(); }); };
     g.beginPath(); g.moveTo(x0, y); g.lineTo(x, y); g.stroke(); ar(x0, y, x, y);
     const xv = X(bb); if (s.bx != null) { g.setLineDash([3, 3]); g.beginPath(); g.moveTo(xv, Y(s.y)); g.lineTo(x, Y(s.y)); g.stroke(); g.setLineDash([]); } g.beginPath(); g.moveTo(xv, yb); g.lineTo(xv, Y(s.y)); g.stroke(); ar(xv, yb, xv, Y(s.y));
-    g.font = '700 14px system-ui,sans-serif'; const lh = vwF1(vwWlDx(s, W)), lw = vwF1(s.by), tw = g.measureText(lh).width; g.lineWidth = 4; g.strokeStyle = '#fff';
+    g.font = '700 14px system-ui,sans-serif'; const lh = vwF1(vwWlDx(s, W)), lw = vwF1(s.by), tw = g.measureText(lh).width; g.lineWidth = 4; g.strokeStyle = '#fff'; g.textAlign = 'left';
     const tx = Math.max(4, Math.min(cw - tw - 4, (x0 + x) / 2 - tw / 2)); g.strokeText(lh, tx, y - 7); g.fillText(lh, tx, y - 7);
-    g.save(); g.translate(xv - 7, (yb + Y(s.y)) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.strokeText(lw, 0, 0); g.fillText(lw, 0, 0); g.restore(); }
-  g.fillStyle = '#5B6B76'; g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'left'; g.fillText(W.wn + ' · ' + vwF1(W.L), Math.max(4, X(0)), Math.min(ch - 4, Y(0) + 16)); }
-function vwWlHits(x, y) { const W = vwWl(), v = VWW.v; return W.pts.map(p => ({ p, d: Math.hypot(v.ox + p.x * v.s - x, v.oy - p.y * v.s - y) })).filter(q => q.d < 24).sort((a, b) => a.d - b.d).map(q => q.p); }
+    g.save(); g.translate(xv - 7, (yb + Y(s.y)) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.strokeText(lw, 0, 0); g.fillText(lw, 0, 0); g.restore(); } }
+function vwWlHits(x, y) { const v = VWW.v; return VWW.W.flatMap(W => W.pts.map(p => ({ p, d: Math.hypot(v.ox + (W.o + p.x) * v.s - x, v.oy - p.y * v.s - y) }))).filter(q => q.d < 24).sort((a, b) => a.d - b.d).map(q => q.p); }
 function vwWlTap(x, y) { const L = vwWlHits(x, y); if (!L.length) return false; const h = VWW.hit, same = h && Math.hypot(h.x - x, h.y - y) < 14 && h.L.length === L.length && h.L.every(p => L.includes(p));
-  const i = same ? (h.i + 1) % L.length : 0; VWW.hit = { x, y, L: same ? h.L : L, i }; VWW.sel = VWW.hit.L[i]; VWW.lv = vwWlLk(VWW.sel); vwWlUi(); return true; }
-function vwWlBind(c) {   /* 1 палец — сдвиг, 2 — масштаб, тап — точка (повтор — следующая рядом), двойной тап по пустому — вписать */
+  const i = same ? (h.i + 1) % L.length : 0; VWW.hit = { x, y, L: same ? h.L : L, i }; VWW.sel = VWW.hit.L[i]; VWW.k = VWW.sel.k; VWW.lv = vwWlLk(VWW.sel); vwWlUi(); return true; }
+function vwWlBind(c) {   /* 1 палец — сдвиг ленты, 2 — масштаб, тап — точка (повтор — следующая рядом), двойной тап по пустому — вписать стену */
   const xy = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, soon = () => { if (VWW.raf) return; VWW.raf = requestAnimationFrame(() => { VWW.raf = 0; vwWlDraw(); }); };
   c.addEventListener('pointerdown', e => { try { c.setPointerCapture(e.pointerId); } catch (x) {} VWW.pt.set(e.pointerId, xy(e)); if (VWW.pt.size === 1) VWW.g = { x0: xy(e), t0: Date.now(), moved: false }; else if (VWW.g) VWW.g.moved = true; });
   c.addEventListener('pointermove', e => { if (!VWW.pt.has(e.pointerId) || !VWW.v) return; const p0 = VWW.pt.get(e.pointerId), p1 = xy(e), v = VWW.v;
@@ -38996,18 +39029,20 @@ function vwWlBind(c) {   /* 1 палец — сдвиг, 2 — масштаб, �
       if (d0 > 4 && d1 > 4) { const k = d1 / d0; v.ox = m[0] - (m[0] - v.ox) * k + (p1[0] - p0[0]) / 2; v.oy = m[1] - (m[1] - v.oy) * k + (p1[1] - p0[1]) / 2; v.s *= k; soon(); } return; }
     const g = VWW.g; if (!g) return; if (!g.moved && Math.hypot(p1[0] - g.x0[0], p1[1] - g.x0[1]) < 8) return; g.moved = true; VWW.pt.set(e.pointerId, p1); v.ox += p1[0] - p0[0]; v.oy += p1[1] - p0[1]; soon(); });
   const up = e => { const had = VWW.pt.delete(e.pointerId), g = VWW.g; if (!had || VWW.pt.size) return; VWW.g = null;
+    if (g && g.moved && VWW.v) { const v = VWW.v, cx = (c.clientWidth / 2 - v.ox) / v.s, W = VWW.W.find(w => cx >= w.o && cx <= w.o + w.L); if (W && W.k !== VWW.k) { VWW.k = W.k; VWW.sel = null; VWW.lv = null; VWW.hit = null; vwWlUi(); } return; }   /* лента сдвинута — текущая стена та, что по центру */
     if (e.type === 'pointerup' && g && !g.moved && Date.now() - g.t0 < 600) { const now = Date.now(), [x, y] = g.x0; if (vwWlTap(x, y)) { VWW.tap0 = 0; return; }
       if (now - VWW.tap0 < 400) { VWW.v = null; VWW.tap0 = 0; vwWlDraw(); return; } VWW.tap0 = now; VWW.hit = null; if (VWW.sel || VWW.lv) { VWW.sel = null; VWW.lv = null; vwWlUi(); } } };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   c.addEventListener('wheel', e => { e.preventDefault(); const v = VWW.v, [x, y] = xy(e), k = e.deltaY < 0 ? 1.15 : 1 / 1.15; v.ox = x - (x - v.ox) * k; v.oy = y - (y - v.oy) * k; v.s *= k; soon(); }, { passive: false });
-  addEventListener('resize', () => { if (VWW.on) { VWW.v = null; vwWlDraw(); } }); }
-{ const a0 = vwApply; vwApply = async function () { const r = await a0.apply(this, arguments); if (VWW.on) { VWW.W = vwWlData(); if (!vwWl()) vwWlClose(); else { VWW.sel = null; VWW.lv = null; VWW.v = null; vwWlUi(); } } return r; }; }   /* новая версия / другой источник — стена перечитывается */
+  addEventListener('resize', () => { if (VWW.on) { VWW.v = null; vwWlDraw(); vwWpDraw(); } }); }
+{ const a0 = vwApply; vwApply = async function () { const r = await a0.apply(this, arguments); if (VWW.on) { VWW.W = vwWlData(); if (!vwWl()) vwWlClose(); else { VWW.sel = null; VWW.lv = null; VWW.v = null; vwWlUi(); } } return r; }; }   /* новая версия / другой источник — стены перечитываются */
 (function vwWlCss() { const s = document.createElement('style'); s.id = 'vwWlCss'; s.textContent = `#vwWl{position:fixed;inset:0;z-index:60;background:#fff;display:flex;flex-direction:column;font:14px system-ui,sans-serif;color:#1F2933} #vwWl[hidden]{display:none!important}
-#vwWl .vl-h{order:9;display:flex;align-items:center;gap:6px;padding:6px 8px calc(8px + var(--vwSB,0px));border-top:1px solid #E2DED6} #vwWl canvas{margin-top:var(--vwT,0px)}
+#vwWl .vl-h{order:9;display:flex;align-items:center;gap:6px;padding:6px 8px calc(8px + var(--vwSB,0px));border-top:1px solid #E2DED6}
+#vwWl #vwWp{flex:none;height:132px;width:100%;margin-top:var(--vwT,0px);border-bottom:1px solid #E2DED6;background:#FBFAF7;display:block}
 #vwWl button{height:42px;min-width:42px;border:1px solid #D8D2C6;border-radius:9px;background:#FAF8F4;font-size:16px;padding:0 10px;flex:none} #vwWl button.on{background:#FDECC8;border-color:#E3A83B} #vwWl button.vt{font-size:13px;font-weight:600;min-width:78px}
 #vwWl .vl-w{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto} #vwWl .vl-w button{font-size:14px;font-weight:600;padding:0 12px} #vwWl .vl-w small{font-size:11px;font-weight:500;color:#C8102E;margin-left:4px;vertical-align:super}
-#vwWl canvas{flex:1;min-height:0;width:100%;touch-action:none;display:block}
-#vwWl .vl-i{order:8;border-top:1px solid #E2DED6;padding:6px 10px 8px;font-variant-numeric:tabular-nums;max-height:46%;display:flex;flex-direction:column;gap:6px}
+#vwWl #vwWc{flex:1;min-height:0;width:100%;touch-action:none;display:block}
+#vwWl .vl-i{order:8;border-top:1px solid #E2DED6;padding:6px 10px 8px;font-variant-numeric:tabular-nums;max-height:40%;display:flex;flex-direction:column;gap:6px}
 #vwWl .vl-c0{font-size:13px;color:#5B6B76} #vwWl .vl-ch{font-weight:600;font-size:15px} #vwWl .vl-ch span{font-weight:400;font-size:12px;color:#5B6B76;margin-left:8px}
 #vwWl .vl-d{display:flex;gap:16px;align-items:flex-end;margin-top:4px} #vwWl .vl-d div{line-height:1.15} #vwWl .vl-d i{display:block;font-style:normal;font-size:11px;color:#5B6B76} #vwWl .vl-d b{font-size:22px} #vwWl .vl-d div:last-child{margin-left:auto;font-size:13px;color:#5B6B76;text-align:right}
 #vwWl .vl-n{font-size:12px;color:#5B6B76;margin-top:3px} #vwWl .vl-n.wn{color:#B45309;font-weight:600}
