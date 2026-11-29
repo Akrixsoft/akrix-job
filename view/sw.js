@@ -1,4 +1,4 @@
-/* Akrix view — офлайн-копия страницы просмотра (сборка f9dee3d0df): сначала сеть, нет сети — сохранённая копия. Запросы к серверу Job не кэшируются. */
+/* Akrix view — офлайн-копия страницы просмотра (сборка 343d6a2430): сначала сеть, нет сети — сохранённая копия. Запросы к серверу Job не кэшируются. */
 const C = 'akx-view';
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.add('./')).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

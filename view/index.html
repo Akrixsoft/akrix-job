@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1242, сборка 2026-11-29 19:09, f9dee3d0df --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1243, сборка 2026-11-29 19:36, 343d6a2430 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -1080,7 +1080,7 @@ body.ms-on{overflow:hidden}
   <div class="hd-tools" id="hdTools"></div>   <!-- v138: место под кнопки и команды -->
   <button id="btnCnc" title="Akrix CNC · Drilling — присадка у станка, внутри Akrix (детали — «⇩ Drilling» в окне свойств)" aria-label="Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><rect x="3" y="15" width="18" height="5" rx="1" fill="#16A34A" opacity=".25" stroke="#16A34A"/><path d="M12 3v9m-3-6h6m-5 6 2 3 2-3" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v664 -->
   <button id="btnCns" title="Набор для Drilling — выбрать модули, ящики, типы деталей и передать в Drilling" aria-label="Набор для Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><path d="M4 6h10M4 12h10M4 18h7" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"/><path d="m15 15 2.5 2.5L21 13" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v665 -->
-  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1242</span>   <!-- v615: номер — inst.sh -->
+  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1243</span>   <!-- v615: номер — inst.sh -->
   <button id="btnCfg" title="Настройки: общие, холст, проект, петли, горячие клавиши, данные" aria-label="Настройки">⚙</button>
   <button id="btnCx" title="Режим конструктора интерфейса: двигать, масштабировать, добавлять объекты, скетч">🛠</button>
   <button id="btnTheme" hidden title="Тема — светлая" aria-label="Тема">☀</button>
@@ -38151,6 +38151,37 @@ function popVPos(sk, box) { const wr = box.parentElement, c = $('skc'); if (!wr 
 { const h0 = popVHtml; popVHtml = function (sk, v) { const h = h0.apply(this, arguments); const P = popPart(sk); if (!P || !P.a.back || !v || !v.m) return h;
     return h + `<div class="pv-r"><span title="Задняя пласть от стены">Z</span><input type="text" inputmode="decimal" data-num data-p="Z" value="${esc(pvPopVal(v, 'Z'))}" title="Задняя пласть задней стенки от стены, мм"></div>`; }; }
 /* ═══ [/BLOCK] v1242 ═══ */
+/* ═══ [BLOCK] v1243 ПИПЕТКА: ПОДСВЕТКА-ДОНОР → ДЕТАЛЬ (Дмитрий 29.11, 19:24–19:31) ═══
+   Донор — профиль подсветки, клик по детали («⇢ к объекту») — на деталь ставится новый канал с параметрами донора (было: «подсветка — только на подсветку»).
+   Пласть — по смыслу донора: у донора пласть внутрь корпуса → у акцептора тоже внутрь (бок слева / справа — своя пласть); у отдельной детали — свободная пласть
+   (с другой стороны вплотную модуль — препятствие); иначе — то же направление в мире, что у донора. То же правило — в режиме «+ копия».
+   Профиль на профиль — как было (тип профиля от донора). */
+const ltNrm = (mp, f) => -mp.M[f === 'B' ? 'B' : 'A'].s;   /* наружная нормаль пласти по оси M.u: +1 / −1 */
+const LT_AX = { x: 0, y: 1, z: 2 };
+function ltBoxM(m) { return [[num(m.x), num(m.x) + mW(m)], [num(m.y), num(m.y) + mH(m)], [mZ(m), mZ(m) + num(m.D)]]; }
+/* пласть смотрит внутрь корпуса (true) / наружу (false) / не определить (null) */
+function ltIn(sk, key, mp, f) { const m = sk.mods.find(q => key === q.id || String(key).startsWith(q.id + ':')); if (!m || !mp || !mp.M || !(mp.M.u in LT_AX)) return null;
+  const a = LT_AX[mp.M.u], n = ltNrm(mp, f), p = mp.M[f === 'B' ? 'B' : 'A'].p;
+  if (!m.k) { const pid = String(key).slice(String(m.id).length + 1); if (!pid || pid.startsWith('e:')) return null;   /* полка / перегородка — обе пласти внутри */
+    const B = ltBoxM(m), c = (B[a][0] + B[a][1]) / 2; if (Math.abs(c - p) < 0.5) return null; return Math.sign(c - p) === n; }
+  if (m.k === 'part') { const B = ltBoxM(m), o = [0, 1, 2].filter(i => i !== a), blk = s => sk.mods.some(q => { if (q === m || q.hid || q.k === 'fac' || !mDone(q)) return false; const Q = ltBoxM(q);
+      if (o.some(i => Math.min(Q[i][1], B[i][1]) - Math.max(Q[i][0], B[i][0]) < 1)) return false; return s > 0 ? Math.abs(Q[a][0] - B[a][1]) < 3 : Math.abs(Q[a][1] - B[a][0]) < 3; });
+    const bl = blk(n), bo = blk(-n); if (bl === bo) return null; return !bl; }   /* свободная пласть = «внутрь» */
+  return null; }
+/* пласть акцептора по донору */
+function ltFaceFor(sk, a, key) { const ma = ltMap(sk, a.key), mb = ltMap(sk, key); if (!mb) return null; if (!ma) return a.f || 'A';
+  const dIn = ltIn(sk, a.key, ma, a.f); if (dIn != null) { const F = ['A', 'B'].filter(f => ltIn(sk, key, mb, f) === dIn); if (F.length === 1) return F[0]; }
+  if (ma.M.u === mb.M.u) { const nd = ltNrm(ma, a.f); return ['A', 'B'].find(f => ltNrm(mb, f) === nd) || a.f; }
+  return a.f || 'A'; }
+function ltCloneTo(sk, a, key) { const f = ltFaceFor(sk, a, key); if (!f) return null; const n = { ...JSON.parse(JSON.stringify(a)), id: uid(), key, f }; delete n.g; (sk.lt = sk.lt || []).push(n); return n; }
+{ const a0 = pipApply1; pipApply1 = function (sk, q, F, V) { const D = PIP.dn;
+    if (D && D.t === 'lt' && q && q.t !== 'lt') { const a = (sk.lt || []).find(o => o.id === D.id); if (!a) return 'нет профиля'; const key = pipKey(sk, q) || q.key; if (!key || !ltMap(sk, key)) return 'на эту деталь подсветка не ставится';
+      if (key === a.key) return 'та же деталь'; return ltCloneTo(sk, a, key) ? 1 : 'на эту деталь подсветка не ставится'; }
+    return a0.apply(this, arguments); }; }
+{ const c0 = pipCopy; pipCopy = function (sk, X, Y, x, y) { const D = PIP.dn; if (!D || D.t !== 'lt') return c0.apply(this, arguments);
+    const a = (sk.lt || []).find(o => o.id === D.id), n0 = (sk.lt || []).length, r = c0.apply(this, arguments), L = sk.lt || [];
+    if (a && L.length > n0) { const n = L[L.length - 1]; delete n.g; const f = ltFaceFor(sk, a, n.key); if (f && f !== n.f) { n.f = f; save(); skDraw(); } } return r; }; }
+/* ═══ [/BLOCK] v1243 ═══ */
 /* ═══ [BLOCK] VIEW — просмотр чертежа на телефоне (Akrix Job, этап 1; Дмитрий 22.11.2026, job/PLAN_mount_view.md) ═══
    Только сборка akrix-job/view/ (view_build.py): код конструктора как есть, правка отключена.
    Проект — с сервера Job (projGet по заказу / проекту, текущая версия из akrix-projects); копия на телефоне (localStorage akxView:<ключ>) — открывается сразу и без сети.
