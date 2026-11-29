@@ -453,6 +453,21 @@ details.wo.urg-warn>summary{box-shadow:inset 3px 0 0 var(--warn)}
 .mkin .mkb{width:56px}.mkin .mki{width:34px}
 .mkbr{color:var(--mute);font-weight:600}
 .mkrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}
+.tgl,input.tgl[type=checkbox]{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:12px;background:var(--grey);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s;border:0}
+input.tgl::before{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+input.tgl:checked{background:var(--acc)} input.tgl:checked::before{transform:translateX(18px)} input.tgl:disabled{opacity:.45}
+.str{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.str .strm{flex:1;min-width:0}
+.strt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
+.strs{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sto{color:var(--ok)} .stw{color:var(--warn);font-size:12px}
+select.strole{width:auto;max-width:150px;min-height:32px;padding:4px 22px 4px 8px;font-size:12.5px;flex:none}
+.sttg{display:flex;align-items:center;gap:6px;flex:none} .stme{flex:none;width:42px;text-align:center}
+.str.off .strt b{color:var(--mute)}
+.stdead{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 0;min-height:0;text-align:left;font-size:13.5px;color:var(--mute);cursor:pointer}
+.stdead svg{width:14px;height:14px}
+.stdl{padding-left:10px;border-left:3px solid var(--line)}
+.stadd{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}.stadd input{min-width:0}
 .mkchip{min-height:0;line-height:1.3;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:1px 6px;font-size:14px;color:var(--ink)}
 .rt .mk{font-weight:600}
 .tpop{right:44px}
@@ -537,7 +552,7 @@ body{padding-top:calc(6px + var(--tg-safe-area-inset-top,0px) + var(--tg-content
 .dots{display:flex;gap:3px} .dots i{width:9px;height:9px;border-radius:50%;background:var(--line)} .dots i.on{background:var(--acc)}
 .nlist{display:flex;flex-direction:column;gap:2px}
 .nrow{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;border-bottom:1px solid var(--line)}
-.nrow input{width:20px;height:20px}
+.nrow{justify-content:space-between}
 
 /* ---- свой таймер (лист снизу) и итог смены ---- */
 .sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20}
@@ -1583,7 +1598,7 @@ function vPlanPick(who,date){
   return `<div class="ppick">${list||UI.note('Свободных работ нет')}</div>`; }
 function planForm(pfx, date){ const cur=(CAL[ME]||{})[date]||{};
   return `<div class="grid2"><label for="${pfx}-at">Выйду в<input id="${pfx}-at" type="time" value="${cur.at||'09:00'}" ${cur.off?'disabled':''}></label>
-    <label for="${pfx}-off" class="chk" style="align-self:end;padding-bottom:10px"><input id="${pfx}-off" type="checkbox" ${cur.off?'checked':''}> не выйду</label></div>
+    <label for="${pfx}-off" class="chk" style="align-self:end;padding-bottom:10px"><input id="${pfx}-off" class="tgl" type="checkbox" ${cur.off?'checked':''}> не выйду</label></div>
     <label for="${pfx}-reason" id="${pfx}-reason-l" ${cur.off?'':'hidden'}>Причина<input id="${pfx}-reason" type="text" value="${esc(cur.reason||'')}" placeholder="одной строкой"></label>
     <div class="grid2">${(CAL[ME]||{})[date]?`<button class="btn ghost" data-act="planClear" data-d="${date}">Очистить</button>`:'<span></span>'}<button class="btn" data-act="planSave" data-p="${pfx}" data-d="${date}">Сохранить</button></div>`;
 }
@@ -1835,9 +1850,9 @@ function vPayRequests(){ const req=PAYS.filter(x=>x.st==='запрос'); if(!re
 /* свои уведомления бота (руководитель / админ) */
 const NTYPES={arrive:'Пришёл / вернулся сотрудник', arrive_plan:'↳ к приходу — план и опоздание', leave:'Ушёл сотрудник — итог дня', buy_new:'Новая закупка — сразу', buy_morning:'Список закупки утром', adv:'Запрос аванса', ask:'Просится помощником', lag:'Заказ отстаёт от срока'};
 const ETYPES={splash:'Пиздюли по утрам (заставка при первом открытии за день)', plan_remind:'Напоминание о плане на завтра', close_remind:'Напоминание закрыть смену (20:00)', morning_remind:'Утром — если вчерашняя смена не закрыта', task_msg:'«Мои задачи» в чате бота (▶ / ⏸)', pay_info:'Аванс и выплаты', bonus_info:'Премии', ask_me:'Просятся ко мне помощником', fix_info:'Мне назначили доделку', lag_master:'Мой заказ отстаёт (я мастер)'};
-const empRows = () => Object.entries(ETYPES).map(([k,n])=>`<label class="chk nrow" for="ne-${k}"><input id="ne-${k}" type="checkbox" data-act="nset" data-k="-${k}" ${MYOFF.includes(k)?'':'checked'}> ${n}</label>`).join('');
+const empRows = () => Object.entries(ETYPES).map(([k,n])=>`<label class="chk nrow" for="ne-${k}"><span>${n}</span><input id="ne-${k}" class="tgl" type="checkbox" data-act="nset" data-k="-${k}" ${MYOFF.includes(k)?'':'checked'}></label>`).join('');
 function vNotifySet(){ const on=Object.keys(NTYPES).filter(k=>MYSUBS.includes(k)).length;
-  return UI.sec('', UI.fold('Мои уведомления от бота', `<div class="nlist">${Object.entries(NTYPES).map(([k,n])=>`<label class="chk nrow" for="ns-${k}"><input id="ns-${k}" type="checkbox" data-act="nset" data-k="${k}" ${MYSUBS.includes(k)?'checked':''}> ${n}</label>`).join('')}
+  return UI.sec('', UI.fold('Мои уведомления от бота', `<div class="nlist">${Object.entries(NTYPES).map(([k,n])=>`<label class="chk nrow" for="ns-${k}"><span>${n}</span><input id="ns-${k}" class="tgl" type="checkbox" data-act="nset" data-k="${k}" ${MYSUBS.includes(k)?'checked':''}></label>`).join('')}
     <div class="wgh" style="padding-top:8px">Как сотруднику</div>${empRows()}</div>`+
   UI.note('Настройка только для тебя. Вне смены сотрудникам сообщения приходят беззвучно.'), S.nsetOpen, `<span class="small mute num">${on} из ${Object.keys(NTYPES).length}</span>`)); }
 /* ===== BLOCK: ANDROID — подключение телефона к приложению со шторкой ===== */
@@ -1850,27 +1865,31 @@ function vAndroid(){ if(AND) return ''; const c=S.pairCode;
 /* ===== BLOCK: STAFF — доступ сотрудников: добавить человека, роль, выключить доступ (Дмитрий 23.11.2026) =====
    «Люди» → «👤 Доступ сотрудников». Новый человек: имя + Telegram (ник или числовой ID) + роль → строка в листе «Сотрудники»; он открывает бота → Akrix Job — и входит.
    Список — с сервера (staffAll) при раскрытии; выключить доступ — со второго нажатия. */
-const ST={ d:null, busy:false, err:'', arm:'', last:null, mk:'' };
+const ST={ d:null, busy:false, err:'', arm:'', last:null, mk:'', ord:null, dead:null, deadOpen:false };
 const ST_ROLES=()=>[...new Set(['сборщик','помощник','руководитель','администратор'].concat(Object.values(ROLE).filter(Boolean)))];
 function stLoad(){ if(ST.busy) return; ST.busy=true; api('staffAll').then(d=>{ ST.d=d; ST.err=''; }).catch(e=>{ ST.err=e.message||String(e); }).finally(()=>{ ST.busy=false; render(); }); }
 function vStaffAccess(){ if(!S.stOpen) return UI.sec('', `<button class="btn ghost" data-act="stOpen" style="width:100%">👤 Доступ сотрудников · добавить человека</button>`);
   if(!ST.d&&!ST.busy&&!ST.err) setTimeout(stLoad,0);
   const roles=ST_ROLES(), L=(ST.d&&ST.d.staff)||[], link='https://t.me/'+BOT;
   const add=`<div class="wgh">Новый сотрудник</div>
-    <input id="st-n" type="text" placeholder="Имя" autocomplete="off" style="width:100%;margin:4px 0">
-    <input id="st-t" type="text" placeholder="Telegram: @ник или числовой ID" autocomplete="off" autocapitalize="off" style="width:100%;margin:4px 0">
-    <div class="mkrow"><span class="small mute">Метка</span>${mkInput('st','')}<span class="small mute">индекс — если метка занята</span></div>
-    <select id="st-r" style="width:100%;margin:4px 0">${roles.map(r=>`<option${r==='сборщик'?' selected':''}>${esc(r)}</option>`).join('')}</select>
+    <div class="stadd"><input id="st-n" type="text" placeholder="Имя" autocomplete="off"><input id="st-t" type="text" placeholder="@ник или Telegram ID" autocomplete="off" autocapitalize="off"></div>
+    <div class="mkrow">${mkInput('st','')}<select id="st-r" style="flex:1;min-width:0">${roles.map(r=>`<option${r==='сборщик'?' selected':''}>${esc(r)}</option>`).join('')}</select></div>
     <button class="btn" data-act="stAdd" style="width:100%;margin-top:4px" ${ST.busy?'disabled':''}>Добавить и дать доступ</button>
     ${ST.last?`<div class="flag" style="margin-top:8px">✅ ${esc(ST.last.name)} добавлен (${esc(ST.last.role)}). Пусть откроет бота <b>@${esc(BOT)}</b> → кнопка «Akrix Job».
       <button class="btn small" data-act="stShare" style="width:100%;margin-top:6px">Отправить ему ссылку на бота</button></div>`:''}
     ${ST.err?`<div class="small" style="color:var(--bad);margin-top:6px">⚠ ${esc(ST.err)}</div>`:''}`;
-  const rows=L.map(p=>{ const me=ST.d&&p.id===ST.d.me, st=!p.active?['bad','выключен']:p.tgid?['ok','входил']:['warn','ждёт входа'];
+  /* ST-COMPACT 29.11: строка в 2 ряда · вкл/выкл — переключатель · выключенные — в конце, свёрнуты в одну строку; порядок фиксируется при раскрытии раздела */
+  if(ST.d&&!ST.ord){ ST.ord=L.slice().sort((a,b)=>(!a.active)-(!b.active)).map(p=>p.id); ST.dead=new Set(L.filter(p=>!p.active).map(p=>p.id)); }
+  const ordI=id=>{ const k=(ST.ord||[]).indexOf(id); return k<0?1e9:k; }, S2=L.slice().sort((a,b)=>ordI(a.id)-ordI(b.id));
+  const row=p=>{ const me=ST.d&&p.id===ST.d.me, arm=ST.arm===p.id, st=!p.active?'':p.tgid?'<span class="sto">входил</span>':'<span class="stw">ждёт входа</span>';
     const mkEd=ST.mk===p.id?`<div class="mkrow">${mkInput('stm',p.id)}<button class="btn small" data-act="stMkSave" data-p="${esc(p.id)}" ${ST.busy?'disabled':''}>Сохранить</button><button class="btn small ghost" data-act="stMk" data-p="">Отмена</button></div>`:'';
-    return `<div class="row"><div class="rm"><div class="rt">${esc(p.name)} <button class="mkchip" data-act="stMk" data-p="${esc(p.id)}" aria-label="Метка">${mkHtml(p.id)} ✎</button>${MK_OLD.test(p.id)?' <span class="small" style="color:var(--warn)">задай метку</span>':''} ${chip(st[0],st[1])}</div>${mkEd}<div class="rs">${p.tg?'@'+esc(p.tg)+' · ':''}
-      <select data-strole="${esc(p.id)}" ${me?'disabled':''}>${[...new Set(roles.concat(p.role?[p.role]:[]))].map(r=>`<option${r===p.role?' selected':''}>${esc(r)}</option>`).join('')}</select></div></div>
-      <div class="rr">${me?'<span class="small mute">это ты</span>':p.active?`<button class="btn small ghost ${ST.arm===p.id?'warnbtn':''}" data-act="stOff" data-p="${esc(p.id)}">${ST.arm===p.id?'Точно выключить?':'Выключить'}</button>`:`<button class="btn small" data-act="stOn" data-p="${esc(p.id)}">Включить</button>`}</div></div>`; }).join('');
-  return UI.sec('👤 Доступ сотрудников', add+`<div class="wgh" style="padding-top:12px">Все сотрудники</div>`+(ST.busy&&!ST.d?UI.note('Загрузка…'):UI.list(rows||'')),
+    return `<div class="str ${p.active?'':'off'}"><div class="strm"><div class="strt"><b>${esc(p.name)}</b><button class="mkchip" data-act="stMk" data-p="${esc(p.id)}" aria-label="Метка">${mkHtml(p.id)} ✎</button></div>
+      <div class="strs">${[MK_OLD.test(p.id)?'<span class="stw">задай метку</span>':'', p.tg?'@'+esc(p.tg):'', st].filter(Boolean).join(' · ')}</div></div>
+      <select class="strole" data-strole="${esc(p.id)}" ${me?'disabled':''}>${[...new Set(roles.concat(p.role?[p.role]:[]))].map(r=>`<option${r===p.role?' selected':''}>${esc(r)}</option>`).join('')}</select>
+      ${me?'<span class="small mute stme">ты</span>':`<span class="sttg">${arm?'<span class="stw">ещё раз — выключить</span>':''}<input type="checkbox" class="tgl" data-act="stTgl" data-p="${esc(p.id)}" ${p.active?'checked':''} aria-label="Доступ"></span>`}</div>${mkEd}`; };
+  const live=S2.filter(p=>!(ST.dead&&ST.dead.has(p.id))), dead=S2.filter(p=>ST.dead&&ST.dead.has(p.id));
+  const deadBox=dead.length?`<button class="stdead" data-act="stDead">${svgChev}<span>👻 Выключенные · ${dead.length}</span><span class="small mute">остаются для учёта</span></button>${ST.deadOpen?`<div class="stdl">${dead.map(row).join('')}</div>`:''}`:'';
+  return UI.sec('👤 Доступ сотрудников', add+`<div class="wgh" style="padding-top:12px">Все сотрудники</div>`+(ST.busy&&!ST.d?UI.note('Загрузка…'):`<div class="stl">${live.map(row).join('')}</div>`+deadBox),
     `<button class="btn small ghost" data-act="stOpen">Свернуть</button>`); }
 function stAdd(){ const v=id=>(document.getElementById(id)||{}).value||'', n=v('st-n'), t=v('st-t'), r=v('st-r'), mb=v('st-b').trim()||mkAuto(n), mi=v('st-i').trim(), man=(document.getElementById('st-b')||{dataset:{}}).dataset.man;
   ST.busy=true; ST.err=''; render(); api('staffAdd',{name:n, tg:t, role:r, base:mb, idx:mi}).then(d=>{ ST.last=d; ST.d=null; ST.busy=false; stLoad(); reload(); toast('Добавлен: '+d.name+' ('+mkTxt(d.id)+')'); })
@@ -1882,6 +1901,11 @@ function stMkSave(p){ const v=id=>((document.getElementById(id)||{}).value||'').
 function stSet(p, ch, msg){ api('staffSet',Object.assign({id:p},ch)).then(()=>{ toast(msg); ST.d=null; ST.arm=''; stLoad(); }).catch(e=>{ ST.err=e.message||String(e); render(); }); }
 function stShare(){ const u='https://t.me/share/url?url='+encodeURIComponent('https://t.me/'+BOT)+'&text='+encodeURIComponent('Akrix Job — открой бота и нажми кнопку «Akrix Job»');
   if(TG&&TG.openTelegramLink&&TG.initData) TG.openTelegramLink(u); else window.open(u,'_blank'); }
+/* ST-COMPACT 29.11: переключатель доступа — включить сразу, выключить со второго нажатия (первое — переключатель остаётся включён) */
+document.addEventListener('click',e=>{ const b=e.target.closest('input[data-act=stTgl]'); if(!b) return; const p=b.dataset.p;
+  if(b.checked){ stSet(p,{active:true},'Доступ включён'); return; }
+  if(ST.arm!==p){ e.preventDefault(); ST.arm=p; setTimeout(render,0); setTimeout(()=>{ if(ST.arm===p){ ST.arm=''; render(); } },3000); return; }
+  stSet(p,{active:false},'Доступ выключен'); });
 document.addEventListener('change',e=>{ const s=e.target.closest('[data-strole]'); if(!s) return; stSet(s.dataset.strole,{role:s.value},'Роль: '+s.value); });
 /* ===== END BLOCK: STAFF ===== */
 /* ===== BLOCK: ЯРЛЫКИ — значок Job и пульт станка на главный экран (Дмитрий 23.11.2026) =====
@@ -2041,7 +2065,7 @@ function vCompose(o){
   const oi=ORDERS.indexOf(o), names=allOpNames();
   const lines=o.lines.map((l,li)=>{ const c=catL(l)[l.cat], std=c.ops||[];
     const ops=std.map(op=>{ const on=!l.only||l.only.includes(op[0]);
-      return `<label class="cop" for="cp-${oi}-${li}-${op[0]}"><span>${esc(op[1])}</span><span class="num mute">${fmt(op[2]||0)}%</span><input type="checkbox" id="cp-${oi}-${li}-${op[0]}" class="ochk sm" data-act="optog" data-k="x" data-o="${oi}" data-li="${li}" data-op="${op[0]}" ${on?'checked':''}></label>`; }).join('');
+      return `<label class="cop" for="cp-${oi}-${li}-${op[0]}"><span>${esc(op[1])}</span><span class="num mute">${fmt(op[2]||0)}%</span><input type="checkbox" id="cp-${oi}-${li}-${op[0]}" class="tgl" data-act="optog" data-k="x" data-o="${oi}" data-li="${li}" data-op="${op[0]}" ${on?'checked':''}></label>`; }).join('');
     const ex=(l.extra||[]).map((x,xi)=>`<div class="cop ex"><span>+ ${esc(x.name)}</span><span class="num ${x.pct?'mute':''}" style="${x.pct?'':'color:var(--warn)'}">${x.pct?fmt(x.pct)+'%':'доля не задана'}</span><button class="btn small undo" data-act="exdel" data-o="${oi}" data-li="${li}" data-x="${xi}">✕</button></div>`).join('');
     return `<div class="cg"><div class="cgh"><b>${esc(c.name)}</b><span class="num mute">${l.sys==='m2'?fmt(l.qty)+' м²':fmt0(l.base)+' ₾'}</span><button class="btn small undo" data-act="grpdel" data-o="${oi}" data-li="${li}">✕</button></div>${ops}${ex}
       <div class="cadd"><input list="opnames" id="ex-n-${oi}-${li}" type="text" placeholder="доп. обработка: выбрать или новая"><input id="ex-p-${oi}-${li}" type="number" min="0" step="0.5" placeholder="%"><button class="btn small" data-act="exadd" data-o="${oi}" data-li="${li}">+</button></div></div>`; }).join('');
@@ -2461,11 +2485,10 @@ document.addEventListener('click',e=>{
     api('fixDone',{row:f.row}).catch(fail); toast('Сделано'+(f.pay&&f.who?' · '+fmt0(f.pay)+' ₾ — '+(PEOPLE[f.who]||f.who):'')); }
   if(a==='fixUndo'){ const f=FIXES.find(x=>x.row===+b.dataset.row); if(!f) return; f.st='открыта'; MARKS=MARKS.filter(m=>m[4]!=='fix'+f.row); api('fixUndo',{row:f.row}).catch(fail); }
   if(a==='fixDel'){ const f=FIXES.find(x=>x.row===+b.dataset.row); if(!f) return; FIXES=FIXES.filter(x=>x!==f); MARKS=MARKS.filter(m=>m[4]!=='fix'+f.row); api('fixDel',{row:f.row}).catch(fail); toast('Удалено'); }
-  if(a==='stOpen'){ S.stOpen=!S.stOpen; if(S.stOpen){ ST.d=null; ST.last=null; ST.err=''; } render(); return; }   /* STAFF 23.11 */
+  if(a==='stOpen'){ S.stOpen=!S.stOpen; if(S.stOpen){ ST.d=null; ST.last=null; ST.err=''; } ST.ord=null; ST.dead=null; ST.deadOpen=false; render(); return; }   /* STAFF 23.11 */
   if(a==='stAdd'){ stAdd(); return; } if(a==='stShare'){ stShare(); return; }
   if(a==='stMk'){ ST.mk=ST.mk===b.dataset.p?'':b.dataset.p; ST.err=''; render(); const f=document.getElementById('stm-b'); if(f) f.focus(); return; } if(a==='stMkSave'){ stMkSave(b.dataset.p); return; }   /* MARK 29.11 */
-  if(a==='stOff'){ const p=b.dataset.p; if(ST.arm!==p){ ST.arm=p; render(); setTimeout(()=>{ if(ST.arm===p){ ST.arm=''; render(); } },3000); return; } stSet(p,{active:false},'Доступ выключен'); return; }
-  if(a==='stOn'){ stSet(b.dataset.p,{active:true},'Доступ включён'); return; }
+  if(a==='stDead'){ ST.deadOpen=!ST.deadOpen; render(); return; }
   if(a==='pultOpen'){ S.scOpen=true; pultOpen(b); return; }   /* ЯРЛЫКИ 23.11 */
   if(a==='apkGet'){ if(TG&&TG.openLink&&TG.initData) TG.openLink(APK_URL); else window.open(APK_URL,'_blank'); return; }
   if(a==='pairCode'){ if(AND&&!(TG&&TG.initData)){ toast('Код выдаётся в Telegram-версии Akrix Job'); return; } b.disabled=true; api('pairCode').then(r=>{ S.pairCode=r.code; render(); }).catch(fail); return; }
