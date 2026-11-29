@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1240, сборка 2026-11-29 18:31, 7e565557cc --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1241, сборка 2026-11-29 18:59, 8ab71f3526 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -1080,7 +1080,7 @@ body.ms-on{overflow:hidden}
   <div class="hd-tools" id="hdTools"></div>   <!-- v138: место под кнопки и команды -->
   <button id="btnCnc" title="Akrix CNC · Drilling — присадка у станка, внутри Akrix (детали — «⇩ Drilling» в окне свойств)" aria-label="Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><rect x="3" y="15" width="18" height="5" rx="1" fill="#16A34A" opacity=".25" stroke="#16A34A"/><path d="M12 3v9m-3-6h6m-5 6 2 3 2-3" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v664 -->
   <button id="btnCns" title="Набор для Drilling — выбрать модули, ящики, типы деталей и передать в Drilling" aria-label="Набор для Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><path d="M4 6h10M4 12h10M4 18h7" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"/><path d="m15 15 2.5 2.5L21 13" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v665 -->
-  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1240</span>   <!-- v615: номер — inst.sh -->
+  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1241</span>   <!-- v615: номер — inst.sh -->
   <button id="btnCfg" title="Настройки: общие, холст, проект, петли, горячие клавиши, данные" aria-label="Настройки">⚙</button>
   <button id="btnCx" title="Режим конструктора интерфейса: двигать, масштабировать, добавлять объекты, скетч">🛠</button>
   <button id="btnTheme" hidden title="Тема — светлая" aria-label="Тема">☀</button>
@@ -38067,6 +38067,85 @@ let CTX_DEL_NEXT = null;   /* {t, tip, fn} — пункт меню, которо
     return { ...it, delTip: 'Удалить крепёж всех стыков детали (Нет)', del: (root, z) => { const H = { ...(m.hw || {}) }; J.forEach(j => { const o = { ...(H[j.jk] || {}) }; o.k = 'none'; delete o.pos; H[j.jk] = o; }); m.hw = H; fxFin(); toast(`Крепёж снят: ${J.length} ст.`);
       const row = z.closest('[data-cj]'); row.classList.remove('ctx-hd'); row.querySelectorAll('.ctx-dg').forEach(e => e.remove()); } }; }; }
 /* ═══ [/BLOCK] v1239 ═══ */
+/* ═══ [BLOCK] v1241 TAB-ПЛАШКА У КУРСОРА — вертикальный столбик, английские обозначения, габариты детали L / W / T (Дмитрий 29.11, 18:26–18:39; calc/TO_FURN_tabpop.md) ═══
+   Положение: Tab при курсоре над холстом — на 14 px правее и ниже курсора (не влезает справа — слева, снизу — выше; в пределах холста); курсора над холстом нет —
+   под выделенным объектом по ЕГО левому краю (деталь — по детали, не по модулю; не влезает — над объектом); виды сверху / слева — то же. Где открылась — там стоит до
+   Enter / Esc (перерисовки обновляют только значения).
+   Вид: столбик — подпись слева, поле справа, поля одной ширины, группы — тонкой чертой. Модуль: H · W · D | X · Y · Z (H → W → D = прежний В → Ш → Г).
+   Деталь: L · W · T | X · Y · Z; полка / перегородка: L · W · T | X · Y · Z (отступы EE / EN и чипы — убраны, Дмитрий 18:55). Значения L / W / T = selDims (нижняя панель):
+   L — ось длины (ввод от опорной точки, подрезка m.pln / v1033), W — глубина (как прежняя «Г» / ED → pvElSet), T — толщина (только показ). Задняя: L = высота, W = ширина
+   (ввод, bkSzSet), T — показ. Ящик: L — длина NL, W — ширина короба, T — высота короба — только показ. Плашка направляющей — состав прежний, вид — столбик.
+   Нижняя панель (в коде — «верхняя панель», v132) не меняется. ─── */
+(function popVCss() { const s = document.createElement('style'); s.id = 'popVCss';
+  s.textContent = `#skPop.pv{flex-direction:column;align-items:stretch;gap:2px;padding:4px 6px;white-space:nowrap}
+#skPop.pv .pv-r{display:grid;grid-template-columns:24px 64px;align-items:center;gap:4px}#skPop.pv .pv-r>span{color:var(--dim);font-weight:600;text-align:right;display:flex;justify-content:flex-end;align-items:center}
+#skPop.pv .pv-r input{width:64px;box-sizing:border-box;padding:2px 4px}#skPop.pv .pv-r input[readonly]{background:transparent;color:var(--dim);border-style:dashed}
+#skPop.pv .pv-s{height:0;border-top:1px solid var(--line,#d0d0d0);margin:2px 0}#skPop.pv .pop-dir{margin-left:0}#skPop.pv .pop-ch{display:flex;flex-wrap:wrap;gap:3px;max-width:92px}
+#skPop.pv > label{display:grid;grid-template-columns:24px 64px;align-items:center;gap:4px}#skPop.pv > label input{width:64px;box-sizing:border-box}`;
+  document.head.appendChild(s); })();
+const POPV = { mx: null, my: null, inC: false, open: null, pos: null };
+/* курсор над холстом — последняя точка (координаты холста) */
+document.addEventListener('mousemove', e => { const c = $('skc'); if (!c) { POPV.inC = false; return; } const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  POPV.inC = e.target === c && x >= 0 && y >= 0 && x <= r.width && y <= r.height; if (POPV.inC) { POPV.mx = x; POPV.my = y; } }, true);
+document.addEventListener('mouseleave', () => { POPV.inC = false; });
+/* оси L / W / T детали в selDims */
+function popAx(sk, d) { const s = SK.sel; if (!s || !d) return null; if (s.d != null) return { L: 'D', W: 'W', T: 'H', ro: true };
+  if (s.p === 'bL' || s.p === 'bD') return { L: 'H', W: 'W', T: 'D', back: true };
+  const tH = /^Толщина/.test(String((d.tip || {}).H || '')), tA = tH ? 'H' : 'W'; return { L: tA === 'H' ? 'W' : 'H', W: 'D', T: tA }; }
+function popPart(sk) { const s = SK.sel; if (!s || SK.ms.length !== 1 || SK.g != null || (SK.mp && SK.mp.length > 1)) return null; const m = sk.mods[s.m]; if (!m || m.k) return null;
+  if (s.d == null && !s.p && s.e == null) return null; const d = selDims(sk); if (!d || !d.part) return null; const a = popAx(sk, d); return a ? { d, a, m } : null; }
+function popPartVal(P, w) { const ax = P.a[w]; const v = P.d[ax]; return v == null ? '' : String(v); }
+/* разметка столбика */
+function popVHtml(sk, v) { const row = (k, l, val, ro, ext, tip) => `<div class="pv-r"><span${tip ? ` title="${esc(tip)}"` : ''}>${l}</span><input type="text" inputmode="decimal" data-num data-p="${k}" value="${esc(val)}"${ro ? ' readonly tabindex="-1"' : ''}${ext || ''}${tip ? ` title="${esc(tip)}"` : ''}></div>`, sep = '<div class="pv-s"></div>';
+  const P = popPart(sk), s = SK.sel;
+  if (P) { const d = P.d, a = P.a, tp = k => (d.tip || {})[a[k]] || '', ro = k => !!(a.ro || (d.ro || {})[a[k]]);
+    const wk = a.ro || a.back ? 'PW' : 'ED';   /* W детали — как прежняя «Г» (ED), у задней — ширина */
+    let h = row('PL', 'L', popPartVal(P, 'L'), ro('L'), '', tp('L') || 'Длина детали') + row(wk, 'W', popPartVal(P, 'W'), ro('W'), '', tp('W') || 'Ширина (глубина) детали') + row('PT', 'T', popPartVal(P, 'T'), true, '', tp('T') || 'Толщина — от материала') + sep;
+    if (v.e) { h += row('X', 'X', v.X, v.e.o === 'h' && v.m.grp !== false) + row('Y', 'Y', v.Y, v.e.o === 'v' && v.m.grp !== false) + row('EZ', 'Z', pvPopVal(v, 'EZ'), false, ` placeholder="${esc(pvPh(v, 'EZ'))}"`);
+      return h; }   /* Дмитрий 18:55: только размеры, положение, координаты — отступы EE / EN и чипы не показываем */
+    if (a.back) return h + row('X', 'X', v.X, true) + row('Y', 'Y', v.Y, true);   /* задняя — положение от корпуса, только показ */
+    h += row('X', 'X', v.X) + row('Y', 'Y', v.Y);
+    if (s.d != null) h += row('Z', 'Z', pvPopVal({ m: P.m }, 'Z')); else if (P.m.k !== 'shape') h += row('EZ', 'Z', pvPopVal(v, 'EZ'), false, ` placeholder="${esc(pvPh(v, 'EZ'))}"`);
+    return h; }
+  const gh = k => v.m && !v.e && !v.pp ? ` placeholder="${esc(mGhost(sk, v.m, k))}"` : '';
+  let h = v.m ? row('H', 'H', v.m.H, false, gh('H'), 'Высота модуля') + row('W', 'W', v.m.W, false, gh('W'), 'Ширина модуля') + (v.m.k === 'shape' || v.m.k === 'fac' ? '' : row('D', 'D', v.m.D, false, gh('D'), 'Глубина модуля')) + sep : '';
+  h += row('X', 'X', v.X) + row('Y', 'Y', v.Y); if (v.m && v.m.k !== 'shape') h += row('Z', 'Z', pvPopVal(v, 'Z')); return h; }
+/* ввод L / W детали (задняя, длина) — selDims.set, один шаг Ctrl+Z */
+function popPartSet(i) { const sk = prod().sk, P = popPart(sk); if (!P) return; const w = i.dataset.p === 'PL' ? 'L' : 'W', ax = P.a[w]; if (!ax || P.a.ro || (P.d.ro || {})[ax]) return; if (i.value.trim() === '') return;
+  P.d.set(ax, String(num(i.value))); save(); skDraw(); skList(); skModUi(); }
+function popVBind(box) { if (box._pv) return; box._pv = 1; const mine = t => t && t.dataset && (t.dataset.p === 'PL' || t.dataset.p === 'PW');
+  box.addEventListener('input', e => { if (mine(e.target)) { e.stopPropagation(); e.target._pd = 1; } }, true);
+  box.addEventListener('change', e => { const t = e.target; if (!mine(t)) return; e.stopPropagation(); if (t._pd) { t._pd = 0; popPartSet(t); } }, true);
+  box.addEventListener('keydown', e => { const t = e.target; if (!mine(t)) return; if (e.key === 'Escape') { t._pd = 0; return; } if ((e.key === 'Enter' || e.key === 'Tab') && t._pd) { t._pd = 0; popPartSet(t); } }, true); }
+/* задняя (bL / bD): в v1240 skPopVals0 падал (нет в parts) — рамка из skGeo(m).back */
+{ const v0 = skPopVals0; skPopVals0 = function (sk) { const s = SK.sel, m = s && sk.mods[s.m];
+    if (m && s.p && s.e == null && SK.ms.length === 1 && /^b[LD]/.test(s.p) && !skGeo(m).parts.some(q => q.id === s.p)) { const g = skGeo(m), r = g.back && g.back[s.p[1] === 'D' ? 'D' : 'L'];
+      if (r) { const [fx, fy] = DAT_F(sk.dat ?? 6); return { pp: s.p, bk: true, m, r, X: RND(r[0] + fx * (r[2] - r[0])), Y: RND(r[1] + fy * (r[3] - r[1])) }; } }
+    return v0.apply(this, arguments); }; }
+/* Tab / Shift+Tab по столбику: поля «только показ» пропускаются (общий Tab окон v392 берёт и readonly); Esc на поле показа — закрыть */
+window.addEventListener('keydown', e => { if ((e.key !== 'Tab' && e.key !== 'Escape') || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return; const t = e.target, box = $('skPop');
+  if (!box || !box.classList.contains('pv') || box.hidden || !t || t.tagName !== 'INPUT' || !box.contains(t)) return;
+  if (e.key === 'Escape') { if (t.readOnly) { e.preventDefault(); e.stopPropagation(); t.blur(); skPopClose(); } return; }
+  const L = [...box.querySelectorAll('input[data-p]:not([readonly]):not([disabled])')].filter(q => q.offsetParent); if (L.length < 2) return; const i = L.indexOf(t), n = L[((i < 0 ? 0 : i) + (e.shiftKey ? -1 : 1) + L.length) % L.length], k = n.dataset.p;
+  e.preventDefault(); e.stopPropagation(); t.blur();   /* blur → change → применение (как Tab v392) */
+  setTimeout(() => { const b2 = $('skPop'), q = b2 && !b2.hidden && b2.querySelector(`input[data-p="${k}"]`); if (q) { q.focus(); q.select && q.select(); } }, 0); }, true);
+/* положение: у курсора / у объекта; дальше — на месте */
+function popVPos(sk, box) { const wr = box.parentElement, c = $('skc'); if (!wr || !c) return null; const ox = c.offsetLeft, oy = c.offsetTop, cw = c.clientWidth, ch = c.clientHeight, bw = box.offsetWidth, bh = box.offsetHeight;
+  let x, y; if (POPV.inC && POPV.mx != null) { x = POPV.mx + 14; if (x + bw > cw) x = POPV.mx - 14 - bw; y = POPV.my + 14; if (y + bh > ch) y = POPV.my - 14 - bh; }
+  else { const pr = (SK.pvw === 't' || SK.pvw === 'l') && pvOn() ? pvSelBox(sk, SK.pvw, pvLay(sk)) : null, r = pr || skSelRect(sk); if (!r) return null;
+    x = sx(r[0]); y = sy(r[1]) + 10; if (y + bh > ch) y = sy(r[3]) - bh - 10; }
+  x = Math.max(0, Math.min(cw - bw, x)); y = Math.max(0, Math.min(ch - bh, y)); return [Math.max(0, Math.min(wr.clientWidth - bw, ox + x)), Math.max(0, oy + y)]; }
+{ const p0 = skPop; skPop = function () { const box = $('skPop'); const k0 = box ? box.dataset.k : ''; const r = p0.apply(this, arguments); if (!box) return r;
+    try { if (box.hidden) { POPV.open = null; POPV.pos = null; box.classList.remove('pv'); return r; }
+      const sk = prod().sk, key = skPopKey(); box.classList.add('pv');
+      if (SK.g == null && k0 !== box.dataset.k) {   /* собрано заново — столбик */
+        const v = skPopVals(sk); box.innerHTML = popVHtml(sk, v); skPopBind(box); popVBind(box); 
+        box.querySelectorAll('[data-pdir]').forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => { const k = b.dataset.pdir; CFG.popDir = { ...(CFG.popDir || {}), [k]: popDir(k) === 't' ? 'b' : 't' }; cfgSave(); box.dataset.k = ''; skPop(); }; }); }
+      else if (SK.g == null) { const P = popPart(sk); if (P) box.querySelectorAll('[data-p=PL],[data-p=PW],[data-p=PT],[data-p=ED]').forEach(i => { if (i === document.activeElement) return; const w = { PL: 'L', PW: 'W', PT: 'T', ED: 'W' }[i.dataset.p]; i.value = popPartVal(P, w); }); }
+      if (POPV.open !== key || !POPV.pos) { POPV.open = key; POPV.pos = popVPos(sk, box); }
+      if (POPV.pos) { box.style.left = POPV.pos[0] + 'px'; box.style.top = POPV.pos[1] + 'px'; } }
+    catch (e) { console.warn('v1241 skPop', e); } return r; }; }
+/* ═══ [/BLOCK] v1241 ═══ */
 /* ═══ [BLOCK] VIEW — просмотр чертежа на телефоне (Akrix Job, этап 1; Дмитрий 22.11.2026, job/PLAN_mount_view.md) ═══
    Только сборка akrix-job/view/ (view_build.py): код конструктора как есть, правка отключена.
    Проект — с сервера Job (projGet по заказу / проекту, текущая версия из akrix-projects); копия на телефоне (localStorage akxView:<ключ>) — открывается сразу и без сети.
