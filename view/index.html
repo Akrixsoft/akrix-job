@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1246, сборка 2026-11-29 21:24, 254be88714 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1247, сборка 2026-11-29 21:28, 1edf18b45e --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -1080,7 +1080,7 @@ body.ms-on{overflow:hidden}
   <div class="hd-tools" id="hdTools"></div>   <!-- v138: место под кнопки и команды -->
   <button id="btnCnc" title="Akrix CNC · Drilling — присадка у станка, внутри Akrix (детали — «⇩ Drilling» в окне свойств)" aria-label="Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><rect x="3" y="15" width="18" height="5" rx="1" fill="#16A34A" opacity=".25" stroke="#16A34A"/><path d="M12 3v9m-3-6h6m-5 6 2 3 2-3" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v664 -->
   <button id="btnCns" title="Набор для Drilling — выбрать модули, ящики, типы деталей и передать в Drilling" aria-label="Набор для Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><path d="M4 6h10M4 12h10M4 18h7" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"/><path d="m15 15 2.5 2.5L21 13" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v665 -->
-  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1246</span>   <!-- v615: номер — inst.sh -->
+  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1247</span>   <!-- v615: номер — inst.sh -->
   <button id="btnCfg" title="Настройки: общие, холст, проект, петли, горячие клавиши, данные" aria-label="Настройки">⚙</button>
   <button id="btnCx" title="Режим конструктора интерфейса: двигать, масштабировать, добавлять объекты, скетч">🛠</button>
   <button id="btnTheme" hidden title="Тема — светлая" aria-label="Тема">☀</button>
@@ -38360,6 +38360,30 @@ function hngCc2Op(key, B, xc, yc, th) { const op = { t: 'mill', f: 'A', x: Math.
         if (L.length) out[key] = L; else delete out[key]; }); } catch (e) { console.warn('v1246 cc2', e); }
     return out; }; }
 /* ═══ [/BLOCK] v1246 ═══ */
+/* ═══ [BLOCK] v1247 ПЛАНКИ LIBRA WP2 ПОД H1 — ПОЛОЖЕНИЕ И ОТВЕРСТИЯ НА СТЕНЕ (Дмитрий 29.11, 20:43–21:23) ═══
+   H1 — планка WP2. Одинарный бок: половина планки, кромка излома в 4 от внутренней плоскости бока (внутрь корпуса). Двойной бок (сосед вплотную, у него тоже H1, верх на одном уровне) —
+   цельная планка, центр на стыке корпусов (у каждого модуля — своя половина). Низ планки = низ H1. Отверстия (2 на подвес, округление 1 мм): C — 11 от кромки (15 от бока), 9 от низа;
+   A — 46 от кромки (50 от бока), 54 от низа. Размеры — из страницы «Планки LIBRA на стену» (Дмитрий: plate WP2, ir 4, il 22, cx 11, cy 9, axh 46, ay 54, ph 60.5, pl 77).
+   hngPlates(m) для H1 — прямоугольник половины планки + pts [{x, y, n}]; на главном виде — контур планки и отверстия C / A. WP1 / WP5 (H11) — позже. */
+const WP2 = { ir: 4, il: 22, pl: 77, ph: 60.5, cx: 11, cy: 9, ax: 46, ay: 54 };
+function wp2Side(sk, m, pid) {   /* {xin — внутренняя плоскость бока, dir — внутрь (+1 / −1), joint — x стыка при двойном боку, yb — низ H1} | null */
+  const B = (hngDrawBox(sk, m) || []).find(q => q.side === pid); if (!B) return null; let g; try { g = skGeo(m); } catch (e) { return null; } const P = g.parts.find(q => q.id === pid); if (!P) return null;
+  const dir = pid === 'L' ? 1 : -1, xin = pid === 'L' ? P.r[2] : P.r[0], top = m.y + mH(m), xo = pid === 'L' ? m.x : m.x + mW(m);
+  const nb = sk.mods.find(n => n !== m && !n.k && !n.hid && mDone(n) && (n.wl || '') === (m.wl || '') && Math.abs((pid === 'L' ? n.x + mW(n) : n.x) - xo) <= 1 && Math.abs(n.y + mH(n) - top) <= 1
+    && (() => { let h = null; try { h = hngM(n); } catch (e) {} return h && h.id === 'h1' && hngOn(n, pid === 'L' ? 'R' : 'L'); })());
+  return { xin, dir, joint: nb ? xo : null, yb: B.y0 }; }
+function wp2Plate(sk, m, pid) { const s = wp2Side(sk, m, pid); if (!s) return null; const R = v => Math.round(v);
+  const a = s.joint != null ? s.joint : s.xin + s.dir * WP2.ir, b = s.joint != null ? s.joint + s.dir * WP2.pl : s.xin + s.dir * (WP2.ir + WP2.pl - WP2.il), e = s.xin + s.dir * WP2.ir;   /* e — кромка (линия зацепа) */
+  return { r: [Math.min(a, b), s.yb, Math.max(a, b), s.yb + WP2.ph], dbl: s.joint != null, pts: [{ n: 'C', x: R(e + s.dir * WP2.cx), y: R(s.yb + WP2.cy) }, { n: 'A', x: R(e + s.dir * WP2.ax), y: R(s.yb + WP2.ay) }] }; }
+{ const p0 = hngPlates; hngPlates = function (m) { const L = p0.apply(this, arguments); let h = null; try { h = hngM(m); } catch (e) {} if (!h || h.id !== 'h1') return L; const sk = prod().sk;
+    return L.map(p => { const pid = p.s === 'слева' ? 'L' : p.s === 'справа' ? 'R' : null, w = pid && wp2Plate(sk, m, pid); return w ? { ...p, r: w.r, pts: w.pts, dbl: w.dbl, wp: 'WP2' } : p; }); }; }
+const wp2Pts = (sk, m) => hngPlates(m).flatMap(p => (p.pts || []).map(q => ({ ...q, s: p.s, dbl: p.dbl })));   /* точки на стене модуля (мир: x вдоль стены, y от пола) */
+{ const d0 = hngDraw; hngDraw = function (g, C, sk) { d0.apply(this, arguments); if (!lyVis('hw') || SK.iso || SK.pl) return;
+    try { g.save(); sk.mods.forEach(m => { if (m.k || m.hid || !mDone(m)) return; let h = null; try { h = hngM(m); } catch (e) {} if (!h || h.id !== 'h1') return;
+        hngPlates(m).forEach(p => { if (!p.pts) return; const [x0, y0, x1, y1] = p.r; g.strokeStyle = '#6B7280'; g.lineWidth = 1; g.setLineDash([4, 3]); g.strokeRect(sx(x0), sy(y1), (x1 - x0) * SK.v.s, (y1 - y0) * SK.v.s); g.setLineDash([]);
+          p.pts.forEach(q => { const X = sx(q.x), Y = sy(q.y), r = Math.max(2.5, 3 * SK.v.s); g.strokeStyle = '#C8102E'; g.lineWidth = 1.4; g.beginPath(); g.arc(X, Y, r, 0, 7); g.moveTo(X - r - 2, Y); g.lineTo(X + r + 2, Y); g.moveTo(X, Y - r - 2); g.lineTo(X, Y + r + 2); g.stroke();
+            if (SK.v.s > 0.3) { g.fillStyle = '#C8102E'; g.font = '9px ' + C('--cnum'); g.textAlign = 'left'; g.fillText(q.n, X + r + 3, Y - 2); } }); }); }); g.restore(); } catch (e) { console.warn('v1247 wp2', e); } }; }
+/* ═══ [/BLOCK] v1247 ═══ */
 /* ═══ [BLOCK] VIEW — просмотр чертежа на телефоне (Akrix Job, этап 1; Дмитрий 22.11.2026, job/PLAN_mount_view.md) ═══
    Только сборка akrix-job/view/ (view_build.py): код конструктора как есть, правка отключена.
    Проект — с сервера Job (projGet по заказу / проекту, текущая версия из akrix-projects); копия на телефоне (localStorage akxView:<ключ>) — открывается сразу и без сети.
