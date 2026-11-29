@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1245, сборка 2026-11-29 20:28, c148c9ee96 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1246, сборка 2026-11-29 20:53, 136fb047f0 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -1080,7 +1080,7 @@ body.ms-on{overflow:hidden}
   <div class="hd-tools" id="hdTools"></div>   <!-- v138: место под кнопки и команды -->
   <button id="btnCnc" title="Akrix CNC · Drilling — присадка у станка, внутри Akrix (детали — «⇩ Drilling» в окне свойств)" aria-label="Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><rect x="3" y="15" width="18" height="5" rx="1" fill="#16A34A" opacity=".25" stroke="#16A34A"/><path d="M12 3v9m-3-6h6m-5 6 2 3 2-3" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v664 -->
   <button id="btnCns" title="Набор для Drilling — выбрать модули, ящики, типы деталей и передать в Drilling" aria-label="Набор для Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><path d="M4 6h10M4 12h10M4 18h7" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"/><path d="m15 15 2.5 2.5L21 13" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v665 -->
-  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1245</span>   <!-- v615: номер — inst.sh -->
+  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1246</span>   <!-- v615: номер — inst.sh -->
   <button id="btnCfg" title="Настройки: общие, холст, проект, петли, горячие клавиши, данные" aria-label="Настройки">⚙</button>
   <button id="btnCx" title="Режим конструктора интерфейса: двигать, масштабировать, добавлять объекты, скетч">🛠</button>
   <button id="btnTheme" hidden title="Тема — светлая" aria-label="Тема">☀</button>
@@ -38322,6 +38322,44 @@ function golaCfgHtml(row) { const n = (T, k, w) => `<input data-num inputmode="d
     ${row('Вырез в боках: глубина, мм', n(T, 'cD'), 'От передней кромки; высота — по сечению')}${row('Зазор фасада у профиля, мм', n(T, 'gap'))}${row('45°: вынос за габарит, мм', n(T, 'ext'), 'Конец «45° с выносом» — за наружную грань бока')}${golaF(T) === 'L' || golaF(T) === 'U' ? row(golaF(T) === 'L' ? 'Крыша под профилем — короче спереди, мм' : 'Дно под профилем — короче спереди, мм', n(T, 'tS'), 'Крепёж к бокам — в укороченной глубине') : ''}
     ${row('Карман под уголок: высота × глубина, от верха выреза, мм', n(T, 'pH') + ' × ' + n(T, 'pD') + ' · ' + n(T, 'pY'), 'Ступенька: основной вырез — плотно по профилю, глубже — только место уголка')}`; }
 /* ═══ [/BLOCK] v1245 ═══ */
+/* ═══ [BLOCK] v1246 ЗАДНЯЯ И H1; НАКЛАДНАЯ ДВП — ВСЁ ИЗДЕЛИЕ ОТ СТЕНЫ; НОВЫЙ МОДУЛЬ — ГЛУБИНА И ПЕРЕД СОСЕДА; ЛЮЧОК CC2 (Дмитрий 29.11, 20:43) ═══
+   Новые изделия (sk.bkF, v1244):
+   - ЛДСП вкладная ищет навес LIBRA H1: есть — zB 15 (задняя внутрь), нет — вровень с задом (0). Пока zB не правили руками (m.bkZa — последнее авто-значение); правка руками — как обычно.
+   - Накладная ДВП на корпусе с Z < 3 — от стены отодвигается всё изделие (все корпуса и свободные детали), не один модуль.
+   Все изделия: нарисованный модуль, касающийся соседа (сбоку или сверху / снизу, та же стена), — берёт его глубину и передний край (Z), задняя не влияет; дальше — правка руками.
+   H1 и задняя внутрь ≥ 15: паз под навес в задней не режется (плоский крепёж) — вместо него лючок под крышку LIBRA CC2: 2 × Ø30 насквозь, центры 40 и 64 от низа крыши, ось 18,5 от бока (каталог 12.14). */
+const BKF_SH = 3;   /* накладная ДВП — каркас от стены */
+function bkfH1(m) { let h = null; try { h = hngM(m); } catch (e) {} return !!(h && h.id === 'h1'); }
+function bkfSync(sk) { if (!sk || !sk.bkF) return;
+  (sk.mods || []).forEach(m => { if (m.k || !m.backL) return; const auto = bkfH1(m) ? BKF_H1 : 0, cur = num((m.bkZ || {}).bL), a = m.bkZa != null ? num(m.bkZa) : (cur === 0 || cur === BKF_H1 ? cur : null);
+    if (a == null || Math.abs(cur - a) > 0.05) return;   /* правили руками */
+    if (Math.abs(cur - auto) > 0.05) { const Z = { ...(m.bkZ || {}) }; if (auto) Z.bL = auto; else delete Z.bL; if (Object.keys(Z).length) m.bkZ = Z; else delete m.bkZ; }
+    m.bkZa = auto; });
+  const need = Math.max(0, ...(sk.mods || []).filter(m => !m.k && mDone(m) && m.backD && !m.bdt).map(m => BKF_SH - num(m.z)));
+  if (need > 0.05) { const d = Math.round(need * 10) / 10; (sk.mods || []).forEach(m => { if (m.k && !(m.k === 'part' && !m.own)) return; const z = Math.round((num(m.z) + d) * 10) / 10; if (z) m.z = z; else delete m.z; }); try { toast(`Накладная ДВП: изделие отодвинуто от стены на ${String(d).replace('.', ',')} мм`); } catch (e) {} } }
+{ const s0 = bkShSync; bkShSync = function (sk) { const r = s0.apply(this, arguments); try { bkfSync(sk); } catch (e) { console.warn('v1246 bkf', e); } return r; }; }
+/* нарисованный модуль — глубина и перед соседа */
+function bkfNb(sk, m) { const W = mW(m), H = mH(m), ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0);
+  const L = (sk.mods || []).filter(n => n !== m && !n.k && !n.hid && mDone(n) && (n.wl || '') === (m.wl || ''));
+  const side = L.find(n => ov(m.y, m.y + H, n.y, n.y + mH(n)) > 1 && (Math.abs(m.x - (n.x + mW(n))) <= 2 || Math.abs(n.x - (m.x + W)) <= 2));
+  return side || L.find(n => ov(m.x, m.x + W, n.x, n.x + mW(n)) > 1 && (Math.abs(m.y - (n.y + mH(n))) <= 2 || Math.abs(n.y - (m.y + H)) <= 2)) || null; }
+{ const c0 = skCommit; skCommit = function () { const sk = prod().sk, n0 = sk ? sk.mods.length : 0, r = c0.apply(this, arguments);
+    try { if (sk && sk.mods.length > n0) { let ch = 0; sk.mods.slice(n0).forEach(m => { if (m.k || num(m.D)) return; const n = bkfNb(sk, m); if (!n) return; m.D = String(num(n.D)); if (num(n.z)) m.z = num(n.z); else delete m.z; ch++; });
+      if (ch) { try { skFacSync(sk); } catch (e) {} save(); skDraw(); skModUi(); } } } catch (e) { console.warn('v1246 nb', e); }
+    return r; }; }
+/* H1 + задняя внутрь ≥ 15: вместо паза — лючок CC2 */
+const H1_CC2 = { d: 30, y: [40, 64], x: 18.5 };   /* LIBRA CC2: Ø30, центры от низа крыши 40 / 64 (25 + 15; шаг 24), от бока 18,5 */
+function hngCc2Op(key, B, xc, yc, th) { const op = { t: 'mill', f: 'A', x: Math.round((yc - B[1]) * 10) / 10, y: Math.round((xc - B[0]) * 10) / 10, h: th, td: ML_D.td, tov: ML_D.tov, ex: ML_D.ex, n: 'Лючок CC2 навеса LIBRA H1 · Ø30', auto: 1,
+    mb: { type: 'circle', dia: H1_CC2.d, comp: 'in', climb: true, pocket: false, finLast: false, ramp: ML_D.ramp, closed: false, pts: [], more: [] } }; try { mlNorm(op, key); } catch (e) {} return op; }
+{ const o0 = hngOps; hngOps = function (sk) { const out = o0.apply(this, arguments);
+    try { sk.mods.forEach(m => { if (m.k || !mDone(m) || !(m.backL || m.backD) || !bkfH1(m)) return; const pid = m.backL ? 'bL' : 'bD', key = m.id + ':' + pid; if (bkZb(m, pid) < BKF_H1 - 0.05) return;
+        const g = skGeo(m), B = g.back[m.backL ? 'L' : 'D']; if (!B || !skModParts(m).some(p => p.key === key)) return; const PF = fxParts(m, g), t = num(m.t) || 18, th = pid === 'bD' ? 3 : t, PT = PF('T'), yT = PT ? PT.r[1] : m.y + mH(m) - t, PL = PF('L'), PR = PF('R');
+        const L = (out[key] || []).filter(o => !/^Паз под навес/.test(o.n || ''));
+        [PL && hngOn(m, 'L') ? PL.r[2] + H1_CC2.x : null, PR && hngOn(m, 'R') ? PR.r[0] - H1_CC2.x : null].forEach(xc => { if (xc == null) return;
+          H1_CC2.y.forEach(dy => { const yc = yT - dy; if (xc - 15 < B[0] || xc + 15 > B[2] || yc - 15 < B[1] || yc + 15 > B[3]) return; L.push(hngCc2Op(key, B, xc, yc, th)); }); });
+        if (L.length) out[key] = L; else delete out[key]; }); } catch (e) { console.warn('v1246 cc2', e); }
+    return out; }; }
+/* ═══ [/BLOCK] v1246 ═══ */
 /* ═══ [BLOCK] VIEW — просмотр чертежа на телефоне (Akrix Job, этап 1; Дмитрий 22.11.2026, job/PLAN_mount_view.md) ═══
    Только сборка akrix-job/view/ (view_build.py): код конструктора как есть, правка отключена.
    Проект — с сервера Job (projGet по заказу / проекту, текущая версия из akrix-projects); копия на телефоне (localStorage akxView:<ключ>) — открывается сразу и без сети.
