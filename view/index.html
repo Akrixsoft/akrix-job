@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1250, сборка 2026-11-29 22:55, 7dd874ca02 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1251, сборка 2026-11-29 23:31, 2cab3a6ce2 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -1080,7 +1080,7 @@ body.ms-on{overflow:hidden}
   <div class="hd-tools" id="hdTools"></div>   <!-- v138: место под кнопки и команды -->
   <button id="btnCnc" title="Akrix CNC · Drilling — присадка у станка, внутри Akrix (детали — «⇩ Drilling» в окне свойств)" aria-label="Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><rect x="3" y="15" width="18" height="5" rx="1" fill="#16A34A" opacity=".25" stroke="#16A34A"/><path d="M12 3v9m-3-6h6m-5 6 2 3 2-3" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v664 -->
   <button id="btnCns" title="Набор для Drilling — выбрать модули, ящики, типы деталей и передать в Drilling" aria-label="Набор для Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><path d="M4 6h10M4 12h10M4 18h7" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"/><path d="m15 15 2.5 2.5L21 13" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v665 -->
-  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1250</span>   <!-- v615: номер — inst.sh -->
+  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1251</span>   <!-- v615: номер — inst.sh -->
   <button id="btnCfg" title="Настройки: общие, холст, проект, петли, горячие клавиши, данные" aria-label="Настройки">⚙</button>
   <button id="btnCx" title="Режим конструктора интерфейса: двигать, масштабировать, добавлять объекты, скетч">🛠</button>
   <button id="btnTheme" hidden title="Тема — светлая" aria-label="Тема">☀</button>
@@ -38526,6 +38526,30 @@ function lbwGpSet(id, f, el) { const X = gpLx(), b = gpBase().find(q => q.id ===
 if (typeof lbwDwChange === 'function') { const c0 = lbwDwChange; lbwDwChange = function (el) { const tr = el.closest && el.closest('[data-t="gp"]'); if (tr && el.dataset.f) return lbwGpSet(tr.dataset.id, el.dataset.f, el); return c0.apply(this, arguments); }; }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#skLbx [data-gpok]'); if (!b) return; e.stopPropagation(); const id = b.closest('[data-t="gp"]').dataset.id, q = (gpLx().add || []).find(z => z.id === id); if (q) { q.ok = 1; lbwDone(true); } }, true);
 /* ═══ [/BLOCK] v1250 ═══ */
+/* ═══ [BLOCK] v1251 ВЫРЕЗ ПОД РУЧКУ-ПРОФИЛЬ ПО ПОЗИЦИИ; «ПРОВЕРИТЬ ПРОЕКТ» — ИЗДЕЛИЕ ОТОДВИНУТО ПОД НАКЛАДНУЮ ДВП (Дмитрий 29.11, 23:15) ═══
+   Вырез в боках / перегородках — по позиции профиля (v1250): глубина — «Выр. Г», высота — «Выр. В» (L — от верха профиля вниз, U — от низа вверх, C — по оси профиля; V — глубина), радиус «R» —
+   во внутренних углах выреза (0 — фреза оставит свой). Нет позиции — как было (сечение типа). golaOps — код v475 с этими размерами.
+   «Проверить проект»: накладная ДВП отодвинула изделие от стены (v1246, sk.bkfSh — на сколько, мм) — замечание с величиной сдвига. */
+function gpCutR(o, r0, p) { if (!p || golaV(o)) return r0; const h = num(p.cH); if (!(h > 0)) return r0; const F = golaF(o.gp.T);
+  if (F === 'L') return [r0[0], r0[3] - h, r0[2], r0[3]]; if (F === 'U') return [r0[0], r0[1], r0[2], r0[1] + h]; const c = (r0[1] + r0[3]) / 2; return [r0[0], c - h / 2, r0[2], c + h / 2]; }
+function golaOps(sk) {   /* v475: вырез — фрезеровка по контуру ручки: ломаная от передней кромки (−ex), по сечению и карману, к кромке / на торец; фреза — со стороны выреза */
+  const out = {}, V = golaVert(sk), R1 = v => Math.round(v * 10) / 10, ex = ML_D.ex || 5; golaObjs(sk).forEach(o => { const T = o.gp.T, gp1 = gpOf(o), cD = gp1 && num(gp1.cD) > 0 ? num(gp1.cD) : golaP(T, 'cD'), rr = gp1 ? Math.max(0, num(gp1.r) || 0) : 0, r = gpCutR(o, golaR(o), gp1);
+    V.forEach(q => { const a = q.r, ox = Math.min(r[2], a[2]) - Math.max(r[0], a[0]), oy = Math.min(r[3], a[3]) - Math.max(r[1], a[1]); if (ox <= 0.5 || oy <= 0.5) return;
+      const th = num(q.m.t) || 18, key = q.m.id + ':' + q.pid, Ls = a[3] - a[1], ya = R1(Math.max(r[1], a[1]) - a[1]), yb = R1(Math.min(r[3], a[3]) - a[1]), oA = ya <= 0.05, oB = yb >= Ls - 0.05;
+      if (golaV(o)) { (out[key] = out[key] || []).push({ t: 'mill', f: fIn(q.pid), x: 0, y: 0, h: th + 0.5, td: ML_D.td, tov: ML_D.tov, auto: 1, gola: T, gid: o.id, l: R1(Ls), w: cD, n: `Вырез Gola V ${cD} по высоте`,
+          mb: { type: 'poly', closed: false, comp: 'right', pts: [{ x: -ex, y: cD, r: 0 }, { x: Ls + ex, y: cD, r: 0 }], more: [] } }); return; }
+      const pH = golaP(T, 'pH'), pD = golaP(T, 'pD'), pY = golaP(T, 'pY') || 0, pk = pH > 0 && pD > cD, top = yb - pY, bot = Math.max(ya, top - pH);
+      const S = [[ya, cD]]; if (pk) S.push([bot, cD], [bot, pD], [top, pD], [top, cD]); S.push([yb, cD]);   /* по сечению вдоль высоты (x — от низа детали, y — от передней кромки) */
+      const P = [...(oA ? [[-ex, cD]] : [[ya, -ex]]), ...S, ...(oB ? [[Ls + ex, cD]] : [[yb, -ex]])], C = [...P, ...(oA && oB ? [[Ls + ex, -ex], [-ex, -ex]] : oA ? [[-ex, -ex]] : oB ? [[Ls + ex, -ex]] : [])];
+      const ar = C.reduce((s2, p, i) => { const n = C[(i + 1) % C.length]; return s2 + p[0] * n[1] - n[0] * p[1]; }, 0);   /* отход (вырез) — внутри C: обход против часовой — фреза слева */
+      (out[key] = out[key] || []).push({ t: 'mill', f: fIn(q.pid), x: 0, y: 0, h: th + 0.5, td: ML_D.td, tov: ML_D.tov, auto: 1, gola: T, gid: o.id, l: R1(yb - ya), w: cD, pk: pk ? [pH, pD] : null,
+        n: `Вырез ${golaNm(T)} ${R1(yb - ya)} × ${cD}${rr ? ' R' + rr : ''}${pk ? ` + карман ${pH} × ${pD}` : ''} — контур`, mb: { type: 'poly', closed: false, comp: ar > 0 ? 'left' : 'right', pts: P.map(([x, y]) => ({ x: R1(x), y: R1(y), r: rr && Math.abs(y - cD) < 0.01 && ((!oA && Math.abs(x - ya) < 0.01) || (!oB && Math.abs(x - yb) < 0.01)) ? rr : 0 })), more: [] } }); }); });
+  return out; }
+{ const s0 = bkShSync; bkShSync = function (sk) { if (!sk || !sk.bkF) return s0.apply(this, arguments); const M = (sk.mods || []).filter(m => !m.k), z0 = M.map(m => num(m.z)); const r = s0.apply(this, arguments);
+    try { const d = M.map((m, i) => num(m.z) - z0[i]); if (M.length && d.every(v => v > 0.05 && Math.abs(v - d[0]) < 0.05)) sk.bkfSh = Math.round((num(sk.bkfSh) + d[0]) * 10) / 10; } catch (e) {} return r; }; }
+{ const c0 = chkProject0; chkProject0 = function () { const L = c0.apply(this, arguments); try { const sk = prod().sk, s = num(sk && sk.bkfSh); if (s > 0) { const m = (sk.mods || []).find(q => !q.k && mDone(q));
+      if (m) L.push({ w: typeof wlAw === 'function' ? wlAw(sk) : null, id: m.id, t: `Изделие отодвинуто от стены на ${String(s).replace('.', ',')} мм под накладную ДВП — проверьте зазоры у стен, ниш и техники` }); } } catch (e) {} return L; }; }
+/* ═══ [/BLOCK] v1251 ═══ */
 /* ═══ [BLOCK] VIEW — просмотр чертежа на телефоне (Akrix Job, этап 1; Дмитрий 22.11.2026, job/PLAN_mount_view.md) ═══
    Только сборка akrix-job/view/ (view_build.py): код конструктора как есть, правка отключена.
    Проект — с сервера Job (projGet по заказу / проекту, текущая версия из akrix-projects); копия на телефоне (localStorage akxView:<ключ>) — открывается сразу и без сети.
