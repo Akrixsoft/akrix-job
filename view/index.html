@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1244, сборка 2026-11-29 20:18, cf7d148d1b --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1245, сборка 2026-11-29 20:28, c148c9ee96 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -1080,7 +1080,7 @@ body.ms-on{overflow:hidden}
   <div class="hd-tools" id="hdTools"></div>   <!-- v138: место под кнопки и команды -->
   <button id="btnCnc" title="Akrix CNC · Drilling — присадка у станка, внутри Akrix (детали — «⇩ Drilling» в окне свойств)" aria-label="Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><rect x="3" y="15" width="18" height="5" rx="1" fill="#16A34A" opacity=".25" stroke="#16A34A"/><path d="M12 3v9m-3-6h6m-5 6 2 3 2-3" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v664 -->
   <button id="btnCns" title="Набор для Drilling — выбрать модули, ящики, типы деталей и передать в Drilling" aria-label="Набор для Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><path d="M4 6h10M4 12h10M4 18h7" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"/><path d="m15 15 2.5 2.5L21 13" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v665 -->
-  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1244</span>   <!-- v615: номер — inst.sh -->
+  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1245</span>   <!-- v615: номер — inst.sh -->
   <button id="btnCfg" title="Настройки: общие, холст, проект, петли, горячие клавиши, данные" aria-label="Настройки">⚙</button>
   <button id="btnCx" title="Режим конструктора интерфейса: двигать, масштабировать, добавлять объекты, скетч">🛠</button>
   <button id="btnTheme" hidden title="Тема — светлая" aria-label="Тема">☀</button>
@@ -38207,6 +38207,121 @@ const bkfMark = sk => { if (sk && sk.bkF == null && !(sk.mods || []).some(q => !
     try { if (fl && sk && sk.mods.length > n0) { let ch = 0; sk.mods.slice(n0).forEach(m => { if (!m.k && m.W === '' && m.H === '' && m.D === '' && !m.backL && !m.backD && !(m.els || []).length) { bkfDef(sk, m, true); ch++; } }); if (ch) { save(); skDraw(); skModUi(); } } } catch (e) { console.warn('v1244', e); }
     return r; }; }
 /* ═══ [/BLOCK] v1244 ═══ */
+/* ═══ [BLOCK] v1245 РУЧКА-ПРОФИЛЬ: GOLA / GOLA GTV (L / C, вылет 23) (Дмитрий 29.11, 20:17) ═══
+   Новая группа профилей Gola GTV: формы L и C, толщина (вылет) ручки 23 вместо 27; высоты сечения — как у Gola (L 56, C 73), правятся в ⚙ Настройки → «Профиль Gola» (свои вкладки GL / GC);
+   цвета — те же отделки (GOLA_FIN). Типы: gp.T = 'GL' / 'GC'; форма — golaF(T) ('L' / 'C'): все ветки по форме (L / U / V / C) в функциях ниже — через golaF.
+   Блок в окне модуля: «Ручка-профиль», в заголовке — выбор семейства Gola / Gola GTV (CFG.golaFam; дальше — другие).
+   Функции golaFaA … golaCfgHtml — прежний код (v473–v489) с заменой «T === 'X'» на «golaF(T) === 'X'» и зазором по своему типу; переобъявлены здесь (последнее объявление действует). */
+const golaF = T => (typeof T === 'string' && T.length === 2 && T[0] === 'G') ? T[1] : T;
+const GOLA_FAM = { gola: { n: 'Gola', b: [['L', '', '＋ L верх'], ['C', '', '＋ C между рядами'], ['U', '', '＋ U низ'], ['V', 'l', '＋ V слева'], ['V', 'r', '＋ V справа']] },
+  gtv: { n: 'Gola GTV', b: [['GL', '', '＋ L верх'], ['GC', '', '＋ C между рядами']] } };
+const golaFam = () => { let f = null; try { f = CFG.golaFam; } catch (e) {} return GOLA_FAM[f] ? f : 'gola'; };
+const golaNm = T => golaF(T) !== T ? 'Gola GTV ' + golaF(T) : 'Gola ' + T;
+Object.assign(GOLA_D, { GL: { H: 56, D: 23, cD: 22.5, gap: 37, ext: 23, tS: 23 }, GC: { H: 73, D: 23, cD: 22.5, gap: 30, ext: 23 } });   /* вылет 23 (Дмитрий); вырез 22,5 и вынос 23 — как у Gola минус 4 (допущение) */
+Object.assign(GOLA_N, { GL: 'GTV L — верхний (над фасадом)', GC: 'GTV C — средний (между рядами)' });
+function golaSec0(T) {   /* v474 + v1245: типовой контур внутри габарита H × D по форме */
+  const F = golaF(T), H = golaP(T, 'H'), D = golaP(T, 'D'), t = 1.5, lp = Math.min(8, H / 4), f = Math.min(10, D / 2);
+  if (F === 'L') return [[0, 0], [D, 0], [D, lp], [D - t, lp], [D - t, t], [t, t], [t, H - t], [f, H - t], [f, H], [0, H]];
+  if (F === 'U') return [[0, 0], [f, 0], [f, t], [t, t], [t, H - t], [D - t, H - t], [D - t, H - lp], [D, H - lp], [D, H], [0, H]];
+  return [[0, 0], [D, 0], [D, lp], [D - t, lp], [D - t, t], [t, t], [t, H - t], [D - t, H - t], [D - t, H - lp], [D, H - lp], [D, H], [0, H]]; }
+function golaRecess(sk) { const ob = golaObjs(sk); sk.mods.forEach(m => { if (m.k || !mDone(m)) return; const W = mW(m), H = mH(m), ox = r => Math.min(r[2], m.x + W) - Math.max(r[0], m.x);
+    [['T', 'L', r => r[3] >= m.y + H - 1 && r[1] < m.y + H], ['B', 'U', r => r[1] <= m.y + 1 && r[3] > m.y]].forEach(([pid, F, at]) => { const q = ob.find(o => golaF(o.gp.T) === F && ox(golaR(o)) > 1 && at(golaR(o))), on = !!q, G = m.pzG || {}, v = golaP(q ? q.gp.T : F, 'tS');
+      if (on && (G[pid] || !num((m.pz || {})[pid]))) { if (num((m.pz || {})[pid]) !== v || !G[pid]) { m.pz = { ...(m.pz || {}), [pid]: v }; m.pzG = { ...G, [pid]: 1 }; } }
+      else if (!on && G[pid]) { const z = { ...(m.pz || {}) }; delete z[pid]; if (Object.keys(z).length) m.pz = z; else delete m.pz; const g2 = { ...G }; delete g2[pid]; if (Object.keys(g2).length) m.pzG = g2; else delete m.pzG; } }); }); }
+function golaHw(sk, cnt, miss) {   /* смета: погонные метры по типу; GTV — позиция с «gola» + «gtv» + форма */
+  const S = {}; golaObjs(sk).forEach(o => { const T = o.gp.T; S[T] = (S[T] || 0) + (golaV(o) ? mH(o) : mW(o)); });
+  Object.entries(S).forEach(([T, mm]) => { const m = Math.round(mm / 10) / 100, F = golaF(T), g = F !== T, re = new RegExp('(^|[^A-Za-zА-Яа-я])' + F + '([^A-Za-zА-Яа-я]|$)');
+    const h = HW_FLAT.find(x => x.it && /gola/i.test(x.it.name || '') && /gtv/i.test(x.it.name || '') === g && re.test(x.it.name || ''));
+    if (h) cnt.set(h, (cnt.get(h) || 0) + m); else miss.push(`Профиль ${golaNm(T)} — ${String(m).replace('.', ',')} м (в библиотеке нет позиции «${golaNm(T)}»)`); }); }
+function golaPropHook(sk, box) { const s = SK.sel; if (!s || SK.ms.length !== 1 || s.e != null || s.p || s.d != null || mpOn()) return; const m = sk.mods[s.m]; if (!m || m.k || !mDone(m)) return; const pb = box.querySelector('.pr-b'); if (!pb) return;
+  const mine = golaObjs(sk).filter(o => o.own === m.id), d = document.createElement('details'), fam = golaFam(); d.className = 'pr-s gola-s'; d.open = !!mine.length || !!SK.golaOpen;
+  d.innerHTML = `<summary><b>Ручка-профиль</b> <select data-gola-fam title="Тип ручки-профиля">${Object.entries(GOLA_FAM).map(([k, v]) => `<option value="${k}" ${k === fam ? 'selected' : ''}>${esc(v.n)}</option>`).join('')}</select>${mine.length ? ` <span class="dim">${mine.map(o => golaF(o.gp.T) !== o.gp.T ? 'GTV ' + golaF(o.gp.T) : o.gp.T).join(' ')}</span>` : ''}</summary><div class="sk-mini" style="flex-wrap:wrap;gap:4px">${GOLA_FAM[fam].b.map(([T, sd, n]) => `<button data-gola-add="${T}" data-sd="${sd}" title="${esc(GOLA_N[T])}">${n}</button>`).join('')}</div>
+    <label><span>Концы</span><select data-gola-mode>${Object.entries(GOLA_E).map(([k, n]) => `<option value="${k}" ${k === 'o' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <span class="hint">Профиль — объект фурнитуры: растягивается с корпусом (⛓), тянуть за край — на соседние модули; концы и соединение — в его свойствах. Сечение и вырез — ⚙ Настройки → «Профиль Gola».</span>`;
+  pb.appendChild(d); d.ontoggle = () => { SK.golaOpen = d.open; };
+  const fs = d.querySelector('[data-gola-fam]'); fs.onclick = e => { e.stopPropagation(); }; fs.onmousedown = e => e.stopPropagation(); fs.onkeydown = e => e.stopPropagation();
+  fs.onchange = () => { CFG.golaFam = fs.value; try { cfgSave(); } catch (e) {} SK.golaOpen = true; skModUi(); };
+  d.querySelectorAll('[data-gola-add]').forEach(b => b.onclick = () => { const L = golaAdd(sk, m, b.dataset.golaAdd, b.dataset.sd, d.querySelector('[data-gola-mode]').value); save(); skFacSync(sk); skModUi(); skDraw(); skList(); try { skLyUi(); } catch (e) {} toast(`Ручка-профиль ${golaNm(b.dataset.golaAdd)}: ${L.length} шт.`); }); }
+{ const h0 = golaObjHtml; golaObjHtml = function (sk, o) { const r = h0.apply(this, arguments), T = o && o.gp && o.gp.T; return T && golaF(T) !== T ? r.replace('Профиль Gola ' + T, 'Ручка-профиль ' + golaNm(T)) : r; }; }
+/* ─── пипетка: «Ручки» (фасад: hd / hdS / op — ручка, сторона, открывание) и «Gola» (ручки-профили модуля) ─── */
+PIP_F.push(['hn', 'Ручки'], ['go', 'Gola']); { const g = PIP_G.find(z => z[0] === 'Фурнитура'); if (g) g[1].push('hn', 'go'); }
+const PIP_HD = ['hd', 'hdS', 'op'];
+function pipHdCp(a, b) { PIP_HD.forEach(k => { if (a[k] != null) b[k] = JSON.parse(JSON.stringify(a[k])); else delete b[k]; }); }
+const pipFacs = (sk, m) => sk.mods.filter(f => f.k === 'fac' && f.src === m.id).sort((p, q) => (q.y + mH(q)) - (p.y + mH(p)) || p.x - q.x);   /* сверху вниз, слева направо */
+function pipHn(sk, A, B) {   /* фасад → фасад; модуль → модуль — та же ячейка (ci), иначе по порядку сверху вниз; у донора один фасад — на все */
+  if (A.k === 'fac' && B.k === 'fac') { pipHdCp(A, B); return 1; }
+  const a = A.k === 'fac' ? [A] : !A.k ? pipFacs(sk, A) : [], b = B.k === 'fac' ? [B] : !B.k ? pipFacs(sk, B) : []; if (!a.length || !b.length) return 0;
+  b.forEach((f, i) => { const d = a.length === 1 ? a[0] : a.find(x => x.ci != null && String(x.ci) === String(f.ci)) || a[Math.min(i, a.length - 1)]; pipHdCp(d, f); }); return 1; }   /* та же ячейка; иначе — по порядку */
+function pipGo(sk, A, B) {   /* модуль → модуль: профили донора (тип, сторона V, концы, цвет) — на акцептор заново; профиль → профиль: тип, концы, цвет */
+  if (A.k === 'shape' && A.gp && B.k === 'shape' && B.gp) { ['T', 'e0', 'e1', 'fin'].forEach(k => { if (A.gp[k] != null) B.gp[k] = A.gp[k]; else delete B.gp[k]; }); try { golaSync(sk); } catch (e) {} return 1; }
+  if (B.k || !mDone(B)) return 0; const src = A.k === 'shape' && A.gp ? [A] : !A.k ? golaObjs(sk).filter(o => o.own === A.id) : []; if (!src.length && A.k) return 0;
+  sk.mods = sk.mods.filter(o => !(o.k === 'shape' && o.gp && o.own === B.id)); const seen = new Set();
+  src.forEach(o => { const T = o.gp.T, sd = o.gp.sd || '', key = T + sd; if (seen.has(key)) return; seen.add(key);
+    let L = []; try { L = golaAdd(sk, B, T, sd, o.gp.e0 || 'o'); } catch (e) { console.error('pip gola', e); } L.forEach(n => { if (o.gp.fin) n.gp.fin = o.gp.fin; if (o.gp.e1) n.gp.e1 = o.gp.e1; }); });
+  return 1; }
+{ const a0 = pipApply1; pipApply1 = function (sk, q, F, V) { const D = PIP.dn, r = a0.apply(this, arguments); if (!D || D.t === 'lt' || !q || q.t === 'lt' || !(F.hn || F.go)) return r;
+    const A = pipObj(sk, D), B = pipObj(sk, q); if (!A || !B || A === B) return r; let n = 0;
+    try { if (F.hn) n += pipHn(sk, A, B); if (F.go) n += pipGo(sk, A, B); } catch (e) { console.error('pip hn/go', e); }
+    return n ? (typeof r === 'number' ? r : 0) + n : r; }; }
+/* ─── прежние функции с веткой по форме ─── */
+function golaFaA(m, A) {   /* фасады модуля — зазор у профиля, лёгшего на модуль */
+  let sk; try { sk = prod().sk; } catch (e) { return A; } if (!sk || m.k) return A; const P = golaObjs(sk); if (!P.length) return A;
+  const W = mW(m), H = mH(m), B = { ...A }, ox = r => Math.min(r[2], m.x + W) - Math.max(r[0], m.x), oy = r => Math.min(r[3], m.y + H) - Math.max(r[1], m.y);
+  P.forEach(o => { const r = golaR(o), T = o.gp.T; if (oy(r) <= 0.5 || ox(r) <= 0.5) return;
+    if (golaF(T) === 'L' && r[3] >= m.y + H - 1) B.t = golaP(T, 'gap'); else if (golaF(T) === 'U' && r[1] <= m.y + 1) B.b = golaP('U', 'gap');
+    else if (golaF(T) === 'C' && r[1] > m.y + 1 && r[3] < m.y + H - 1) B.g = golaP(T, 'gap');
+    else if (golaF(T) === 'V') { if (r[0] <= m.x + 1) B.l = golaP('V', 'gap'); if (r[2] >= m.x + W - 1) B.r = golaP('V', 'gap'); } });
+  return B; }
+function golaFacClip(sk, b) {   /* v476: фасад ящика [x0, y0, x1, y1] (мир) — зазор у профиля: L — от верха профиля, U — от низа, C — по оси, V — от края; ниже 40 — не трогать */
+  let P = []; try { P = golaObjs(sk); } catch (e) {} if (!P.length) return b; const o = [...b];
+  P.forEach(q => { const r = golaR(q), T = q.gp.T, G = golaP(T, 'gap'), cx = (o[0] + o[2]) / 2, cy = (o[1] + o[3]) / 2, n = [...o];
+    if (golaF(T) === 'V') { if (Math.min(r[3], o[3]) - Math.max(r[1], o[1]) <= 0.5) return; const pc = (r[0] + r[2]) / 2; if (pc < cx && r[2] > o[0] - 0.5) n[0] = Math.max(o[0], r[0] + G); else if (pc > cx && r[0] < o[2] + 0.5) n[2] = Math.min(o[2], r[2] - G); }
+    else { if (Math.min(r[2], o[2]) - Math.max(r[0], o[0]) <= 0.5) return; const yc = (r[1] + r[3]) / 2;
+      if (golaF(T) === 'L') { if (o[3] > r[1] - 0.5 && cy < r[3]) n[3] = Math.min(o[3], r[3] - G); }
+      else if (golaF(T) === 'U') { if (o[1] < r[3] + 0.5 && cy > r[1]) n[1] = Math.max(o[1], r[1] + G); }
+      else if (cy > yc) { if (o[1] < r[3] + 0.5) n[1] = Math.max(o[1], yc + G / 2); } else if (o[3] > r[1] - 0.5) n[3] = Math.min(o[3], yc - G / 2); }
+    if (n[2] - n[0] >= 40 && n[3] - n[1] >= 40) o.splice(0, 4, ...n); });
+  return o; }
+function golaOv(o) {   /* v479: наложение фасадов на профиль, мм: t — фасад над профилем (от верхнего края вниз), b — под профилем (от нижнего края вверх); V — b */
+  const T = o.gp.T, H = golaBB(T).H, G = golaP(T, 'gap'), v = x => x === '' || x == null ? null : x === '*' ? '*' : num(x), t = v(o.gp.ot), b = v(o.gp.ob), nt = typeof t === 'number', nb = typeof b === 'number';
+  if (golaF(T) === 'L' || golaF(T) === 'V') return { b: nb ? b : H - G }; if (golaF(T) === 'U') return { t: nt ? t : H - G };
+  if (nt && nb) return { t, b }; if (nt) return { t, b: H - G - t }; if (nb) return { t: H - G - b, b }; return { t: (H - G) / 2, b: (H - G) / 2 }; }
+function golaFacFit(sk, m, R) {   /* v479: прямоугольники фасадов модуля [x0, y0, x1, y1, …] (мир) — к краям профилей, лёгших на модуль: ближайший в своём столбце / ряду; меньше 40 — не трогать */
+  let P = []; try { P = golaObjs(sk); } catch (e) {} if (!P.length || !R.length) return R; const W = mW(m), H = mH(m), xo = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.5, yo = (a, b) => Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.5;
+  const set = (c, i, v) => { const n = c.slice(0, 4); n[i] = v; if (n[2] - n[0] >= 40 && n[3] - n[1] >= 40) c[i] = Math.round(v * 10) / 10; };
+  P.forEach(o => { const r = golaR(o), T = o.gp.T; if (Math.min(r[2], m.x + W) - Math.max(r[0], m.x) <= 0.5 || Math.min(r[3], m.y + H) - Math.max(r[1], m.y) <= 0.5) return; const ov = golaOv(o);
+    if (golaF(T) === 'V') { const C = R.filter(c => yo(c, r)), pc = (r[0] + r[2]) / 2;
+      if ((o.gp.sd || 'l') === 'l') { const S = C.filter(c => (c[0] + c[2]) / 2 > pc); S.filter(c => !S.some(d => d !== c && yo(d, c) && d[0] < c[0] - 0.5)).forEach(c => set(c, 0, r[2] - ov.b)); }
+      else { const S = C.filter(c => (c[0] + c[2]) / 2 < pc); S.filter(c => !S.some(d => d !== c && yo(d, c) && d[2] > c[2] + 0.5)).forEach(c => set(c, 2, r[0] + ov.b)); } return; }
+    const C = R.filter(c => xo(c, r)), yc = (r[1] + r[3]) / 2;
+    if (golaF(T) !== 'U') { const S = C.filter(c => (c[1] + c[3]) / 2 < yc); S.filter(c => !S.some(d => d !== c && xo(d, c) && d[3] > c[3] + 0.5)).forEach(c => set(c, 3, r[1] + ov.b)); }
+    if (golaF(T) !== 'L') { const S = C.filter(c => (c[1] + c[3]) / 2 > yc); S.filter(c => !S.some(d => d !== c && xo(d, c) && d[1] < c[1] - 0.5)).forEach(c => set(c, 1, r[3] - ov.t)); } });
+  return R; }
+function golaOvHtml(o) { const T = o.gp.T, ov = golaOv(o), G = golaP(T, 'gap'), f = (k, l) => `<label title="Пусто — по зазору ${G}; * — по второму полю и зазору"><span>${l}</span><input type="text" data-gola-ov="${k}" value="${esc(o.gp['o' + k] ?? '')}" placeholder="${Math.round(ov[k] * 10) / 10}" style="width:64px"></label>`;
+  return golaF(T) === 'L' ? f('b', 'Наложение фасада снизу') : golaF(T) === 'U' ? f('t', 'Наложение фасада сверху') : golaF(T) === 'V' ? f('b', 'Наложение фасада') : f('t', 'Наложение фасада сверху') + f('b', 'Наложение фасада снизу') + `<span class="hint">Одно поле (или * во втором) — второе по зазору между фасадами ${G}</span>`; }
+function golaSync(sk) {   /* сечение по настройкам: L — от верха, U — от низа, C — по центру, V — ширина от своего края */
+  golaObjs(sk).forEach(o => { const T = o.gp.T, h = golaBB(T).H, R1 = v => Math.round(v * 10) / 10;
+    if (golaV(o)) { if (Math.abs(mW(o) - h) > 0.05) { if (o.gp.sd === 'r') o.x = R1(o.x + mW(o) - h); o.W = String(R1(h)); o.pw = R1(h); } return; }
+    if (Math.abs(mH(o) - h) > 0.05) { const y = golaF(T) === 'L' ? o.y + mH(o) - h : golaF(T) === 'U' ? o.y : o.y + (mH(o) - h) / 2; o.y = R1(y); o.H = String(R1(h)); o.ph = R1(h); } }); }
+function golaAdd(sk, M, T, sd, mode) { const ly = golaLy(sk), W = mW(M), H = mH(M), bb = golaBB(T), R1 = v => Math.round(v * 10) / 10, mk = (x, y, w, h) => { const o = newModule(R1(x), R1(y), R1(w), R1(h));
+    Object.assign(o, { k: 'shape', ly, front: false, els: [], W: String(R1(w)), H: String(R1(h)), own: M.id, gp: { T, e0: mode || 'o', e1: mode || 'o', ...(golaF(T) === 'V' ? { sd: sd || 'l' } : {}) } }); sk.mods.push(o); return o; };
+  const L = [];
+  if (golaF(T) === 'L') L.push(mk(M.x, M.y + H - bb.H, W, bb.H)); else if (golaF(T) === 'U') L.push(mk(M.x, M.y, W, bb.H));
+  else if (golaF(T) === 'V') L.push(mk(sd === 'r' ? M.x + W - bb.H : M.x, M.y, bb.H, H));
+  else { let F = []; try { F = skFacades(M); } catch (e) {} const rows = [...new Set(F.map(r => r[4]))].sort((a, b) => a - b);
+    rows.slice(0, -1).forEach(ri => { const a = F.filter(r => r[4] === ri), b = F.filter(r => r[4] === ri + 1); if (!a.length || !b.length) return; const yc = (Math.min(...a.map(r => r[1])) + Math.max(...b.map(r => r[3]))) / 2; L.push(mk(M.x, yc - bb.H / 2, W, bb.H)); });
+    if (!L.length) L.push(mk(M.x, M.y + H / 2 - bb.H / 2, W, bb.H)); }
+  L.forEach(o => { if (mode && mode !== 'o' && !golaV(o)) { golaEnd(sk, o, 0, mode); golaEnd(sk, o, 1, mode); } try { bndMake(sk, o, M); } catch (e) {} }); return L; }
+function golaCfgHtml(row) { const n = (T, k, w) => `<input data-num inputmode="decimal" data-cgl="${T}.${k}" value="${esc(((CFG.gola || {})[T] || {})[k] ?? '')}" placeholder="${(GOLA_D[T] || {})[k] ?? '—'}" style="width:${w || 52}px">`, T = GSE.T;
+  return `<div class="hint">Габарит сечения из источников: L 56 × 27, C 73 × 27,2 (Würth, Peterman SI.8006 / SI.8007, Allegra, Richelieu); U — как L, V — как C (допущение). Форма внутри габарита в источниках не дана — по умолчанию типовой контур (стенка 1,5, губа 8, полка 10 — приблизительно), уточните узлами. Глубина выреза 26,5; зазор фасада C 30, L / U 37 (Emuca), V 40 (допущение). Пусто — по умолчанию.</div>
+    <div class="cut-tabs" style="margin:4px 0">${Object.keys(GOLA_D).map(k => `<button data-gse-t="${k}" class="${k === T ? 'on' : ''}">${GOLA_N[k]}</button>`).join('')}</div>
+    <div class="gse"><canvas data-gse width="360" height="360"></canvas><div class="gse-f">${row('Габарит сечения: высота × вылет, мм', n(T, 'H') + ' × ' + n(T, 'D'), 'Для «⟲ по габариту»; с кривой — габарит кривой')}
+      <div class="cfg-r"><span>Узел</span><div>u <input data-num inputmode="decimal" data-gse-u style="width:56px"> v <input data-num inputmode="decimal" data-gse-v style="width:56px"> <button class="ghost" data-gse-del title="Удалить узел">✕</button></div></div>
+      <div class="hint">Тянуть узел (шаг 0,5); двойной клик по отрезку — новый узел; правый клик — удалить. u — от задней стенки вперёд, v — от низа. Сечение: ${golaBB(T).H} × ${golaBB(T).D}${((CFG.gola || {})[T] || {}).sec ? ' (своя кривая)' : ' (габарит)'}</div><button data-gse-rst>⟲ По габариту</button></div></div>
+    ${row('Цвет профилей по умолчанию', `<select data-cglf>${Object.entries(GOLA_FIN).map(([k, v]) => `<option value="${k}" ${golaFin0() === k ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}</select>`, 'Все типы; у профиля — своё в его свойствах. Оттенок на экране приблизительный')}
+    ${row('Вырез в боках: глубина, мм', n(T, 'cD'), 'От передней кромки; высота — по сечению')}${row('Зазор фасада у профиля, мм', n(T, 'gap'))}${row('45°: вынос за габарит, мм', n(T, 'ext'), 'Конец «45° с выносом» — за наружную грань бока')}${golaF(T) === 'L' || golaF(T) === 'U' ? row(golaF(T) === 'L' ? 'Крыша под профилем — короче спереди, мм' : 'Дно под профилем — короче спереди, мм', n(T, 'tS'), 'Крепёж к бокам — в укороченной глубине') : ''}
+    ${row('Карман под уголок: высота × глубина, от верха выреза, мм', n(T, 'pH') + ' × ' + n(T, 'pD') + ' · ' + n(T, 'pY'), 'Ступенька: основной вырез — плотно по профилю, глубже — только место уголка')}`; }
+/* ═══ [/BLOCK] v1245 ═══ */
 /* ═══ [BLOCK] VIEW — просмотр чертежа на телефоне (Akrix Job, этап 1; Дмитрий 22.11.2026, job/PLAN_mount_view.md) ═══
    Только сборка akrix-job/view/ (view_build.py): код конструктора как есть, правка отключена.
    Проект — с сервера Job (projGet по заказу / проекту, текущая версия из akrix-projects); копия на телефоне (localStorage akxView:<ключ>) — открывается сразу и без сети.
