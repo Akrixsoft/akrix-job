@@ -266,6 +266,8 @@ input.ochk.sm:checked::after{width:5px;height:9px}
 .uin .ctl label{margin:0;font-size:11px}
 .uin .ctl select{min-height:32px;padding:4px 8px;font-size:12.5px}
 /* ====== КОМПАКТ: меньше высоты и текста, зоны нажатия ≥40px ====== */
+body.stale::before{content:'';position:fixed;left:0;right:0;top:0;height:3px;z-index:99;background:linear-gradient(90deg,transparent,var(--acc,#E3A83B),transparent);background-size:50% 100%;background-repeat:no-repeat;animation:stl 1.1s linear infinite}
+@keyframes stl{from{background-position:-50% 0}to{background-position:150% 0}}
 body{font-size:14px;padding-top:6px;padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 .top{margin-bottom:6px}
 #view,.grid{gap:7px}
@@ -740,7 +742,7 @@ function markFlush(){ const L=MQ; MQ=[]; if(!L.length) return;
     .catch(e=>{ if(/Нет действия/.test(e&&e.message||e)){ MANY=false; L.forEach(one); } else L.forEach(x=>x.rej(e)); }); }
 /* ===== END BLOCK: SYNC-W ===== */
 function api(action, payload={}){
-  if(action!=='boot'){ PEND++; WGEN++; return api0(action,payload).finally(apiDone); }
+  if(action!=='boot'){ PEND++; WGEN++; return (BOOT_OK?Promise.resolve():BOOT_FRESH).then(()=>api0(action,payload)).finally(apiDone); }   /* BOOT-CACHE: на экране копия — запись только после свежих данных */
   return api0(action,payload); }
 function api0(action, payload={}){
   if(window.MOCK_API) return Promise.resolve().then(()=>window.MOCK_API(Object.assign({ action }, payload))).then(j=>{ if(!j.ok) throw new Error(j.error); return j.data; });   // макет: встроенная копия сервера
@@ -2767,19 +2769,30 @@ let loading=false;
 function sheetOpen(){ return !!(S.startPick||S.newOrd||S.joinOpen||S.closing||S.cf); }
 function busy(){ const a=document.activeElement; return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
 const GO=new URLSearchParams(location.search).get('go');   // из кнопок бота: close — закрыть смену, late — работаю дальше
-function reload(){ if(PEND>0){ RELOAD_WANT=true; return Promise.resolve(); } if(loading) return Promise.resolve(); loading=true;
-  const g0=WGEN; return api('boot').then(D=>{ const y=window.scrollY, first=!ORDERS.length&&!ME;
-    if(!first&&g0!==WGEN){ RELOAD_WANT=true; if(PEND<=0){ RELOAD_WANT=false; setTimeout(()=>reload(),300); } return; }   /* пока шла перечитка, нажали ⏸/▶/галку — снимок старый: не рисуем, перечитаем после записи */
-    build(D); lagSnap(); if(first&&!MYOFF.includes('splash')) splash(); setTimeout(autoDrill,400); if(first&&IS_BOSS&&!GO){ S.role='boss'; S.tab='borders'; }
-    if(first&&GO==='buy'){ S.role=IS_BOSS?'boss':'emp'; S.tab='buy'; }
-    else if(first&&GO){ S.role='emp'; S.tab='today';
-      if(GO==='close'&&S.onShift) S.closing=true;
-      if(GO==='late'&&S.onShift&&!S.late){ S.late=true; api('shiftLate').then(()=>toast('Вечерняя смена — напоминаний больше не будет')).catch(fail); } }
-    render(); if(first&&GO==='close'&&S.closing) setTimeout(()=>{ const el=document.getElementById('c-misc'); if(el) el.scrollIntoView({block:'center'}); },100); if(!first) window.scrollTo(0,y); })
+/* ===== BLOCK: BOOT-CACHE (29.11, Дмитрий: при входе оболочка сразу, таблица — фоном) =====
+   Последний ответ boot — на телефоне (localStorage akxBoot:<кто>). При входе: копия → экран сразу (полоска «обновляется» вверху), свежий boot — фоном, перерисовка без сброса прокрутки.
+   Пока свежих данных нет, записи (отметки, смена и т. д.) ждут их (api → BOOT_FRESH): ничего не пишется по устаревшему снимку. */
+let BOOT_OK=false, bootOk=null; const BOOT_FRESH=new Promise(r=>{ bootOk=r; });
+function bootKey(){ let u=''; try{ u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.id||''; }catch(e){} return 'akxBoot:'+(u?'tg'+u:KEY?'k'+KEY.slice(0,16):'dev'); }
+function bootSave(D){ setTimeout(()=>{ try{ localStorage.setItem(bootKey(), JSON.stringify({t:Date.now(), D})); }catch(e){ try{ localStorage.removeItem(bootKey()); }catch(x){} } }, 0); }
+function bootLoad(){ try{ const c=JSON.parse(localStorage.getItem(bootKey())||'null'); return c&&c.D&&c.D.me ? c : null; }catch(e){ return null; } }
+function applyBoot(D, cached){ const y=window.scrollY, first=!ORDERS.length&&!ME;
+  build(D); if(!cached) lagSnap(); if(first&&!MYOFF.includes('splash')) splash(); if(!cached) setTimeout(autoDrill,400); if(first&&IS_BOSS&&!GO){ S.role='boss'; S.tab='borders'; }
+  if(first&&GO==='buy'){ S.role=IS_BOSS?'boss':'emp'; S.tab='buy'; }
+  else if(first&&GO){ S.role='emp'; S.tab='today';
+    if(GO==='close'&&S.onShift) S.closing=true;
+    if(GO==='late'&&S.onShift&&!S.late){ S.late=true; api('shiftLate').then(()=>toast('Вечерняя смена — напоминаний больше не будет')).catch(fail); } }
+  document.body.classList.toggle('stale', !!cached);
+  render(); if(first&&GO==='close'&&S.closing) setTimeout(()=>{ const el=document.getElementById('c-misc'); if(el) el.scrollIntoView({block:'center'}); },100); if(!first) window.scrollTo(0,y); }
+/* ===== END BLOCK: BOOT-CACHE ===== */
+function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve(); } if(loading) return Promise.resolve(); loading=true;
+  const g0=WGEN; return api('boot').then(D=>{
+    if(BOOT_OK&&g0!==WGEN){ RELOAD_WANT=true; if(PEND<=0){ RELOAD_WANT=false; setTimeout(()=>reload(),300); } return; }   /* пока шла перечитка, нажали ⏸/▶/галку — снимок старый: не рисуем, перечитаем */
+    applyBoot(D, false); bootSave(D); if(!BOOT_OK){ BOOT_OK=true; bootOk(); } })
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1795627534';
+const BUILD='1795973857';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 
@@ -2797,6 +2810,7 @@ function start(){
   /* ===== END BLOCK: ОДНА КОПИЯ ===== */
   if(!window.MOCK_API&&(!API_URL||(!(TG&&TG.initData) && !window.DEV_INIT && !KEY))){ document.getElementById('view').innerHTML=UI.sec('Akrix Job', UI.note(`Откройте приложение через бота <b>@${BOT}</b> в Telegram — кнопка «Akrix Job» внизу чата.`)); return; }
   document.getElementById('view').innerHTML=UI.sec('', UI.note('Загрузка…'));
+  { const c=window.MOCK_API&&!window.BOOT_CACHE_TEST?null:bootLoad(); if(c){ try{ applyBoot(c.D, true); }catch(e){ console.warn('boot cache', e); ORDERS=[]; ME=''; } } }   /* BOOT-CACHE: копия — сразу */
   reload(); checkUpdate(); hsInit();
   // синхронизация: каждые 12 с спрашиваем счётчик изменений (мгновенно) — перечитываем таблицу только если кто-то что-то записал; полная перечитка — раз в 5 мин
   let lastFull=Date.now();
