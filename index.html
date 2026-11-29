@@ -618,6 +618,8 @@ details.kpk[open]>summary.ksum{margin:0 -8px;padding:0 8px}
 .accd{padding:2px 0 8px 10px;border-left:3px solid var(--acc,#e3ae0b);margin:4px 0 6px}
 .accl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line,#e3e5e9);font-size:14px}
 .accl .neg{color:var(--bad,#c33)} .accl.req{opacity:.7}
+.accl.accg{width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;color:inherit;font:inherit;font-size:14px;min-height:0;border-radius:0;cursor:pointer}
+.accl.accg.open{color:var(--acc-text)}
 .acts3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}
 .strow{display:grid;grid-template-columns:1fr 92px;gap:2px 8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#e3e5e9)}
 .strow .small{grid-column:1}.strow input[type=number]{grid-row:1/3;grid-column:2;text-align:right}
@@ -1731,9 +1733,22 @@ function vMoneyTile(){ const m=money(ME);
 /* ===== BLOCK: ЛИЦЕВОЙ СЧЁТ — всё по деньгам человека: итог, по заказам, лента операций; ведомость на всех (руководитель) ===== */
 function accOps(p){ const out=[];
   MARKS.forEach(m=>{ const oid=String(m[2]).trim(), sh=shares(oid, m[3]+'.'+m[4], String(m[1]), String(m[9]||''), String(m[10]||'')), v=(num(m[7])||0)*(sh[p]||0); if(!v) return;
-    out.push({at:String(m[0]), k:'acc', order:oid, txt:String(m[4])==='premia'?'Премия':String(m[5]||m[4]), amt:v}); });
+    const op=String(m[4]), unitRow=op!=='premia'&&!/^fix/.test(op);   // ACC-GRP 29.11: отметки по модулям — группируются по дню · заказу · операции
+    out.push({at:String(m[0]), k:'acc', order:oid, txt:op==='premia'?'Премия':String(m[5]||m[4]), amt:v, g:unitRow?String(m[0]).slice(0,10)+'|'+oid+'|'+m[3]+'.'+op:'', op:unitRow?accOpName(oid,m[3]+'.'+op):''}); });
   PAYS.filter(x=>x.who===p&&x.st!=='отменён'&&x.st!=='отклонено').forEach(x=>out.push({at:x.at, k:x.st==='запрос'?'req':'pay', order:x.order, txt:x.type+(x.note?' · '+x.note:''), amt:x.amt, row:x.row}));
   return out.sort((a,b)=>a.at<b.at?1:-1); }
+/* ===== BLOCK: ACC-GRP — операции сотрудника по дню · заказу · операции, модули — по нажатию (Димитрий 29.11.2026) ===== */
+function accOpName(oid,k){ try{ const o=oById(oid), f=o&&findOp(o,k); if(f&&f.op) return String(f.op[1]); }catch(e){} return k.split('.').pop(); }
+function accGroup(list){ const out=[], G={}; list.forEach(x=>{ if(x.k!=='acc'||!x.g){ out.push(x); return; }
+    let r=G[x.g]; if(!r){ r=G[x.g]={at:x.at, k:'acc', order:x.order, txt:x.op, amt:0, units:[], g:x.g}; out.push(r); } r.amt+=x.amt; r.units.push(x); if(x.at>r.at) r.at=x.at; });
+  return out; }
+function accRowHtml(x,p,boss,st,inOrd){ const grp=x.units, open=grp&&st.og===x.g;
+  const left=`${ddmm(x.at)} · ${x.k==='acc'?esc(x.txt):`<b>${esc(x.txt)}</b>`}<span class="small mute">${x.order&&!inOrd?' · '+esc(ONAME[x.order]||x.order):''}${grp?' · '+grp.length+' мод.':''}</span>`;
+  const amt=`<b class="num ${x.k==='acc'?'':'neg'}">${x.k==='req'?'запрос ':''}${x.k==='acc'?'+':'−'}${fmt0(x.amt)}</b>`;
+  if(grp) return `<button class="accl accg ${open?'open':''}" data-act="accGrp" data-p="${esc(p)}" data-g="${esc(x.g)}"><span>${left}</span>${amt}</button>`+
+    (open?`<div class="accd">${grp.map(u=>`<div class="accl"><span>${esc(u.txt)}</span><span class="num">+${fmt(u.amt)}</span></div>`).join('')}</div>`:'');
+  return `<div class="accl ${x.k}"><span>${left}</span>${amt}${x.k==='req'&&p===ME?`<button class="btn small undo" data-act="payCancel" data-row="${x.row}" aria-label="Отменить запрос">✕</button>`:''}${x.k==='pay'&&boss&&x.row&&CAPS.includes('payVoid')?`<button class="btn small undo ${S.voidAsk===String(x.row)?'warnbtn':''}" data-act="payVoid" data-row="${x.row}">${S.voidAsk===String(x.row)?'Отменить?':'✕'}</button>`:''}</div>`; }
+/* ===== END BLOCK: ACC-GRP ===== */
 /* по заказам: начислено, выплачено (сначала привязанные к заказу, остальное — по закрытым заказам от старых), остаток */
 function accOrders(p){ const m=money(p), by={};
   Object.entries(m.byO).forEach(([id,v])=>by[id]={id, acc:v, paid:0, closed:CLOSED.has(id), date:(DONE.find(d=>d.id===id)||{}).date||''});
@@ -1748,13 +1763,13 @@ function vAccount(p, boss){ const m=money(p), ao=accOrders(p), ops=accOps(p), S2
     ${m.adv?`<div class="flag warn">Аванс в счёт будущих: ${fmt0(m.adv)} ₾ — спишется при сдаче заказов</div>`:''}`;
   const ordRows=ao.list.map(o=>{ const rest=o.acc-o.paid, open=st.ord===o.id;
     const sub=(o.closed?'сдан'+(o.date?' '+dShort(o.date):''):'в работе')+(o.paid>0.5?` · выплачено ${fmt0(o.paid)}`:'')+(o.closed&&rest>0.5?` · <b>остаток ${fmt0(rest)}</b>`:'');
-    const det=open?`<div class="accd">${ops.filter(x=>x.order===o.id).map(x=>`<div class="accl"><span>${ddmm(x.at)} · ${esc(x.txt)}</span><b class="num ${x.k==='acc'?'':'neg'}">${x.k==='acc'?'+':'−'}${fmt0(x.amt)}</b></div>`).join('')}</div>`:'';
+    const det=open?`<div class="accd">${accGroup(ops.filter(x=>x.order===o.id)).map(x=>accRowHtml(x,p,boss,st,true)).join('')}</div>`:'';
     return `<button class="accrow" data-act="accOrd" data-p="${esc(p)}" data-o="${esc(o.id)}"><span><b>${esc(ONAME[o.id]||o.id)}</b><span class="small mute">${sub}</span></span><b class="num">${fmt0(o.acc)} ₾</b></button>${det}`; }).join('');
   const lst=ops.filter(x=>!mon||x.at.slice(0,7)===mon);
   const chips=mons.length>1?`<div class="wfbar"><button class="wf ${!mon?'on':''}" data-act="accMon" data-p="${esc(p)}" data-m="">Все</button>${mons.slice(0,6).map(k=>`<button class="wf ${mon===k?'on':''}" data-act="accMon" data-p="${esc(p)}" data-m="${k}">${monName(k)}</button>`).join('')}</div>`:'';
   const sum=k=>lst.filter(x=>x.k===k).reduce((a,x)=>a+x.amt,0);
-  const opRows=lst.slice(0,st.all?999:30).map(x=>`<div class="accl ${x.k}"><span>${ddmm(x.at)} · ${x.k==='acc'?esc(x.txt):`<b>${esc(x.txt)}</b>`}<span class="small mute">${x.order?' · '+esc(ONAME[x.order]||x.order):''}</span></span><b class="num ${x.k==='acc'?'':'neg'}">${x.k==='req'?'запрос ':''}${x.k==='acc'?'+':'−'}${fmt0(x.amt)}</b>${x.k==='req'&&p===ME?`<button class="btn small undo" data-act="payCancel" data-row="${x.row}" aria-label="Отменить запрос">✕</button>`:''}${x.k==='pay'&&boss&&x.row&&CAPS.includes('payVoid')?`<button class="btn small undo ${S.voidAsk===String(x.row)?'warnbtn':''}" data-act="payVoid" data-row="${x.row}">${S.voidAsk===String(x.row)?'Отменить?':'✕'}</button>`:''}</div>`).join('');
-  const opsBox=chips+`<div class="small mute num" style="margin:2px 0 6px">${mon?monName(mon)+': ':''}начислено ${fmt0(sum('acc'))} ₾ · выплачено ${fmt0(sum('pay'))} ₾</div>`+(opRows||UI.note('Операций нет'))+(lst.length>30&&!st.all?`<button class="btn small ghost" data-act="accAll" data-p="${esc(p)}">Показать все (${lst.length})</button>`:'');
+  const grp=accGroup(lst), opRows=grp.slice(0,st.all?999:30).map(x=>accRowHtml(x,p,boss,st)).join('');
+  const opsBox=chips+`<div class="small mute num" style="margin:2px 0 6px">${mon?monName(mon)+': ':''}начислено ${fmt0(sum('acc'))} ₾ · выплачено ${fmt0(sum('pay'))} ₾</div>`+(opRows||UI.note('Операций нет'))+(grp.length>30&&!st.all?`<button class="btn small ghost" data-act="accAll" data-p="${esc(p)}">Показать все (${grp.length})</button>`:'');
   let act='';
   if(boss){ const f=st.form;
     act=f?`<div class="pbox"><div class="pbh"><b>${f==='pay'?'Выплата':f==='adv'?'Аванс':'Премия'}</b></div>
@@ -2496,6 +2511,7 @@ document.addEventListener('click',e=>{
   if(a==='accOrd'){ const st=(S.acc[b.dataset.p]=S.acc[b.dataset.p]||{}); st.ord=st.ord===b.dataset.o?null:b.dataset.o; }
   if(a==='accMon'){ const st=(S.acc[b.dataset.p]=S.acc[b.dataset.p]||{}); st.mon=b.dataset.m; st.opsOpen=true; }
   if(a==='accAll'){ S.acc[b.dataset.p].all=true; }
+  if(a==='accGrp'){ const st=(S.acc[b.dataset.p]=S.acc[b.dataset.p]||{}); st.og=st.og===b.dataset.g?null:b.dataset.g; }   /* ACC-GRP 29.11 */
   if(a==='accForm'){ const st=(S.acc[b.dataset.p]=S.acc[b.dataset.p]||{}); st.form=b.dataset.f||null; S.payOpen=b.dataset.p; }
   if(a==='accDo'){ const p=b.dataset.p, f=b.dataset.f, v=Math.round(+document.getElementById('ac-a').value||0); if(!(v>0)){ toast('Впиши сумму'); return; }
     const now=iso(TODAY)+' '+hm(nowMin()), st=S.acc[p];
