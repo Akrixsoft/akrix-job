@@ -1965,7 +1965,7 @@ function pultOpen(b){ const go=u=>{ if(TG&&TG.openLink&&TG.initData) TG.openLink
   if(b) b.disabled=true; api('pairCode').then(r=>go(PULT_URL+'#code='+r.code)).catch(e=>{ if(b) b.disabled=false; fail(e); }); }
 /* ===== END BLOCK: ЯРЛЫКИ ===== */
 /* настройки — отдельный экран по ⚙ в шапке: уведомления бота и подключение телефона, чтобы не мешали в разделах */
-function vSettings(){ return `<button class="btn small ghost" data-act="settings" style="margin-bottom:8px">← Назад</button>`+UI.h('Настройки')+(IS_BOSS?vNotifySet():vNotifyEmp())+vShortcuts()+vAndroid(); }
+function vSettings(){ return `<button class="btn small ghost" data-act="settings" style="margin-bottom:8px">← Назад</button>`+UI.h('Настройки')+(IS_BOSS?vNotifySet():vNotifyEmp())+vShortcuts()+vAndroid()+`<div class="small mute" style="margin:10px 2px">Сборка ${new Date(+BUILD*1000).toLocaleString('ru-RU',{timeZone:'Asia/Tbilisi',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>`; }   /* BUILDSHOW 30.11: видно, какая версия открыта */
 function vNotifyEmp(){ return UI.sec('', UI.fold('Мои уведомления', `<div class="nlist">${empRows()}</div>`+UI.note('Сними галку — бот перестанет присылать это сообщение. Вне смены всё приходит беззвучно.'), S.nsetOpen, `<span class="small mute num">${Object.keys(ETYPES).length-MYOFF.length} из ${Object.keys(ETYPES).length}</span>`)); }
 function vBossStaff(){
   if(S.skills) return vSkills();
@@ -2845,7 +2845,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796002000';
+const BUILD='1795993821';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 
