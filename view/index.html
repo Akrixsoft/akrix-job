@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1251, сборка 2026-11-30 00:04, e869bf3398 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1252, сборка 2026-11-30 00:25, b8dc1d0160 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -1080,7 +1080,7 @@ body.ms-on{overflow:hidden}
   <div class="hd-tools" id="hdTools"></div>   <!-- v138: место под кнопки и команды -->
   <button id="btnCnc" title="Akrix CNC · Drilling — присадка у станка, внутри Akrix (детали — «⇩ Drilling» в окне свойств)" aria-label="Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><rect x="3" y="15" width="18" height="5" rx="1" fill="#16A34A" opacity=".25" stroke="#16A34A"/><path d="M12 3v9m-3-6h6m-5 6 2 3 2-3" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v664 -->
   <button id="btnCns" title="Набор для Drilling — выбрать модули, ящики, типы деталей и передать в Drilling" aria-label="Набор для Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><path d="M4 6h10M4 12h10M4 18h7" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"/><path d="m15 15 2.5 2.5L21 13" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v665 -->
-  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1251</span>   <!-- v615: номер — inst.sh -->
+  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1252</span>   <!-- v615: номер — inst.sh -->
   <button id="btnCfg" title="Настройки: общие, холст, проект, петли, горячие клавиши, данные" aria-label="Настройки">⚙</button>
   <button id="btnCx" title="Режим конструктора интерфейса: двигать, масштабировать, добавлять объекты, скетч">🛠</button>
   <button id="btnTheme" hidden title="Тема — светлая" aria-label="Тема">☀</button>
@@ -20204,6 +20204,7 @@ function drPropUi(box) { const sk = prod().sk, d = SK.dr; if (!d || !SK.ep) retu
   const upd = () => { const S = drState(sk), b = B('[data-drgo]'); if (b) b.disabled = !S.ok; const t = B('.dr-st'); if (t) t.innerHTML = [['габарит', S.sz], ['X', S.x], ...(ny ? [] : [['Y', S.y]])].map(([n, v]) => `<span style="color:${v ? '#15803D' : '#B45309'}">${v ? '✓' : '✗'} ${n}</span>`).join(' · '); };
   upd(); B('[data-a=prX]').onclick = () => { SK.prop = false; wlEpEnd(); SK.dr = null; skPropUi(); skDraw(); };
   B('[data-drt]').onchange = ev => { const v = ev.target.value; if (v === 'tr') { SK.dr = null; wlEpEnd(); cmTrStart(); return; }
+    if (v !== k) drReset(d);   /* v1252: свойства прежнего типа не переносятся */
     if (v.startsWith('pt:')) { d.t = 'pt'; d.pk = v.slice(3); SK.drPk = d.pk; if (drPost(d)) { if (d.fd == null) d.fd = 9; } else if (d.fd >= 9) delete d.fd; } else { d.t = v; delete d.pk; if (d.fd >= 9) delete d.fd; }
     SK.ep = d.t; re(); };
   box.querySelectorAll('[data-drn]').forEach(b => b.onclick = () => { const n = +b.dataset.drn; if (d.rv) d.Nv = String(n); else d.N = String(n); if (d.fd >= 9 + n) d.fd = 9; re(); });
@@ -38550,6 +38551,13 @@ function golaOps(sk) {   /* v475: вырез — фрезеровка по ко�
 { const c0 = chkProject0; chkProject0 = function () { const L = c0.apply(this, arguments); try { const sk = prod().sk, s = num(sk && sk.bkfSh); if (s > 0) { const m = (sk.mods || []).find(q => !q.k && mDone(q));
       if (m) L.push({ w: typeof wlAw === 'function' ? wlAw(sk) : null, id: m.id, t: `Изделие отодвинуто от стены на ${String(s).replace('.', ',')} мм под накладную ДВП — проверьте зазоры у стен, ниш и техники` }); } } catch (e) {} return L; }; }
 /* ═══ [/BLOCK] v1251 ═══ */
+/* ═══ [BLOCK] v1252 УСТАНОВКА НА СТЕНУ: СМЕНА ТИПА — БЕЗ СВОЙСТВ ПРЕДЫДУЩЕГО (Дмитрий 29.11, 23:56) ═══
+   Окно установки (v512, SK.dr): при смене типа в списке оставались посты (N / Nv / rv), шаг и габариты (D, W, H, d, h, oz) прежнего типа и уходили в новую точку через DR_CP
+   (розетка ×4 → вентиляция с 4 выводами; вентиляция Ø100 → розетка с вырезом Ø100). Теперь смена типа сбрасывает их — у нового типа свои значения по умолчанию.
+   Стена, отступы (ed) и следующая точка того же типа подряд — как было. */
+const DR_RST = ['N', 'st', 'Nv', 'stv', 'rv', 'D', 'W', 'H', 'd', 'h', 'oz'];
+function drReset(d) { DR_RST.forEach(f => delete d[f]); }
+/* ═══ [/BLOCK] v1252 ═══ */
 /* ═══ [BLOCK] VIEW — просмотр чертежа на телефоне (Akrix Job, этап 1; Дмитрий 22.11.2026, job/PLAN_mount_view.md) ═══
    Только сборка akrix-job/view/ (view_build.py): код конструктора как есть, правка отключена.
    Проект — с сервера Job (projGet по заказу / проекту, текущая версия из akrix-projects); копия на телефоне (localStorage akxView:<ключ>) — открывается сразу и без сети.
@@ -38580,14 +38588,14 @@ body.akx-view .sk-cv>*:not(#skc):not(#skGL){display:none!important} body.akx-vie
 #vwBar .vw-t{display:flex;gap:8px;align-items:baseline;padding:6px 10px 0;min-width:0;line-height:1.2} #vwBar .vw-t b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
 #vwBar .vw-t span{flex:0 1 auto;font-size:12px;color:#5B6B76;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis} #vwBar .vw-t{flex-wrap:wrap;row-gap:2px} #vwBar .vw-t span.wn{color:#B45309} #vwBar .vw-t span.err{color:#B42318}
 #vwBar .vw-b{display:flex;align-items:center;gap:6px;padding:6px 8px 8px} #vwBar .vw-b i{flex:1}
-#vwBar button{height:42px;min-width:42px;border:1px solid #D8D2C6;border-radius:9px;background:#FAF8F4;font-size:18px;line-height:1;padding:0 8px;flex:none}
+#vwBar button{height:38px;min-width:38px;border:1px solid #D8D2C6;border-radius:9px;background:#FAF8F4;font-size:18px;line-height:1;padding:0 8px;flex:none}
 #vwBar button.on{background:#FDECC8;border-color:#E3A83B}
 #vwBar button.vz{font-size:13px;font-weight:600;padding:0 9px} #vwBar button.vz.z2{background:#C8102E;border-color:#C8102E;color:#fff} #vwBar button.vz.z1{background:#FBE3E6;border-color:#C8102E;color:#C8102E;border-style:dashed} #vwBar button.vz.z0{color:#9AA5AD;text-decoration:line-through}
 #vwCard{position:fixed;left:8px;right:8px;bottom:calc(var(--vwB,100px) + 8px);z-index:51;background:#fff;border:1px solid #E3A83B;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.18);padding:10px 12px;font:14px system-ui,sans-serif;color:#1F2933}
 #vwCard .vw-h{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px} #vwCard .vw-h span{flex:1} #vwCard .vw-h button{width:34px;height:34px;border:1px solid #D8D2C6;border-radius:8px;background:#FAF8F4;font-size:16px}
 #vwCard .vw-d{display:flex;gap:14px;margin-top:6px;font-variant-numeric:tabular-nums;flex-wrap:wrap} #vwCard .vw-d div{line-height:1.2} #vwCard .vw-d i{display:block;font-style:normal;font-size:11px;color:#5B6B76} #vwCard .vw-d b{font-size:18px}
-#vwBar .vw-b{overflow-x:auto} #vwBar button[hidden]{display:none!important} #vwBar button.ic{font-size:22px;padding:0 6px;display:flex;align-items:center;justify-content:center} #vwBar button.sw{display:flex;align-items:center;gap:2px;padding:3px;background:#EFEBE4;border-color:#D8D2C6}
-#vwBar button.sw i{font-style:normal;font-size:20px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:7px;opacity:.4;filter:grayscale(.7)} #vwBar button.sw i.on{background:#fff;opacity:1;filter:none;box-shadow:0 0 0 2px #E3A83B}
+#vwBar .vw-b{overflow-x:auto;justify-content:flex-start;gap:6px!important} #vwBar .vw-t b{min-width:72px} #vwBar .vw-t{align-items:center!important;flex-wrap:nowrap!important} #vwBar .vw-b i:empty{display:none} #vwBar .vw-t button.bk{margin-left:auto;flex:none;height:34px;min-width:44px;font-size:18px} #vwBar button[hidden]{display:none!important} #vwBar button.ic{font-size:20px;padding:0 5px;display:flex;align-items:center;justify-content:center} #vwBar button.sw{display:flex;align-items:center;gap:2px;padding:3px;background:#EFEBE4;border-color:#D8D2C6}
+#vwBar button.sw i{font-style:normal;font-size:18px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:7px;opacity:.4;filter:grayscale(.7)} #vwBar button.sw i.on{background:#fff;opacity:1;filter:none;box-shadow:0 0 0 2px #E3A83B}
 #vwBar button.vt{font-size:13px;font-weight:600;padding:0 10px;min-width:74px}
 #vwCard .vw-n{margin-left:auto;font-size:12px;font-weight:500;color:#5B6B76;white-space:nowrap}
 body.akx-view #btnFin,body.akx-view #finReg{display:none!important}
@@ -38661,7 +38669,7 @@ const VW_IC = {   /* 29.11: значки панели просмотра — п�
   tex: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 12 20.5 7v10L12 21.5z" fill="#9A6230"/><path d="M12 12 3.5 7v10l8.5 4.5z" fill="#C0844A"/><path d="M12 2.5 20.5 7 12 12 3.5 7z" fill="#DDA868"/><path d="M5 10.5l5.5 3M5 14l5.5 3M14 14.5l5-3M14 18l5-3" stroke="#7A4A20" stroke-width=".9" opacity=".7"/><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7zM3.5 7 12 12l8.5-5M12 12v9.5" fill="none" stroke="#5B3412" stroke-width="1.3" stroke-linejoin="round"/></svg>' };
 function vwBarUi() {   /* панель — внизу над системной полосой телефона (Дмитрий 23.11): название · версия, ← · зоны вида сверху · 3D · ⤢ · ⟳ */
   vwDock(); const b = $('vwBar'); if (!b.dataset.on) { b.dataset.on = 1;
-    b.innerHTML = `<div class="vw-t"><b data-vw-n></b><span data-vw-s></span></div><div class="vw-b"><button data-vw="back" title="Назад в Akrix Job">←</button><span data-vw-z style="display:flex;gap:6px"></span><i></i><button data-vw="src" class="sw" title="Источник: станок (рабочая копия ПК у станка) ⇄ оригинал"><i data-i="stanok">🏭</i><i data-i="orig">📄</i></button><button data-vw="wl" class="ic" title="Стены: точки крепежа для монтажа">🧱</button><button data-vw="sm" class="sw" title="Тап в 3D выделяет: деталь ⇄ модуль целиком"><i data-i="part">🧩</i><i data-i="mod">📦</i></button><button data-vw="vm" class="ic" title="Вид: светлый полупрозрачный → цвет полупрозрачный → сплошной с текстурой"></button><button data-vw="3d" class="sw" title="3D ⇄ виды (2D)"><i data-i="3d">${VW_IC.d3}</i><i data-i="2d">${VW_IC.d2}</i></button></div>`;
+    b.innerHTML = `<div class="vw-t"><b data-vw-n></b><span data-vw-s></span><button data-vw="back" class="bk" title="Назад в Akrix Job">←</button></div><div class="vw-b"><span data-vw-z style="display:flex;gap:6px"></span><i></i><button data-vw="src" class="ic" title="Источник: станок (рабочая копия ПК у станка) ⇄ оригинал — нажать: переключить">🏭</button><button data-vw="wl" class="ic" title="Стены: точки крепежа для монтажа">🧱</button><button data-vw="sm" class="sw" title="Тап в 3D выделяет: деталь ⇄ модуль целиком"><i data-i="part">🧩</i><i data-i="mod">📦</i></button><button data-vw="vm" class="ic" title="Вид: светлый полупрозрачный → цвет полупрозрачный → сплошной с текстурой"></button><button data-vw="3d" class="sw" title="3D ⇄ виды (2D)"><i data-i="3d">${VW_IC.d3}</i><i data-i="2d">${VW_IC.d2}</i></button></div>`;
     b.onclick = e => { const a = e.target.closest('[data-vw],[data-vz]'); if (!a) return; if (a.dataset.vz != null) { vwZone(a.dataset.vz); return; } const k = a.dataset.vw;
       if (k === 'back') { if (history.length > 1) history.back(); else location.href = '../'; }
       if (k === '3d') { try { isoToggle(!SK.iso); } catch (x) { SK.iso = !SK.iso; } VW.pk = null; VW.sel = null; SK.ms = []; SK.sel = null; vwCardUi(); vwFit(); vwBarUi(); }
@@ -38672,7 +38680,7 @@ function vwBarUi() {   /* панель — внизу над системной 
   const c = VW.cp, nm = typeof P !== 'undefined' && c ? [P.client, P.name].filter(Boolean).join(' · ') || 'Проект' : (VW.q.order ? 'Заказ ' + VW.q.order : 'Чертёж');
   b.querySelector('[data-vw-n]').textContent = nm;
   const s = b.querySelector('[data-vw-s]'), v = c ? (c.noWork ? 'копии станка нет — оригинал · ' : c.stale ? '⚠ оригинал изменён после копии станка · ' : '') + 'версия от ' + vwD(c.saved || c.committed) : '';
-  const sw = (k, v) => { const e = b.querySelector(`[data-vw="${k}"]`); if (e) e.querySelectorAll('i').forEach(i => i.classList.toggle('on', i.dataset.i === v)); return e; }; sw('src', VW.src === 'stanok' ? 'stanok' : 'orig');   /* 29.11 (Дмитрий 23:49): значки вместо надписей; переключатель — оба значка, выбранный подсвечен */
+  const sw = (k, v) => { const e = b.querySelector(`[data-vw="${k}"]`); if (e) e.querySelectorAll('i').forEach(i => i.classList.toggle('on', i.dataset.i === v)); return e; }; { const e = b.querySelector('[data-vw="src"]'); if (e) { e.textContent = VW.src === 'stanok' ? '🏭' : '📄'; e.dataset.s = VW.src === 'stanok' ? 'stanok' : 'orig'; e.title = (VW.src === 'stanok' ? 'Источник: станок (рабочая копия ПК у станка)' : 'Источник: оригинал') + ' — нажать: переключить'; } }   /* 30.11: одна кнопка-перещёлкивание */   /* 29.11 (Дмитрий 23:49): значки вместо надписей; переключатель — оба значка, выбранный подсвечен */
   s.className = VW.err ? 'err' : c && (c.stale || c.noWork) ? 'wn' : ''; s.textContent = VW.busy ? (v ? v + ' · проверка…' : 'загрузка…') : VW.err ? (c ? '⚠ нет связи — копия, ' + v : '⚠ ' + VW.err) : v;
   s.title = VW.err || ''; sw('3d', SK.iso ? '3d' : '2d');
   const vb = b.querySelector('[data-vw="vm"]'), vm = typeof P !== 'undefined' && P.set ? P.set.vm : ''; if (vb) { const i = VW_VM.indexOf(vm); vb.innerHTML = VW_IC[VW_VM[i] || 'semi']; vb.dataset.s = VW_VM[i] || ''; vb.title = 'Вид: ' + (VW_VMN[i] || 'как в проекте') + ' — нажать: следующий'; }
@@ -38681,7 +38689,7 @@ function vwBarUi() {   /* панель — внизу над системной 
   vwZoneUi(); vwLayout();
 }
 /* зоны вида сверху (Низ / Верх …) — кнопками панели вместо значков на холсте; та же логика, что клик по значку в конструкторе (видно → полупрозрачно → скрыто), без записи */
-function vwZoneUi() { const z = $('vwBar') && $('vwBar').querySelector('[data-vw-z]'); if (!z) return; if (SK.iso || !VW.cp) { z.innerHTML = ''; return; }
+function vwZoneUi() { const z = $('vwBar') && $('vwBar').querySelector('[data-vw-z]'); if (!z) return; if (true) { z.innerHTML = ''; return; }   /* 30.11: зоны «Низ / Верх» в просмотре не показываются (Дмитрий) */
   let n = 1; try { n = zvLv().length; } catch (e) { z.innerHTML = ''; return; }
   z.innerHTML = [...Array(n + 1)].map((_, i) => { const k = zvKey(i, n), st = zvSt(k); return `<button class="vz z${st}" data-vz="${k}" title="${esc(zvNm(i, n))}: ${ZV_N[st]}">${zvIco(i, n)} ${esc(zvNm(i, n))}${['  ✕', ' ◐', ''][st]}</button>`; }).join(''); }
 function vwZone(k) { const st = (zvSt(k) + 2) % 3; P.set.zv = { ...(P.set.zv || {}), [k]: st }; if (st === 2) delete P.set.zv[k]; skDraw(); vwZoneUi(); }
@@ -38918,6 +38926,9 @@ function vwAsBind(box) {   /* жесты окна сборки: перехват
       const i = same ? (L0.i + 1) % L.length : 0; VWA.pk = { x, y, L, i }; ASM.hl = L[i]; vwAsDraw(); vwAsUi(); } };
   box.addEventListener('pointerup', up, true); box.addEventListener('pointercancel', up, true);
   addEventListener('resize', () => { if (VWA.on) vwAsDraw(); }); }
+/* ─── [SUB] VW: без зон «Низ / Верх» (30.11, Дмитрий 00:14) — значки зон на чертеже (вид сверху zvDraw, 3D z3Draw) не рисуются; при открытии все зоны видны ─── */
+zvDraw = function () {}; z3Draw = function () { SK.z3R = []; };
+{ const a0 = vwApply; vwApply = async function () { const r = await a0.apply(this, arguments); try { if (P.set.zv || P.set.zv3) { delete P.set.zv; delete P.set.zv3; skDraw(); } } catch (e) {} return r; }; }
 /* ─── [SUB] VWW: стены — точки крепежа для монтажа, только просмотр (29.11, job/TO_JOB_wallpts.md; записка calc/TO_FURN_wallpts.md). Данные — функции конструктора
    mntWallPts / mntWallOpens / mntFloor (v1248–v1249) и геометрия стен wlGeo (V / E — начало / конец стены на плане, n — нормаль, a — угол, nx / pv — соседние), здесь только показ.
    30.11 (Дмитрий 23:49): помещение целиком — сверху план (ломаная стен с номерами, выбранная подсвечена, тап — к этой стене), ниже развёртка всех стен одной лентой

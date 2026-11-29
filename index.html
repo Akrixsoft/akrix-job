@@ -572,8 +572,8 @@ body{padding-top:calc(6px + var(--tg-safe-area-inset-top,0px) + var(--tg-content
 
 .ptape{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 30% 8px;margin:0 -16px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .ptape::-webkit-scrollbar{display:none}
-.pt{flex:0 0 auto;scroll-snap-align:center;min-width:76px;height:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font:inherit;font-size:17px;font-weight:600;color:var(--ink)}
-.pt.on{background:var(--acc);border-color:var(--acc);color:#1a1400;transform:scale(1.06)}
+.ptape .pt{flex:0 0 auto;scroll-snap-align:center;min-width:76px;height:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font:inherit;font-size:17px;font-weight:600;color:var(--ink)}
+.ptape .pt.on{background:var(--acc);border-color:var(--acc);color:#1a1400;transform:scale(1.06)}
 
 .pcap{margin:10px 0 4px;color:var(--mute)}
 .pping{margin-top:6px}
@@ -2793,7 +2793,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1795979000';
+const BUILD='1795990000';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 
