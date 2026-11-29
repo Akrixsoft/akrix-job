@@ -480,6 +480,8 @@ select.strole{width:auto;min-height:30px;padding:3px 4px 3px 6px;font-size:12px;
 
 /* ---- карта навыков ---- */
 .skchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.sff{display:flex;gap:6px;align-items:center;margin-bottom:8px} .sff select,.sff input{flex:1;min-width:0;font:inherit;font-size:14px;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)} .sff .btn{flex:none;min-width:44px} .sfr{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13px} .sfd{flex:none;width:76px;color:var(--mute)} .sfs{flex:1;display:flex;flex-wrap:wrap;gap:4px} .sfg{display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:6px;background:var(--bg)} .sfx{border:0;background:none;font-size:12px;color:var(--mute);padding:0 2px} 
+.skbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px} .skr{display:flex;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)} .skr:first-child{border-top:0} .ski{flex:1;min-width:0;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)} .skd{flex:none;width:44px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--tile);font-size:16px;position:relative} .skd small{position:absolute;right:2px;bottom:1px;font-size:10px;color:var(--mute)} .skadd{border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
 .skchip{font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--tile);color:var(--ink)}
 .skchip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#1a1400;font-weight:600}
 .skg{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
@@ -1111,6 +1113,7 @@ function vToday(){
   html+=vMoneyTile();
   const p=planParts(), pt2=planLoad(ME,p.t);
   html+=UI.tileFold(`План на завтра`, p.big, (p.mine?p.chipTxt:'время не указано')+(pt2.n?` · задач ${pt2.n}, ${fmt(pt2.h)} из ${PLAN.hoursPerDay} ч`:' · задачи не выбраны'), p.body, (p.chipCls==='bad'?'low':p.chipCls==='warn'?'warn':'')+(p.bigMid?' mid':''), p.editing||S.planOpen, (p.needsInput?'need ':'')+'w');
+  if(IS_BOSS) html+=vShiftFix();   // SHIFTX 30.11: только руководитель — своё время задним числом
   if(S.closing) html+=vClosePanel();
   else if(S.onShift) html+=`<div class="tile w endbar"><button class="btn end" data-act="shift">Закрыть смену</button></div>`;
   return html;
@@ -1736,6 +1739,14 @@ function vBossFund(){
     `<div class="t1c"><div class="t1r th rl"><span>Заказ</span><span>выполнено, ₾</span></div>${ords.map(([k,v])=>{ const o=ORDERS.find(x=>x.id===k); return `<div class="t1r rl"><span>${esc(ONAME[k]||k)}<span class="small mute"> ${esc(k)}${o?'':' · сдан'}</span></span><span class="num">${fmt0(v)}</span></div>`; }).join('')||'<div class="t1r"><span class="mute">—</span></div>'}<div class="t1r tt rl"><span>Итого</span><span class="num">${fmt0(O)}</span></div></div>`+
     UI.sec('', UI.fold('Правила', UI.note('Отметка с напарником делится по долям (поровну, ученику 20–40%). Присадка — '+P.prisAuto+'% пула сотруднику.')));
 }
+/* ============ BLOCK: SHIFTX — руководитель правит своё время задним числом (30.11, Дмитрий: «в бегах работаю, а смену не включил»; сотрудникам — нет) ============ */
+function vShiftFix(){ const days=[...Array(8)].map((_,i)=>iso(addD(TODAY,-i))), mine=SHIFTS.filter(r=>String(r[1])===ME&&days.includes(d10(r[0])));
+  const seg=r=>String(r[11]||'').trim()?String(r[11]).split(',').map(x=>{ const q=x.trim().split('–'); return {s:q[0], e:q[1]||''}; }):[{s:String(r[2]), e:r[3]?String(r[3]):''}];
+  const rows=days.map(d=>{ const r=mine.filter(x=>d10(x[0])===d).pop(); if(!r) return ''; const g=seg(r);
+    return `<div class="sfr"><span class="sfd">${dLabel(d)}</span><span class="sfs">${g.map((x,i)=>`<span class="sfg">${esc(x.s)}–${esc(x.e||'…')}${x.e?`<button class="sfx" data-act="sfDel" data-d="${d}" data-i="${i}" aria-label="Убрать отрезок">✕</button>`:''}</span>`).join('')}</span><b class="num">${r[4]!==''&&r[4]!=null?fmt(+r[4])+' ч':''}</b></div>`; }).join('');
+  const opts=days.map((d,i)=>`<option value="${d}">${i===0?'сегодня':i===1?'вчера':dLabel(d)}</option>`).join('');
+  const body=`<div class="sff"><select id="sf-d" aria-label="День">${opts}</select><input id="sf-s" type="time" value="09:00" aria-label="С"><input id="sf-e" type="time" value="13:00" aria-label="По"><button class="btn small" data-act="sfAdd">＋</button></div>${rows||UI.note('За неделю смен нет')}<div class="small mute">Отрезок добавляется к смене дня (или новая смена). ✕ — убрать отрезок. Сотрудникам эта правка недоступна.</div>`;
+  return UI.tileFold('✎ Моё время задним числом', '', 'если работал, а смену не включил', body, '', S.sfOpen, 'w sfix'); }
 /* ============ BLOCK: SKILLS GRID (руководитель выставляет уровни 0–3) ============ */
 const SK_LV=['0 — только учеником','1 — помощник, доля 0–40%','2 — делает сам','3 — ведёт, учит'];
 function skPick(){ if(!S.skPick) S.skPick=WORKERS.slice(0,5); return S.skPick.filter(id=>PEOPLE[id]); }
@@ -1749,8 +1760,14 @@ function vSkills(){
   const grid=`<table class="skg"><thead><tr><th></th>${pick.map((id,i)=>`<th title="${esc(PEOPLE[id])}">${esc(ini[i])}</th>`).join('')}</tr></thead><tbody>${
     SKILLS.rows.map(r=>`<tr><td class="skn">${esc(r.name)}</td>${pick.map(id=>{ const v=skVal(r,id);
       return `<td><button class="skc l${v===''?'x':v}" data-act="sk" data-code="${esc(r.code)}" data-who="${esc(id)}">${v===''?'·':v}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
-  return UI.h('Навыки')+back+UI.sec('', chips+grid+`<div class="sklg">${SK_LV.join(' · ')}<br>Нажатие: · → 0 → 1 → 2 → 3 → ·. Пишется сразу в лист «Навыки». До 5 человек.</div>`);
+  const edb=`<button class="btn small ${S.skEdit?'':'ghost'}" data-act="skEdit">${S.skEdit?'✓ Готово':'✎ Править список'}</button>`;
+  if(S.skEdit){ const used=c=>Object.keys(OPSKILL).filter(k=>OPSKILL[k]===c).length;   // SKEDIT 30.11: название — правка на месте, 🗑 — два нажатия, ＋ — новый навык
+    const list=SKILLS.rows.map(r=>{ const u=used(r.code); return `<div class="skr"><input class="ski" data-skn="${esc(r.code)}" value="${esc(r.name)}" aria-label="Название навыка"><button class="skd" data-act="skDel" data-code="${esc(r.code)}" title="${u?'Навык указан в операциях: '+u+' — после удаления у них не будет требования навыка':'Удалить навык'}" aria-label="Удалить">🗑${u?`<small>${u}</small>`:''}</button></div>`; }).join('');
+    return UI.h('Навыки')+`<div class="skbar">${back}${edb}</div>`+UI.sec('', list+`<div class="skr skadd"><input class="ski" id="sk-new" placeholder="Новый навык" aria-label="Новый навык"><button class="btn small" data-act="skAdd">＋ Добавить</button></div><div class="sklg">Название сохраняется при выходе из поля. 🗑 — нажать дважды; число на 🗑 — в скольких операциях указан навык.</div>`); }
+  return UI.h('Навыки')+`<div class="skbar">${back}${edb}</div>`+UI.sec('', chips+grid+`<div class="sklg">${SK_LV.join(' · ')}<br>Нажатие: · → 0 → 1 → 2 → 3 → ·. Пишется сразу в лист «Навыки». До 5 человек.</div>`);
 }
+document.addEventListener('change',e=>{ const t=e.target.closest&&e.target.closest('[data-skn]'); if(!t||!SKILLS) return; const r=SKILLS.rows.find(x=>x.code===t.dataset.skn), nm=t.value.trim();   // SKEDIT: название навыка
+  if(!r||!nm||nm===r.name){ if(r&&!nm) t.value=r.name; return; } r.name=nm; api('skillName',{code:r.code, name:nm}).then(()=>toast('Навык переименован')).catch(fail); });
 /* ============ BLOCK: ДЕНЬГИ (заработано по отметкам; к выплате — по закрытым заказам; авансы) ============ */
 function money(p){ let closed=0, open=0; const byO={};
   MARKS.forEach(m=>{ const oid=String(m[2]).trim(), sh=shares(oid, m[3]+'.'+m[4], String(m[1]), String(m[9]||''), String(m[10]||'')), v=(num(m[7])||0)*(sh[p]||0);
@@ -2607,6 +2624,17 @@ document.addEventListener('click',e=>{
     api('bonusAdd',{who, order:oid, amount:v}).catch(fail); toast(`Премия ${fmt0(v)} ₾ — ${PEOPLE[who]||who}`); }
   if(a==='skOpen'){ S.skills=true; window.scrollTo(0,0); }
   if(a==='skClose'){ S.skills=false; }
+  if(a==='skEdit'){ S.skEdit=!S.skEdit; }
+  if(a==='sfAdd'){ const d=document.getElementById('sf-d').value, s0=document.getElementById('sf-s').value, e0=document.getElementById('sf-e').value; S.sfOpen=true;
+    if(!s0||!e0||e0<=s0){ toast('Время: с … по …, конец позже начала'); return; }
+    api('shiftAdd',{date:d, s:s0, e:e0}).then(r=>{ toast('Записано · за день '+fmt(r.hours)+' ч'); reload(); }).catch(fail); return; }
+  if(a==='sfDel'){ if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.classList.add('warnbtn'); setTimeout(()=>{ b.dataset.arm=''; b.classList.remove('warnbtn'); },2500); return; } S.sfOpen=true;
+    api('shiftSegDel',{date:b.dataset.d, i:+b.dataset.i}).then(()=>{ toast('Отрезок убран'); reload(); }).catch(fail); return; }
+  if(a==='skAdd'){ const i=document.getElementById('sk-new'), nm=(i&&i.value||'').trim(); if(!nm){ toast('Впиши название навыка'); return; }
+    if(SKILLS.rows.some(r=>r.name.trim().toLowerCase()===nm.toLowerCase())){ toast('Такой навык уже есть'); return; }
+    const row={name:nm, code:'', vals:[]}; SKILLS.rows.push(row); api('skillAdd',{name:nm}).then(r=>{ row.code=r.code; render(); toast('Навык добавлен'); }).catch(e=>{ SKILLS.rows.splice(SKILLS.rows.indexOf(row),1); render(); fail(e); }); }
+  if(a==='skDel'){ if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.classList.add('warnbtn'); setTimeout(()=>{ b.dataset.arm=''; b.classList.remove('warnbtn'); },2500); return; }
+    const i=SKILLS.rows.findIndex(r=>r.code===b.dataset.code); if(i<0) return; const r=SKILLS.rows.splice(i,1)[0]; api('skillDel',{code:r.code}).then(()=>toast('Навык удалён')).catch(e=>{ SKILLS.rows.splice(i,0,r); render(); fail(e); }); }
   if(a==='skPick'){ const p=skPick().slice(), w=b.dataset.who, i=p.indexOf(w); if(i>=0) p.splice(i,1); else { if(p.length>=5){ toast('Не больше 5 человек — сними кого-нибудь'); return; } p.push(w); }
     S.skPick=WORKERS.filter(x=>p.includes(x)); }
   if(a==='sk'){ const r=SKILLS.rows.find(x=>x.code===b.dataset.code), w=b.dataset.who; let i=SKILLS.ids.indexOf(w);
@@ -2793,7 +2821,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1795990000';
+const BUILD='1795993000';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 

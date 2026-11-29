@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const GS = fs.readFileSync(process.argv[2] || path.join(__dirname, '../server/Code.gs'), 'utf8');
 function Sheet(name){ this.name = name; this.d = []; }
-Sheet.prototype = { appendRow(r){ this.d.push(r.slice()); }, setFrozenRows(){}, getLastRow(){ return this.d.length; }, getLastColumn(){ return Math.max(0, ...this.d.map(r => r.length)); },
+Sheet.prototype = { appendRow(r){ this.d.push(r.slice()); }, deleteRow(i){ this.d.splice(i - 1, 1); }, setFrozenRows(){}, getLastRow(){ return this.d.length; }, getLastColumn(){ return Math.max(0, ...this.d.map(r => r.length)); },
   getRange(r, c, nr = 1, nc = 1){ const s = this; return {
     getValues(){ const o = []; for (let i = 0; i < nr; i++){ const row = []; for (let j = 0; j < nc; j++){ const v = (s.d[r - 1 + i] || [])[c - 1 + j] ?? ''; row.push(typeof v === 'string' ? v.replace(/^'/, '') : v); } o.push(row); } return o; },
     getDisplayValues(){ return this.getValues().map(x => x.map(v => String(v))); },

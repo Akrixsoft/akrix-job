@@ -269,6 +269,22 @@ const API = {
       if (have + m < 0) throw new Error('Нельзя убрать больше, чем есть: ' + Math.round(have) + ' мин'); }
     const at = day + ' 12:00', late = day !== today_() ? 'позже' : '';
     append_(SH.time, [at, who, b.order, b.op, at, m, 'вручную', '', '', '', me.id + ' ' + now_() + (late ? ' · внесено позже' : '')]); return {}; },
+  /* ---- SHIFTX (30.11): руководитель правит своё время задним числом (работал «в бегах», смену не включил) — отрезок к смене дня или новая смена; только свои, только руководитель ---- */
+  shiftAdd: bossOnly_(function(me, b){ const d = String(b.date || ''), t = today_(); if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > t) throw new Error('День — сегодня или раньше');
+    const S0 = String(b.s || ''), E0 = String(b.e || ''); if (!/^\d\d:\d\d$/.test(S0) || !/^\d\d:\d\d$/.test(E0) || E0 <= S0) throw new Error('Время: с … по …, конец позже начала');
+    if (d === t && E0 > hm_()) throw new Error('Конец — не позже, чем сейчас');
+    const day = read_(SH.shifts, 2, 12).filter(r => String(r[0]).slice(0, 10) === d && String(r[1]) === me.id).pop();
+    if (!day){ const h = Math.round(segMin_([{ s: S0, e: E0 }]) / 60 * 100) / 100; append_(SH.shifts, [d, me.id, "'" + S0, "'" + E0, h, 'вручную', '', '', '', 'вручную ' + me.name, '', "'" + S0 + '–' + E0]); return { hours: h }; }
+    const g = segs_(day); if (g.some(x => !x.e) && d === t) throw new Error('Смена сейчас открыта — сначала закрой её');
+    if (g.some(x => x.e && S0 < x.e && E0 > x.s)) throw new Error('Пересекается с отрезком ' + g.find(x => x.e && S0 < x.e && E0 > x.s).s + '–' + g.find(x => x.e && S0 < x.e && E0 > x.s).e);
+    const G = g.filter(x => x.e).concat([{ s: S0, e: E0 }]).sort((x, y) => x.s < y.s ? -1 : 1), h = Math.round(segMin_(G) / 60 * 100) / 100, sh = sh_(SH.shifts), m0 = String(day[9] || '');
+    sh.getRange(day[12], 3, 1, 3).setValues([["'" + G[0].s, "'" + G[G.length - 1].e, h]]); sh.getRange(day[12], 10).setValue(m0.indexOf('вручную') >= 0 ? m0 : (m0 ? m0 + ' · ' : '') + 'вручную ' + me.name);
+    sh.getRange(day[12], 12).setValue("'" + segStr_(G)); return { hours: h }; }),
+  shiftSegDel: bossOnly_(function(me, b){ const d = String(b.date || ''); const day = read_(SH.shifts, 2, 12).filter(r => String(r[0]).slice(0, 10) === d && String(r[1]) === me.id).pop(); if (!day) throw new Error('Смены нет');
+    const g = segs_(day), i = +b.i; if (!(i >= 0 && i < g.length) || !g[i].e) throw new Error('Нет такого отрезка'); const G = g.filter((x, k) => k !== i), sh = sh_(SH.shifts);
+    if (!G.length){ sh.getRange(day[12], 1, 1, 12).clearContent(); return { hours: 0 }; }
+    const h = Math.round(segMin_(G.filter(x => x.e)) / 60 * 100) / 100, last = G[G.length - 1];
+    sh.getRange(day[12], 3, 1, 3).setValues([["'" + G[0].s, last.e ? "'" + last.e : '', last.e ? h : '']]); sh.getRange(day[12], 12).setValue("'" + segStr_(G)); return { hours: h }; }),
   shiftLate(me){ // «работаю дальше» — вечерняя смена, больше не напоминать
     const t = today_(), r = read_(SH.shifts, 2, 11).reverse().find(x => String(x[0]).slice(0, 10) === t && String(x[1]) === me.id && !x[3]);
     if (r) sh_(SH.shifts).getRange(r[11], 11).setValue('да'); return {};
@@ -423,6 +439,16 @@ const API = {
     if (String(old) !== String(lv)){ let lg = sh_(SH.skillLog); if (!lg){ lg = book_().insertSheet(SH.skillLog); lg.appendRow(['Дата', 'Сотрудник ID', 'Навык', 'Было', 'Стало', 'Кто изменил']); }
       lg.appendRow([now_(), String(b.who), b.code, old === '' ? '' : old, lv, me.id]); }   // история — для флага «без роста»
     cell.setBackground(lv === '' ? '#fcf2cc' : '#d1e6fa'); return {}; }),
+  /* ---- SKEDIT (30.11): список навыков правится из приложения — название, новый навык, удаление (код навыка — латиница, для связи с «Операции», колонка K) ---- */
+  skillName: bossOnly_(function(me, b){ const nm = String(b.name || '').trim(); if (!nm) throw new Error('Пустое название');
+    const k = skills_(); if (!k) throw new Error('Нет листа «Навыки»'); const r = k.rows.find(x => x.code === b.code); if (!r) throw new Error('Нет навыка ' + b.code);
+    sh_(SH.skills).getRange(r.row, 1).setValue(nm); return {}; }),
+  skillAdd: bossOnly_(function(me, b){ const nm = String(b.name || '').trim(); if (!nm) throw new Error('Пустое название');
+    const s = sh_(SH.skills); if (!s) throw new Error('Нет листа «Навыки»'); const k = skills_(), have = new Set(k.rows.map(x => x.code));
+    let base = skCode_(nm) || 'skill', code = base, i = 0; const ab = 'abcdefghijklmnopqrstuvwxyz'; while (have.has(code)) { code = base + '_' + ab[i % 26] + (i >= 26 ? ab[Math.floor(i / 26) % 26] : ''); i++; }
+    s.getRange(s.getLastRow() + 1, 1, 1, 2).setValues([[nm, code]]); return { code }; }),
+  skillDel: bossOnly_(function(me, b){ const k = skills_(); if (!k) throw new Error('Нет листа «Навыки»'); const r = k.rows.find(x => x.code === b.code); if (!r) throw new Error('Нет навыка ' + b.code);
+    sh_(SH.skills).deleteRow(r.row); return {}; }),
   /* ---- план на завтра: задачи на день (лист «Задачи», пометка «план», срок = день плана) ---- */
   planTask(me, b){ const d = String(b.date || ''); if (!/^\d{4}-\d\d-\d\d$/.test(d) || d <= today_()) throw new Error('План — на завтра и дальше');
     const who = b.who && me.boss ? String(b.who) : me.id;
@@ -437,6 +463,8 @@ const API = {
 
 /* ============ BLOCK: DOMAIN HELPERS ============ */
 // лист «Навыки»: колонки C… — сотрудники («Имя ID»), строки — навыки с кодом в колонке B
+function skCode_(nm){ const T = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya' };   // SKEDIT: код навыка из названия — латиница и «_»
+  return String(nm).toLowerCase().split('').map(c => T[c] !== undefined ? T[c] : /[a-z]/.test(c) ? c : ' ').join('').trim().split(/\s+/).slice(0, 3).join('_').replace(/_+/g, '_').slice(0, 24).replace(/^_|_$/g, ''); }
 function skills_(){ const s = sh_(SH.skills); if (!s) return null;
   const lr = s.getLastRow(), lc = s.getLastColumn(); if (lr < 1 || lc < 3) return { ids: [], rows: [] };
   const v = s.getRange(1, 1, lr, lc).getValues();
