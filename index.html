@@ -481,6 +481,7 @@ select.strole{width:auto;min-height:30px;padding:3px 4px 3px 6px;font-size:12px;
 /* ---- карта навыков ---- */
 .skchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .sff{display:flex;gap:6px;align-items:center;margin-bottom:8px} .sff select,.sff input{flex:1;min-width:0;font:inherit;font-size:14px;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)} .sff .btn{flex:none;min-width:44px} .sfr{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13px} .sfd{flex:none;width:76px;color:var(--mute)} .sfs{flex:1;display:flex;flex-wrap:wrap;gap:4px} .sfg{display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:6px;background:var(--bg)} .sfx{border:0;background:none;font-size:12px;color:var(--mute);padding:0 2px} 
+.btab{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed} .btab th{font-size:11px;font-weight:500;color:var(--mute);text-align:left;padding:4px 4px 6px;border-bottom:1px solid var(--line)} .btab th:nth-child(2){width:64px} .btab th:nth-child(3),.btab th:nth-child(4){width:40px;text-align:center} .btab td{padding:3px 4px;border-bottom:1px solid var(--line);vertical-align:middle;height:30px} .btab td.bn{cursor:pointer;overflow:hidden} .btab td.bn b{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .btab tr.on td{background:var(--acc-soft)} .bsub{font-size:11px;color:var(--mute);white-space:normal;margin-top:2px} .btab .bq{white-space:nowrap;font-size:12.5px} .bcb{width:28px;height:28px;border-radius:6px;border:1.5px solid var(--line);background:var(--tile);font:inherit;font-size:15px;line-height:1;color:#fff;display:block;margin:0 auto} .bcb.on{background:#2F6FB5;border-color:#2F6FB5} .bcb.g.on{background:var(--ok,#1F8A4C);border-color:var(--ok,#1F8A4C)} .bcb:disabled{opacity:.6} .bdone td{color:var(--mute);cursor:pointer;font-size:12.5px} .bx{font-size:11px;margin-left:6px}
 .skbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px} .skr{display:flex;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)} .skr:first-child{border-top:0} .ski{flex:1;min-width:0;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)} .skd{flex:none;width:44px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--tile);font-size:16px;position:relative} .skd small{position:absolute;right:2px;bottom:1px;font-size:10px;color:var(--mute)} .skadd{border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
 .skchip{font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--tile);color:var(--ink)}
 .skchip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#1a1400;font-weight:600}
@@ -2238,18 +2239,18 @@ function vMountDone(id){ const d=DONE.find(x=>x.id===id)||{client:oClient(id), p
 
 /* ============ BLOCK: ЗАКУПКА (добавляют все, статус ведёт руководитель / администратор) ============ */
 const BUY_ST={'нужно':'warn','заказано':'n','получено':'ok','отменено':'n'};
-function vBuy(){
-  const row=x=>{ const acts=IS_BOSS&&x.status!=='получено'&&x.status!=='отменено'?
-      `<div class="kb" style="margin-top:4px">${x.status==='нужно'?`<button class="btn ghost small" data-act="buySet" data-row="${x.row}" data-v="заказано">Заказано</button>`:''}<button class="btn small" data-act="buySet" data-row="${x.row}" data-v="получено">Получено</button><button class="btn small undo" data-act="buySet" data-row="${x.row}" data-v="отменено">✕</button></div>`:'';
-    return `<div class="t1r rl buyr"><span><b>${esc(x.name)}</b>${x.qty?` <span class="mute num">× ${esc(x.qty)}</span>`:''}<span class="small mute"> ${x.order?oLabel(x.order)+' · ':''}${esc(PEOPLE[x.by]||x.by)} · ${x.at.slice(8,10)}.${x.at.slice(5,7)}</span>${acts}</span><span>${chip(BUY_ST[x.status]||'n', x.status)}</span></div>`; };
+function vBuy(){   // BUYT 30.11 (Дмитрий, вариант Б): закупка — плотная таблица «что · кол-во · зак. · пол.»; заказ и кто запросил — по касанию названия; ✕ — там же
+  const ro=!IS_BOSS, cb=(x,v,on)=>`<button class="bcb ${on?'on':''} ${v==='получено'?'g':''}" ${ro?'disabled':''} data-act="buyTick" data-row="${x.row}" data-v="${v}" aria-pressed="${on}" aria-label="${v}">${on?'✓':''}</button>`;
+  const row=x=>{ const zak=x.status==='заказано'||x.status==='получено', pol=x.status==='получено', op=S.buyOpen===String(x.row);
+    return `<tr class="${op?'on':''}"><td class="bn" data-act="buyOpen" data-row="${x.row}"><b>${esc(x.name)}</b>${op?`<div class="bsub">${x.order?'заказ: '+esc(oLabel(x.order)):'для цеха'} · запросил ${esc(PEOPLE[x.by]||x.by)} · ${x.at.slice(8,10)}.${x.at.slice(5,7)}${IS_BOSS&&!pol?` <button class="linkbtn bx" data-act="buySet" data-row="${x.row}" data-v="отменено">✕ отменить</button>`:''}</div>`:''}</td><td class="bq num">${esc(x.qty)}</td><td>${cb(x,'заказано',zak)}</td><td>${cb(x,'получено',pol)}</td></tr>`; };
   const act=BUY.filter(x=>x.status==='нужно'||x.status==='заказано').sort((a,b)=>a.status===b.status?(a.at<b.at?1:-1):a.status==='нужно'?-1:1);
   const done=BUY.filter(x=>x.status==='получено').sort((a,b)=>a.upd<b.upd?1:-1).slice(0,20);
-  // подсказки: справочник (правится в таблице) + всё, что уже покупали; частые — чипами
+  const head=`<thead><tr><th>что · ${act.length}</th><th>кол-во</th><th>зак.</th><th>пол.</th></tr></thead>`;
+  const tbl=`<table class="btab">${head}<tbody>${act.map(row).join('')||'<tr><td colspan="4" class="mute">Список пуст</td></tr>'}</tbody>${done.length?`<tbody><tr class="bdone"><td colspan="4" data-act="buyDone">Получено <b class="num">${done.length}</b> ${S.buyDone?'▾':'›'}</td></tr>${S.buyDone?done.map(row).join(''):''}</tbody>`:''}</table>`;
   return UI.h('Закупка')+UI.sec('Добавить', `
       <div class="cadd buyrow"><div class="bdd-wrap"><input id="buy-n" type="text" autocomplete="off" placeholder="что купить — выбрать или новое"><div id="buy-dd" class="bdd" hidden></div></div><input id="buy-q" type="text" inputmode="decimal" placeholder="кол."><select id="buy-u">${['шт','уп','компл','л','кг','м','м²','лист'].map(u=>`<option>${u}</option>`).join('')}</select></div>
       <div class="cadd"><select id="buy-o"><option value="">для цеха (без заказа)</option>${ORDERS.map(o=>`<option value="${esc(o.id)}">${esc(o.client)} · ${esc(o.product)}</option>`).join('')}</select><button class="btn small" data-act="buyAdd">Добавить</button></div>`)+
-    UI.sec('Нужно купить', act.length?`<div class="t1c">${act.map(row).join('')}</div>`:UI.note('Список пуст'), chip(act.length?'warn':'ok', String(act.length)))+
-    (done.length?UI.sec('', UI.fold('Получено', `<div class="t1c">${done.map(row).join('')}</div>`, false, done.length)):'');
+    UI.sec('', tbl+`<div class="sklg">${ro?'Отмечает руководитель. ':''}«пол.» — строка уходит в «Получено»; купили сразу — одна галка «пол.». Касание по названию — заказ и кто запросил.</div>`);
 }
 
 /* ============ BLOCK: ВСЕ РАБОТЫ (выбор задач сотрудником) ============ */
@@ -2701,6 +2702,10 @@ document.addEventListener('click',e=>{
     const x={at:iso(TODAY)+' '+hm(nowMin()), by:ME, order:ord, name:n, qty:q, status:'нужно', upd:''}; BUY.push(x); if(!BUYCAT.some(c=>c.toLowerCase()===n.toLowerCase())) BUYCAT.push(n);
     api('buyAdd',{name:n, qty:q, order:ord}).then(r=>{ x.row=r.row; }).catch(fail); toast('Добавлено в закупку'); }
   if(a==='buyPick'){ const el=document.getElementById('buy-n'); el.value=b.dataset.n; buyDD(false); document.getElementById('buy-q').focus(); return; }
+  if(a==='buyOpen'){ S.buyOpen = S.buyOpen===b.dataset.row ? null : b.dataset.row; }
+  if(a==='buyDone'){ S.buyDone=!S.buyDone; }
+  if(a==='buyTick'){ const x=BUY.find(y=>String(y.row)===b.dataset.row); if(!x||!IS_BOSS) return; const v=b.dataset.v, on=b.getAttribute('aria-pressed')==='true';   // BUYT: зак. — нужно ⇄ заказано; пол. — получено ⇄ заказано
+    const nv=v==='заказано'?(on?'нужно':'заказано'):(on?'заказано':'получено'); x.status=nv; x.upd=iso(TODAY)+' '+hm(nowMin()); api('buySet',{row:x.row, status:nv}).catch(fail); }
   if(a==='buySet'){ const x=BUY.find(y=>String(y.row)===b.dataset.row); if(x){ x.status=b.dataset.v; x.upd=iso(TODAY)+' '+hm(nowMin()); api('buySet',{row:x.row, status:b.dataset.v}).catch(fail); toast(b.dataset.v); } }
   if(a==='assignOpen'){ S.assignOpen = S.assignOpen===b.dataset.k ? null : b.dataset.k; }
   if(a==='assign'){ const o=ORDERS[+b.dataset.o], who=document.getElementById('as-who').value, due=document.getElementById('as-due').value; S.assignOpen=null;
@@ -2821,7 +2826,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1795993000';
+const BUILD='1795996000';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 
