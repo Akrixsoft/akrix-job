@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1238, сборка 2026-11-29 17:33, d9c4b85761 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1239, сборка 2026-11-29 17:43, 04a6495a71 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -1080,7 +1080,7 @@ body.ms-on{overflow:hidden}
   <div class="hd-tools" id="hdTools"></div>   <!-- v138: место под кнопки и команды -->
   <button id="btnCnc" title="Akrix CNC · Drilling — присадка у станка, внутри Akrix (детали — «⇩ Drilling» в окне свойств)" aria-label="Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><rect x="3" y="15" width="18" height="5" rx="1" fill="#16A34A" opacity=".25" stroke="#16A34A"/><path d="M12 3v9m-3-6h6m-5 6 2 3 2-3" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v664 -->
   <button id="btnCns" title="Набор для Drilling — выбрать модули, ящики, типы деталей и передать в Drilling" aria-label="Набор для Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><path d="M4 6h10M4 12h10M4 18h7" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"/><path d="m15 15 2.5 2.5L21 13" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v665 -->
-  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1238</span>   <!-- v615: номер — inst.sh -->
+  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1239</span>   <!-- v615: номер — inst.sh -->
   <button id="btnCfg" title="Настройки: общие, холст, проект, петли, горячие клавиши, данные" aria-label="Настройки">⚙</button>
   <button id="btnCx" title="Режим конструктора интерфейса: двигать, масштабировать, добавлять объекты, скетч">🛠</button>
   <button id="btnTheme" hidden title="Тема — светлая" aria-label="Тема">☀</button>
@@ -38044,6 +38044,29 @@ const CTX_DEL_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" 
       const z = row.querySelector('[data-cdel]'); z.onmouseenter = e => e.stopPropagation();
       z.onclick = e => { e.stopPropagation(); e.preventDefault(); try { const R = b.getBoundingClientRect(); hwxKSet(q, 'none'); ctxJointX(R.left - 2, R.top - 2, q); } catch (x) { console.error('ctx del', x); toast('Команда не выполнена: ' + (x.message || x)); } }; } catch (e) { console.error('ctx v1238', e); } return r; }; }
 /* ═══ [/BLOCK] v1238 ═══ */
+/* ═══ [BLOCK] v1239 КНОПКА «УДАЛИТЬ КРЕПЁЖ» — ВО ВСЕХ МЕНЮ СТЫКА; БЛЕДНО-КРАСНАЯ, ПРИ НАЖАТИИ ЯРЧЕ (Дмитрий 29.11) ═══
+   v1238 — меню стыка свободной детали (ctxJointX). Добавлено: меню стыка детали модуля (ctxJoint, v914) и «Крепёж стыков детали» в меню детали (ctxJFx).
+   Пункт с it.del (ctxRows / ctxBind): слово, два равных промежутка до ▸, корзина 44 px от середины влево на 1/3 (−15 px). Стиль — только CSS (без перерисовок). ─── */
+(function ctxDel2Css() { const s = document.createElement('style'); s.id = 'ctxDel2Css';
+  s.textContent = `.ctx-m .ctx-del{background:#FCEBEB;color:#C24040;transition:background-color .08s,color .08s}.ctx-m .ctx-del:hover{background:#F7C1C1;color:#A32D2D}.ctx-m .ctx-del:active{background:#E24B4A;color:#fff}`;
+  document.head.appendChild(s); })();
+const ctxDelHtml = tip => `<span class="ctx-dg"></span><span class="ctx-dg"><span class="ctx-del" data-cdel role="button" title="${esc(tip)}" aria-label="${esc(tip)}">${CTX_DEL_SVG}</span></span>`;
+{ const r0 = ctxRows; ctxRows = function (its) { const h = r0.apply(this, arguments); if (!its.some(it => it && it.del)) return h; const d = document.createElement('div'); d.innerHTML = h;
+    its.forEach((it, i) => { if (!it || !it.del || 'g' in it) return; const q = d.querySelector(`:scope > [data-cj="${i}"]`), t = q && q.querySelector('.ctx-t'); if (!t) return; q.classList.add('ctx-hd'); t.insertAdjacentHTML('afterend', ctxDelHtml(it.delTip || 'Удалить крепёж (Нет)')); });
+    return d.innerHTML; }; }
+{ const b0 = ctxBind; ctxBind = function (host, its, root) { b0.apply(this, arguments); host.querySelectorAll(':scope > [data-cj] [data-cdel]').forEach(z => { const it = its[+z.closest('[data-cj]').dataset.cj]; if (!it || !it.del) return;
+      z.onmouseenter = e => e.stopPropagation(); z.onclick = e => { e.stopPropagation(); e.preventDefault(); try { it.del(root, z); } catch (x) { console.error('ctx del', x); toast('Команда не выполнена: ' + (x.message || x)); } }; }); }; }
+let CTX_DEL_NEXT = null;   /* {t, tip, fn} — пункт меню, которому ctxShow добавит корзину (меню строится внутри чужой функции) */
+{ const s0 = ctxShow; ctxShow = function (cx, cy, title, its) { const N = CTX_DEL_NEXT; CTX_DEL_NEXT = null; if (N && Array.isArray(its)) its = its.map(it => it && !('g' in it) && it.t === N.t ? { ...it, del: N.fn, delTip: N.tip } : it); return s0.call(this, cx, cy, title, its); }; }
+/* ─── [SUB] v1239: меню стыка детали модуля (v914) ─── */
+{ const j0 = ctxJoint; ctxJoint = function (cx, cy, x, y, q, open0) { try { const j = fxJGet(q.m, q.jk) || q.j; if (j && j.k !== 'none') { const A = [...arguments];
+        CTX_DEL_NEXT = { t: 'Крепёж', tip: 'Удалить крепёж стыка (Нет)', fn: root => { const R = root.getBoundingClientRect(); fxJSet(q.m.id, q.jk, { k: 'none', pos: undefined }); ctxJoint(R.left - 2, R.top - 2, A[2], A[3], q, A[5]); } }; } } catch (e) { CTX_DEL_NEXT = null; }
+    try { return j0.apply(this, arguments); } finally { CTX_DEL_NEXT = null; } }; }
+/* ─── [SUB] v1239: «Крепёж стыков детали» (меню детали модуля) — все стыки детали на «Нет» ─── */
+{ const f0 = ctxJFx; ctxJFx = function (sk, m, pid) { const it = f0.apply(this, arguments); if (!it) return it; let J = []; try { J = fxJs(sk, m, pid).filter(j => !j.sp && j.k !== 'sp'); } catch (e) {} if (!J.length || J.every(j => j.k === 'none')) return it;
+    return { ...it, delTip: 'Удалить крепёж всех стыков детали (Нет)', del: (root, z) => { const H = { ...(m.hw || {}) }; J.forEach(j => { const o = { ...(H[j.jk] || {}) }; o.k = 'none'; delete o.pos; H[j.jk] = o; }); m.hw = H; fxFin(); toast(`Крепёж снят: ${J.length} ст.`);
+      const row = z.closest('[data-cj]'); row.classList.remove('ctx-hd'); row.querySelectorAll('.ctx-dg').forEach(e => e.remove()); } }; }; }
+/* ═══ [/BLOCK] v1239 ═══ */
 /* ═══ [BLOCK] VIEW — просмотр чертежа на телефоне (Akrix Job, этап 1; Дмитрий 22.11.2026, job/PLAN_mount_view.md) ═══
    Только сборка akrix-job/view/ (view_build.py): код конструктора как есть, правка отключена.
    Проект — с сервера Job (projGet по заказу / проекту, текущая версия из akrix-projects); копия на телефоне (localStorage akxView:<ключ>) — открывается сразу и без сети.
