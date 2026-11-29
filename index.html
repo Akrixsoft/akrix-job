@@ -29,6 +29,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 
 /* шапка */
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#roleseg{margin-left:auto} #gearslot{flex:none;display:flex}
 .bt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
 .brand{white-space:nowrap;line-height:1.1;font-weight:800;font-size:17px;letter-spacing:-.01em}
 .demo{font-size:11px;color:var(--warn);background:var(--warn-soft);padding:3px 8px;border-radius:6px;white-space:nowrap}
@@ -673,7 +674,9 @@ button.t1r:active{background:rgba(0,0,0,.04)}
 .dense .kpi .v{font-size:18px}.dense .accl,.dense .accrow{font-size:13px}
 
 #view>.pc{grid-column:1/-1}
-.pc-nav{display:flex;justify-content:space-between;align-items:center}.pc-nav span{display:flex;gap:6px}
+.pc-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.pc-nav span{display:flex;gap:8px}
+.pc-nav .btn{background:var(--acc);color:#111;font-weight:700;font-size:14px;min-height:30px;height:30px;padding:0 14px;border-radius:10px}   /* HDR 29.11: «← Все» и стрелки — цвета приложения, высота как у «Выплатить» */
+.pc-nav span .btn{min-width:44px;font-size:18px;padding:0}
 .t1r.th .lnk{font-size:11px;color:inherit;text-align:inherit;padding:0}
 
 .t1r.w5{grid-template-columns:2fr .6fr .6fr .7fr .6fr}
@@ -700,6 +703,7 @@ button.t1r:active{background:rgba(0,0,0,.04)}
       <button id="role-emp" aria-pressed="true">Сотрудник</button>
       <button id="role-boss" aria-pressed="false">Руководитель</button>
     </div>
+    <span id="gearslot"></span>
   </div>
   <main id="view" class="app"></main>
 </div>
@@ -1535,7 +1539,7 @@ function render(){
   const seg=document.getElementById('roleseg'); seg.hidden=!IS_BOSS;
   document.getElementById('role-emp').setAttribute('aria-pressed',S.role==='emp');
   document.getElementById('role-boss').setAttribute('aria-pressed',S.role==='boss');
-  document.getElementById('who').innerHTML=esc(meName())+` <button class="gear" data-act="settings" aria-label="Настройки">⚙</button>`;
+  document.getElementById('who').innerHTML=esc(meName()); document.getElementById('gearslot').innerHTML=`<button class="gear" data-act="settings" aria-label="Настройки">⚙</button>`;   // HDR 29.11: шестерёнка — в правом углу
   const bd=badges(S.role);
   document.getElementById('tabs').innerHTML=TABS[S.role].map(([k,n])=>`<button data-tab="${k}" aria-current="${S.tab===k}">${ICON[k]}<span>${n}</span>${S.tab===k?'':badgeHtml(bd[k])}</button>`).join('');
   if(IS_BOSS){ const other=badges(S.role==='boss'?'emp':'boss'), tot=Object.values(other).reduce((a,x)=>a+x,0);
