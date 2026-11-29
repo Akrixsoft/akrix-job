@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1249, сборка 2026-11-29 22:43, b009345722 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1250, сборка 2026-11-29 22:50, 1db4746220 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -1080,7 +1080,7 @@ body.ms-on{overflow:hidden}
   <div class="hd-tools" id="hdTools"></div>   <!-- v138: место под кнопки и команды -->
   <button id="btnCnc" title="Akrix CNC · Drilling — присадка у станка, внутри Akrix (детали — «⇩ Drilling» в окне свойств)" aria-label="Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><rect x="3" y="15" width="18" height="5" rx="1" fill="#16A34A" opacity=".25" stroke="#16A34A"/><path d="M12 3v9m-3-6h6m-5 6 2 3 2-3" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v664 -->
   <button id="btnCns" title="Набор для Drilling — выбрать модули, ящики, типы деталей и передать в Drilling" aria-label="Набор для Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><path d="M4 6h10M4 12h10M4 18h7" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"/><path d="m15 15 2.5 2.5L21 13" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v665 -->
-  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1249</span>   <!-- v615: номер — inst.sh -->
+  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1250</span>   <!-- v615: номер — inst.sh -->
   <button id="btnCfg" title="Настройки: общие, холст, проект, петли, горячие клавиши, данные" aria-label="Настройки">⚙</button>
   <button id="btnCx" title="Режим конструктора интерфейса: двигать, масштабировать, добавлять объекты, скетч">🛠</button>
   <button id="btnTheme" hidden title="Тема — светлая" aria-label="Тема">☀</button>
@@ -38417,6 +38417,115 @@ function mntBase(F, x) {   /* F — {L, st}; → {x, h} */
     return T.map(t => { const f = t.k != null && byK[t.k]; if (!f) return { ...t, bx: null, bh: 0, by: t.y }; const b = mntBase(f, t.x); return { ...t, bx: b.x, bh: b.h, by: t.y - b.h }; }); }; }
 const mntWallFloor = sk => mntFloor(sk || prod().sk);
 /* ═══ [/BLOCK] v1249 ═══ */
+/* ═══ [BLOCK] v1250 РУЧКА-ПРОФИЛЬ — ПОЗИЦИИ БИБЛИОТЕКИ, ВСЁ В ОКНЕ МОДУЛЯ, РАЗРЫВ 32 (Дмитрий 29.11, 20:54–21:37; calc/TO_FURN_gola_lib.md) ═══
+   Библиотека → «Фурнитура расстановки» → «Ручка-профиль»: позиция = тип (Gola L / C / U / V, GTV L / C) + отделка. Поля: название, артикул, цена ლ/м, сечение H × D, вырез в боках В × Г, радиус (0 — фреза оставит свой).
+   Базовые позиции — тип × отделка (размеры типа); правки — LBX.gp.it, свои — LBX.gp.add (новая — размеры соседней позиции того же типа, ok 0: «Проверьте размеры» → ✓).
+   Позиция профиля — o.gp.pos; позиция, выбранная последней для типа (LBX.gp.cur[T]), задаёт сечение типа (CFG.gola[T]: H, D, cD — только отличия от типа). Смета — строкой позиции (цена, м).
+   Окно модуля: блок «Ручка-профиль» — семейство, отделка, разрыв (32 по умолчанию для новых), добавить; список профилей модуля: позиция, разрыв, концы, соединить, удалить (поля наложения — убраны в v489).
+   Отдельного окна у профиля нет: выделенный профиль показывает блок своего модуля (профиль подсвечен). Разрыв — у профиля (o.gp.gap; нет — по типу: «Горгасали» без изменений).
+   ⚙ «Профиль Gola» убран из настроек. Функции golaFaA, golaFacClip, golaOv, golaOvHtml — v1245 с разрывом профиля golaGap(o). */
+const GP_GAP = 32;
+const golaGap = o => { const v = o && o.gp ? o.gp.gap : null; return v != null && v !== '' ? num(v) : golaP(o.gp.T, 'gap'); };
+const GP_T = ['L', 'C', 'U', 'V', 'GL', 'GC'];
+const gpLx = () => LBX.gp || (LBX.gp = {});
+function gpBase() { const L = []; GP_T.forEach(T => { const d = GOLA_D[T] || {}; Object.entries(GOLA_FIN).forEach(([f, v]) => L.push({ id: `gp:${T}:${f}`, T, fin: f, n: `${golaNm(T)} · ${v[0]}`, a: '', pr: null, H: d.H, D: d.D, cH: d.H, cD: d.cD, r: 0, ok: 1, base: 1 })); }); return L; }
+function gpList() { const X = gpLx(), it = X.it || {}; return [...gpBase().filter(q => !(it[q.id] || {}).del).map(q => ({ ...q, ...(it[q.id] || {}), base: 1 })), ...(X.add || [])]; }
+const gpPos = id => id ? gpList().find(q => q.id === id) || null : null;
+const gpOf = o => gpPos(o && o.gp && o.gp.pos) || gpPos((gpLx().cur || {})[o.gp.T]) || gpPos(`gp:${o.gp.T}:${golaFin(o)}`);
+function gpApply(T) { const p = gpPos((gpLx().cur || {})[T]); if (!p) return; const d = GOLA_D[T] || {}; CFG.gola = { ...(CFG.gola || {}) }; const o = { ...(CFG.gola[T] || {}) };
+  [['H', 'H'], ['D', 'D'], ['cD', 'cD']].forEach(([k, f]) => { const v = num(p[f]); if (!(v > 0) || Math.abs(v - num(d[k])) < 0.01) delete o[k]; else o[k] = v; }); if (Object.keys(o).length) CFG.gola[T] = o; else delete CFG.gola[T]; if (!Object.keys(CFG.gola).length) delete CFG.gola; try { cfgSave(); } catch (e) {} }
+function gpPick(sk, o, id) { const p = gpPos(id); if (!p) return; o.gp.pos = id; o.gp.fin = p.fin || o.gp.fin; if (p.T !== o.gp.T && golaF(p.T) === golaF(o.gp.T)) o.gp.T = p.T; const X = gpLx(); X.cur = { ...(X.cur || {}), [o.gp.T]: id }; gpApply(o.gp.T); try { lbxTouch(); lbxBuild(); } catch (e) {} }
+/* смета: позиции — строками HW_FLAT */
+{ const b0 = hwFlatBuild; hwFlatBuild = function () { b0.apply(this, arguments); try { gpList().forEach(p => HW_FLAT.push({ gi: -1, g: 'Ручка-профиль', sub: null, gp: p.id, it: { name: p.n, note: p.a || '', unit: 'м', price: p.pr == null || p.pr === '' ? null : num(p.pr) }, q: (p.n + ' ' + (p.a || '')).toLowerCase() })); } catch (e) {} }; }
+function golaHw(sk, cnt, miss) { const S = new Map(); golaObjs(sk).forEach(o => { const p = gpOf(o), k = p ? p.id : 'T:' + o.gp.T; S.set(k, (S.get(k) || 0) + (golaV(o) ? mH(o) : mW(o))); });
+  S.forEach((mm, k) => { const m = Math.round(mm / 10) / 100, h = HW_FLAT.find(x => x.gp === k); if (h) cnt.set(h, Math.round(((cnt.get(h) || 0) + m) * 100) / 100); else miss.push(`Ручка-профиль ${k} — ${String(m).replace('.', ',')} м (нет позиции в библиотеке)`); }); }
+/* новые профили — разрыв и позиция */
+{ const a0 = golaAdd; golaAdd = function (sk, M, T, sd, mode) { const L = a0.apply(this, arguments); const g = num(SK.gpGap ?? GP_GAP), f = SK.gpFin; L.forEach(o => { o.gp.gap = g; const id = f ? `gp:${T}:${f}` : (gpLx().cur || {})[T]; const p = gpPos(id); if (p) { o.gp.pos = p.id; o.gp.fin = p.fin; const X = gpLx(); if ((X.cur || {})[T] !== p.id) { X.cur = { ...(X.cur || {}), [T]: p.id }; gpApply(T); try { lbxTouch(); } catch (e) {} } } }); return L; }; }
+/* ─── v1245 с разрывом профиля ─── */
+function golaFaA(m, A) {   /* фасады модуля — зазор у профиля, лёгшего на модуль */
+  let sk; try { sk = prod().sk; } catch (e) { return A; } if (!sk || m.k) return A; const P = golaObjs(sk); if (!P.length) return A;
+  const W = mW(m), H = mH(m), B = { ...A }, ox = r => Math.min(r[2], m.x + W) - Math.max(r[0], m.x), oy = r => Math.min(r[3], m.y + H) - Math.max(r[1], m.y);
+  P.forEach(o => { const r = golaR(o), T = o.gp.T; if (oy(r) <= 0.5 || ox(r) <= 0.5) return;
+    if (golaF(T) === 'L' && r[3] >= m.y + H - 1) B.t = golaGap(o); else if (golaF(T) === 'U' && r[1] <= m.y + 1) B.b = golaGap(o);
+    else if (golaF(T) === 'C' && r[1] > m.y + 1 && r[3] < m.y + H - 1) B.g = golaGap(o);
+    else if (golaF(T) === 'V') { if (r[0] <= m.x + 1) B.l = golaGap(o); if (r[2] >= m.x + W - 1) B.r = golaGap(o); } });
+  return B; }
+function golaFacClip(sk, b) {   /* v476: фасад ящика [x0, y0, x1, y1] (мир) — зазор у профиля: L — от верха профиля, U — от низа, C — по оси, V — от края; ниже 40 — не трогать */
+  let P = []; try { P = golaObjs(sk); } catch (e) {} if (!P.length) return b; const o = [...b];
+  P.forEach(q => { const r = golaR(q), T = q.gp.T, G = golaGap(q), cx = (o[0] + o[2]) / 2, cy = (o[1] + o[3]) / 2, n = [...o];
+    if (golaF(T) === 'V') { if (Math.min(r[3], o[3]) - Math.max(r[1], o[1]) <= 0.5) return; const pc = (r[0] + r[2]) / 2; if (pc < cx && r[2] > o[0] - 0.5) n[0] = Math.max(o[0], r[0] + G); else if (pc > cx && r[0] < o[2] + 0.5) n[2] = Math.min(o[2], r[2] - G); }
+    else { if (Math.min(r[2], o[2]) - Math.max(r[0], o[0]) <= 0.5) return; const yc = (r[1] + r[3]) / 2;
+      if (golaF(T) === 'L') { if (o[3] > r[1] - 0.5 && cy < r[3]) n[3] = Math.min(o[3], r[3] - G); }
+      else if (golaF(T) === 'U') { if (o[1] < r[3] + 0.5 && cy > r[1]) n[1] = Math.max(o[1], r[1] + G); }
+      else if (cy > yc) { if (o[1] < r[3] + 0.5) n[1] = Math.max(o[1], yc + G / 2); } else if (o[3] > r[1] - 0.5) n[3] = Math.min(o[3], yc - G / 2); }
+    if (n[2] - n[0] >= 40 && n[3] - n[1] >= 40) o.splice(0, 4, ...n); });
+  return o; }
+function golaOv(o) {   /* v479: наложение фасадов на профиль, мм: t — фасад над профилем (от верхнего края вниз), b — под профилем (от нижнего края вверх); V — b */
+  const T = o.gp.T, H = golaBB(T).H, G = golaGap(o), v = x => x === '' || x == null ? null : x === '*' ? '*' : num(x), t = v(o.gp.ot), b = v(o.gp.ob), nt = typeof t === 'number', nb = typeof b === 'number';
+  if (golaF(T) === 'L' || golaF(T) === 'V') return { b: nb ? b : H - G }; if (golaF(T) === 'U') return { t: nt ? t : H - G };
+  if (nt && nb) return { t, b }; if (nt) return { t, b: H - G - t }; if (nb) return { t: H - G - b, b }; return { t: (H - G) / 2, b: (H - G) / 2 }; }
+function golaOvHtml(o) { const T = o.gp.T, ov = golaOv(o), G = golaGap(o), f = (k, l) => `<label title="Пусто — по зазору ${G}; * — по второму полю и зазору"><span>${l}</span><input type="text" data-gola-ov="${k}" value="${esc(o.gp['o' + k] ?? '')}" placeholder="${Math.round(ov[k] * 10) / 10}" style="width:64px"></label>`;
+  return golaF(T) === 'L' ? f('b', 'Наложение фасада снизу') : golaF(T) === 'U' ? f('t', 'Наложение фасада сверху') : golaF(T) === 'V' ? f('b', 'Наложение фасада') : f('t', 'Наложение фасада сверху') + f('b', 'Наложение фасада снизу') + `<span class="hint">Одно поле (или * во втором) — второе по зазору между фасадами ${G}</span>`; }
+/* ─── блок «Ручка-профиль» в окне модуля (и у выделенного профиля — блок его модуля) ─── */
+function gpBlock(sk, m, hl) { const mine = golaObjs(sk).filter(o => o.own === m.id), fam = golaFam(), d = document.createElement('details'); d.className = 'pr-s gola-s'; d.open = true;
+  const finL = [...new Set(gpList().filter(p => GOLA_FAM[fam].b.some(b => b[0] === p.T)).map(p => p.fin))], fin = finL.includes(SK.gpFin) ? SK.gpFin : finL[0] || golaFin0(); SK.gpFin = fin;
+  const nm = o => golaF(o.gp.T) !== o.gp.T ? 'GTV ' + golaF(o.gp.T) : o.gp.T;
+  const row = o => { const p = gpOf(o), L = gpList().filter(q => golaF(q.T) === golaF(o.gp.T) && (golaF(q.T) !== q.T) === (golaF(o.gp.T) !== o.gp.T)), r = golaR(o), len = Math.round((golaV(o) ? r[3] - r[1] : r[2] - r[0]) * 10) / 10;
+    return `<div class="gp-row${hl === o.id ? ' on' : ''}" data-gp-o="${o.id}" style="border-top:1px solid var(--line,#ddd);padding:4px 0;display:grid;gap:4px;${hl === o.id ? 'background:rgba(232,163,61,.15)' : ''}">
+      <div style="display:flex;gap:6px;align-items:center"><b>${esc(nm(o))}</b><span class="dim">${len} мм</span><span class="spacer" style="flex:1"></span><button data-gp-del title="Удалить профиль">✕</button></div>
+      <select data-gp-pos title="Позиция библиотеки" style="width:100%">${L.map(q => `<option value="${q.id}" ${p && p.id === q.id ? 'selected' : ''}>${esc(q.n)}${q.pr != null && q.pr !== '' ? ' · ' + q.pr + ' ლ/м' : ''}</option>`).join('')}</select>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label title="Разрыв на руку: от препятствия (L / U / V), между фасадами (C)">разрыв <input data-gp-gap data-num inputmode="decimal" value="${esc(String(golaGap(o)))}" style="width:46px"></label>
+      ${golaV(o) ? '' : `<select data-gp-end title="Концы" style="min-width:150px">${Object.entries(GOLA_E).map(([v, t]) => `<option value="${v}" ${(o.gp.e0 || 'o') === v ? 'selected' : ''}>${t}</option>`).join('')}</select><button data-gp-join title="Соединить с соседним того же типа (вплотную)">⇔</button>`}</div></div>`; };
+  d.innerHTML = `<summary><b>Ручка-профиль</b> <select data-gola-fam title="Тип ручки-профиля">${Object.entries(GOLA_FAM).map(([k, v]) => `<option value="${k}" ${k === fam ? 'selected' : ''}>${esc(v.n)}</option>`).join('')}</select>${mine.length ? ` <span class="dim">${mine.map(nm).join(' ')}</span>` : ''}</summary>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label>отделка <select data-gp-fin>${finL.map(f => `<option value="${f}" ${f === fin ? 'selected' : ''}>${esc((GOLA_FIN[f] || [f])[0])}</option>`).join('')}</select></label>
+      <label title="Разрыв на руку для новых профилей">разрыв <input data-gp-gap0 data-num inputmode="decimal" value="${esc(String(SK.gpGap ?? GP_GAP))}" style="width:46px"></label><button data-gp-lib title="Позиции — в библиотеке">📚 позиции</button></div>
+    <div class="sk-mini" style="flex-wrap:wrap;gap:4px">${GOLA_FAM[fam].b.map(([T, sd, n]) => `<button data-gola-add="${T}" data-sd="${sd}" title="${esc(GOLA_N[T])}">${n}</button>`).join('')}</div>
+    <label><span>Концы</span><select data-gola-mode>${Object.entries(GOLA_E).map(([k, n]) => `<option value="${k}" ${k === 'o' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    ${mine.map(row).join('')}`;
+  const fin2 = () => { save(); skFacSync(sk); skModUi(); skDraw(); skList(); try { skLyUi(); } catch (e) {} }, stop = el => { el.onclick = e => e.stopPropagation(); el.onmousedown = e => e.stopPropagation(); el.onkeydown = e => e.stopPropagation(); };
+  const fs = d.querySelector('[data-gola-fam]'); stop(fs); fs.onchange = () => { CFG.golaFam = fs.value; try { cfgSave(); } catch (e) {} skModUi(); };
+  d.querySelector('[data-gp-fin]').onchange = e => { SK.gpFin = e.target.value; skModUi(); };
+  d.querySelector('[data-gp-gap0]').onchange = e => { const v = num(e.target.value); SK.gpGap = v > 0 ? v : GP_GAP; };
+  d.querySelector('[data-gp-lib]').onclick = () => { try { LBW.sec = 'set'; LBW.g = 'gp'; LBW.q = ''; lbwOpen(); lbwUi(); } catch (e) { console.warn(e); } };
+  d.querySelectorAll('[data-gola-add]').forEach(b => b.onclick = () => { const L = golaAdd(sk, m, b.dataset.golaAdd, b.dataset.sd, d.querySelector('[data-gola-mode]').value); fin2(); toast(`Ручка-профиль ${golaNm(b.dataset.golaAdd)}: ${L.length} шт.`); });
+  d.querySelectorAll('[data-gp-o]').forEach(rw => { const o = sk.mods.find(q => q.id === rw.dataset.gpO); if (!o) return;
+    const ps = rw.querySelector('[data-gp-pos]'); if (ps) ps.onchange = () => { gpPick(sk, o, ps.value); golaSync(sk); fin2(); };
+    const g = rw.querySelector('[data-gp-gap]'); if (g) g.onchange = () => { const v = g.value.trim(); if (v === '') delete o.gp.gap; else o.gp.gap = num(v); fin2(); };
+    const e = rw.querySelector('[data-gp-end]'); if (e) e.onchange = () => { golaEnd(sk, o, 0, e.value); golaEnd(sk, o, 1, e.value); fin2(); };
+    const j = rw.querySelector('[data-gp-join]'); if (j) j.onclick = () => { if (golaJoin(sk, o)) fin2(); else toast('Рядом нет профиля того же типа на этом уровне (вплотную)'); };
+    const x = rw.querySelector('[data-gp-del]'); if (x) x.onclick = () => { const i = sk.mods.indexOf(o); if (i >= 0) sk.mods.splice(i, 1); if (SK.sel && SK.sel.m === i) { const mi = sk.mods.indexOf(m); SK.ms = [mi]; SK.sel = { m: mi, e: null }; } fin2(); };
+    rw.querySelectorAll('[data-gola-ov]').forEach(el => el.onchange = () => { const k = 'o' + el.dataset.golaOv, v = el.value.trim(); if (v === '') delete o.gp[k]; else o.gp[k] = v === '*' ? '*' : String(num(calcExpr(v) ?? v)); fin2(); }); });
+  return d; }
+function golaPropHook(sk, box) { const s = SK.sel; if (!s || SK.ms.length !== 1 || s.e != null || s.p || s.d != null || mpOn()) return; const m = sk.mods[s.m]; if (!m || m.k || !mDone(m)) return; const pb = box.querySelector('.pr-b'); if (!pb) return; pb.appendChild(gpBlock(sk, m, null)); }
+{ const h0 = golaObjHtml; golaObjHtml = function (sk, o) { const M = o && sk.mods.find(q => q.id === o.own && !q.k); if (!M) return h0.apply(this, arguments); return `<div class="pr-s"><span class="hint">Профиль модуля М${mNo(M)} — настройки в блоке модуля ниже</span></div><div class="gp-slot"></div>`; }; }
+{ const b0 = golaObjBind; golaObjBind = function (sk, box) { const s = SK.sel; const o = s && SK.ms.length === 1 ? sk.mods[s.m] : null; const M = o && o.k === 'shape' && o.gp ? sk.mods.find(q => q.id === o.own && !q.k) : null; const slot = box.querySelector('.gp-slot');
+    if (!M || !slot) return b0.apply(this, arguments); slot.appendChild(gpBlock(sk, M, o.id)); }; }
+/* пипетка: разрыв и позиция донора */
+{ const p0 = pipGo; pipGo = function (sk, A, B) { const r = p0.apply(this, arguments); try { const src = A.k === 'shape' && A.gp ? [A] : !A.k ? golaObjs(sk).filter(o => o.own === A.id) : []; const dst = B.k === 'shape' && B.gp ? [B] : !B.k ? golaObjs(sk).filter(o => o.own === B.id) : [];
+    dst.forEach(o => { const s = src.find(q => q.gp.T === o.gp.T && (q.gp.sd || '') === (o.gp.sd || '')) || src[0]; if (!s) return; ['gap', 'pos'].forEach(k => { if (s.gp[k] != null) o.gp[k] = s.gp[k]; else delete o.gp[k]; }); }); } catch (e) {} return r; }; }
+/* ⚙ — раздел «Профиль Gola» убран */
+{ const i = CFG_T.findIndex(q => q[0] === 'gola'); if (i >= 0) CFG_T.splice(i, 1); }
+/* ─── библиотека: «Фурнитура расстановки → Ручка-профиль» ─── */
+function lbwGp() { const L = gpList().filter(q => lbwMatch(q.n, q.a)), nf = (f, v, w) => `<input data-num data-f="${f}" value="${esc(v ?? '')}" style="width:${w || 52}px">`;
+  return `<div class="lbw-gh"><b>Ручка-профиль</b>${lbwI('Позиция = тип + отделка. Сечение и вырез в боках — для расчёта профиля и фрезеровки (радиус 0 — фреза оставит свой). Позиция, выбранная у профиля последней, задаёт сечение своего типа. Новая позиция берёт размеры соседней — проверьте и подтвердите.')}</div>
+    ${GP_T.map(T => { const R = L.filter(q => q.T === T); return `<div class="lbw-gh" style="margin-top:10px"><b>${esc(golaNm(T))}</b><span class="dim">${esc(GOLA_N[T] || '')}</span><span class="spacer"></span><button data-add="gp:${T}" title="Новая позиция — размеры соседней">＋ Позиция</button></div>
+      <table class="lbw-t"><tr><th>Позиция</th><th>Артикул</th><th>Цена ლ/м</th><th title="Высота сечения">H</th><th title="Вылет (толщина ручки)">D</th><th title="Вырез в боках: высота">Выр. В</th><th title="Вырез в боках: глубина">Выр. Г</th><th title="Радиус в углах выреза">R</th><th></th></tr>${R.map(q => `<tr class="lbw-card" data-t="gp" data-id="${q.id}" style="${q.ok === 0 ? 'background:rgba(232,163,61,.18)' : ''}">
+        <td><input data-f="n" value="${esc(q.n)}" style="width:100%;min-width:180px"></td><td><input data-f="a" value="${esc(q.a || '')}" style="width:96px"></td><td>${nf('pr', q.pr, 60)}</td><td>${nf('H', q.H, 48)}</td><td>${nf('D', q.D, 48)}</td><td>${nf('cH', q.cH, 48)}</td><td>${nf('cD', q.cD, 48)}</td><td>${nf('r', q.r, 40)}</td>
+        <td style="white-space:nowrap">${q.ok === 0 ? '<button data-gpok title="Размеры проверены">✓ Подтвердить</button>' : ''}${q.base ? ((gpLx().it || {})[q.id] ? '<button class="ghost" data-rv title="Вернуть исходные">⟲</button>' : '') : '<button class="ghost" data-x title="Удалить (2 клика)">✕</button>'}</td></tr>`).join('')}</table>`; }).join('')}`; }
+function lbwGpSet(id, f, el) { const X = gpLx(), b = gpBase().find(q => q.id === id), v = ['pr', 'H', 'D', 'cH', 'cD', 'r'].includes(f) ? lbxN(el.value) : el.value.trim();
+  if (b) { const o = { ...((X.it || {})[id] || {}), [f]: v }; Object.keys(o).forEach(k => { if (JSON.stringify(o[k] ?? null) === JSON.stringify(b[k] ?? null) || (o[k] === '' && b[k] == null)) delete o[k]; }); X.it = { ...(X.it || {}) }; if (Object.keys(o).length) X.it[id] = o; else delete X.it[id]; }
+  else { const q = (X.add || []).find(z => z.id === id); if (q) q[f] = v; }
+  const p = gpPos(id); if (p && (X.cur || {})[p.T] === id) gpApply(p.T); lbwDone(false); try { const sk = prod().sk; golaSync(sk); skFacSync(sk); skDraw(); } catch (e) {} }
+{ const n0 = lbwNav; lbwNav = function () { const h = n0.apply(this, arguments), on = LBW.sec === 'set' && LBW.g === 'gp', b = `<button class="lbw-n ${on ? 'on' : ''} " data-ns="set" data-ng="gp"><span>Ручка-профиль</span><i>${gpList().length}</i></button>`;
+    const i = h.search(/<button class="lbw-n[^>]*data-ns="set" data-ng="hwu"/); return i >= 0 ? h.slice(0, i) + b + h.slice(i) : h; }; }
+{ const e0 = lbwEl; lbwEl = function () { if (LBW.sec === 'set' && LBW.g === 'gp') return lbwGp(); return e0.apply(this, arguments); }; }
+{ const a0 = lbwAdd; lbwAdd = function (k) { if (!/^gp:/.test(String(k))) return a0.apply(this, arguments); const T = k.slice(3), X = gpLx(), nb = gpList().filter(q => q.T === T).pop() || {}, id = 'ugp' + uid();
+    (X.add = X.add || []).push({ id, T, fin: nb.fin || golaFin0(), n: `${golaNm(T)} · новая`, a: '', pr: null, H: nb.H, D: nb.D, cH: nb.cH, cD: nb.cD, r: nb.r ?? 0, ok: 0 }); LBW.focus = `.lbw-card[data-id="${id}"] [data-f=n]`; lbwDone(true); }; }
+{ const d0 = lbwDel; lbwDel = function (el) { const tr = el.closest('[data-t]'); if (!tr || tr.dataset.t !== 'gp') return d0.apply(this, arguments); const X = gpLx(); X.add = (X.add || []).filter(q => q.id !== tr.dataset.id); lbwDone(true); }; }
+{ const r0 = lbwRevert; lbwRevert = function (el, undel) { const tr = el.closest('[data-t]'); if (!tr || tr.dataset.t !== 'gp') return r0.apply(this, arguments); const X = gpLx(); if (X.it) delete X.it[tr.dataset.id]; lbwDone(true); }; }
+if (typeof lbwDwChange === 'function') { const c0 = lbwDwChange; lbwDwChange = function (el) { const tr = el.closest && el.closest('[data-t="gp"]'); if (tr && el.dataset.f) return lbwGpSet(tr.dataset.id, el.dataset.f, el); return c0.apply(this, arguments); }; }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#skLbx [data-gpok]'); if (!b) return; e.stopPropagation(); const id = b.closest('[data-t="gp"]').dataset.id, q = (gpLx().add || []).find(z => z.id === id); if (q) { q.ok = 1; lbwDone(true); } }, true);
+/* ═══ [/BLOCK] v1250 ═══ */
 /* ═══ [BLOCK] VIEW — просмотр чертежа на телефоне (Akrix Job, этап 1; Дмитрий 22.11.2026, job/PLAN_mount_view.md) ═══
    Только сборка akrix-job/view/ (view_build.py): код конструктора как есть, правка отключена.
    Проект — с сервера Job (projGet по заказу / проекту, текущая версия из akrix-projects); копия на телефоне (localStorage akxView:<ключ>) — открывается сразу и без сети.
