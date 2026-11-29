@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+# tview3d: просмотр чертежа в Akrix Job — 3D, все стены равноправны (job/PLAN_view3d.md, 29.11.2026). Телефон 412 px, касания (CDP).
+#  Проекты: Ольга · Горгасали (С1 / С2, calc/build/audit/prj_gorgasali_d4.json) и Кети М. Геловани (3 стены, Projects/).
+#  Проверки: открытие в 3D; модули всех стен в сцене (не скрыты); тап по детали каждой стены → стена активна, камера на месте, выделение, карточка
+#  «С№ · модуль · деталь» + В → Ш → Г; повторный тап — следующая деталь под пальцем (по кругу); ◌ — «Полупрозрачный» и обратно;
+#  вращение: вниз — наклон растёт (инверсия), вправо — как было; во время жеста — холст 1×, после — полное разрешение; проект не меняется; без ошибок и записи.
+#  Оба способа отрисовки: холст (gl3 = 0) и видеокарта (gl3 = 1, SwiftShader).
+#  python3 tview3d.py [akrix-job/view/index.html] [akrix-soft]
+import sys, pathlib, json
+from playwright.sync_api import sync_playwright
+V = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent / 'view/index.html').resolve()
+AS = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else '/home/claude/akrix-soft')
+PR = {'G': AS / 'calc/build/audit/prj_gorgasali_d4.json', 'K': AS / 'Projects/Кети_М._Геловани_11-10-26.json'}
+res = []
+def ck(n, c, d=''): res.append(bool(c)); print(('OK   ' if c else 'FAIL ') + n, '' if c else d)
+def run(p, nm, gl):
+    T = PR[nm].read_text(encoding='utf-8')
+    INIT = """(() => { localStorage.setItem('akx.pc.gl3', '%s'); const D = %s; window.CALLS = [];
+      window.VW_MOCK = async b => { CALLS.push(b); return { project: 'X', order: b.order, file: 'x.json', sha: 's1', saved: '2026-11-29 10:00', committed: '', data: D }; }; })()""" % ('1' if gl else '0', json.dumps(T))
+    b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    ctx = b.new_context(viewport={'width': 412, 'height': 915}, is_mobile=True, has_touch=True, device_scale_factor=2); ctx.add_init_script(INIT)
+    q = ctx.new_page(); er = []; RQ = []; cdp = ctx.new_cdp_session(q)
+    q.on('pageerror', lambda e: er.append(str(e))); q.on('request', lambda r: r.method != 'GET' and RQ.append(r.method + ' ' + r.url[:80]))
+    E = q.evaluate; tag = f'[{nm} {"видеокарта" if gl else "холст"}] '
+    tch = lambda typ, pts: cdp.send('Input.dispatchTouchEvent', {'type': typ, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(pts)]})
+    def tap(x, y): tch('touchStart', [(x, y)]); tch('touchEnd', []); q.wait_for_timeout(450)
+    q.goto(V.as_uri() + '?order=T1'); q.wait_for_function('() => typeof VW !== "undefined" && VW.st === "ok"', timeout=60000); q.wait_for_timeout(700)
+    if nm == 'G' and not gl: ck(tag + 'открывается в 3D', E('!!SK.iso'))
+    E("() => { const o = isoS(); o.a = -40; o.b = 30; vwFit(); skDraw(); }"); q.wait_for_timeout(500)
+    ALL = "() => { const sk = prod().sk, r = {}; [String(wlAw(sk)), ...Object.keys(sk.wm || {})].forEach(k => r[k] = JSON.stringify((String(k) === String(wlAw(sk)) ? sk.mods : sk.wm[k]).map(m => [m.id, m.x, m.y, m.W, m.H, m.D]))); return r; }"
+    g0 = E(ALL); walls = [k for k in g0 if json.loads(g0[k])]
+    sc = E("() => { const sk = prod().sk, H = isoHid(sk), aw = String(wlAw(sk)); return { n: vw3Bx().length, ws: [...new Set(vw3Bx().map(h => h.k))], hid: [...H], gh: isoBoxes(sk).filter(b => b.gh).length } }")
+    ck(tag + f'в сцене — модули всех стен с объектами ({len(walls)}), ни одна не скрыта', sorted(sc['ws']) == sorted(walls) and not set(sc['hid']) & set(walls) and sc['gh'] > 0, [sc, walls])
+    ref = "() => { const sk = prod().sk, aw = String(wlAw(sk)), w0 = '%s', P3 = isoPrj(), [x, z] = aw === w0 ? [100, 50] : wlXf(sk, w0, aw, 100, 50), p = P3(x, 700, z); return [SK.v.ox + p[0] * SK.v.s, SK.v.oy - p[1] * SK.v.s]; }" % walls[0]
+    top, lft = E("[$('skc').getBoundingClientRect().top, $('skc').getBoundingClientRect().left]")
+    for k in walls:   # тап по детали каждой стены (не фасад; точка, где ближняя деталь — этой стены)
+        pt = E("""k => { const sk = prod().sk, aw = String(wlAw(sk)), P3 = isoPrj(), cw = $('skc').clientWidth, chh = $('skc').clientHeight;
+          for (const h of vw3Bx()) { if (h.k !== k || h.kind === 'fac' || h.kind === 'ap') continue; const b = h.b; for (const [fx, fy] of [[.5, .5], [.3, .7], [.7, .3]]) {
+            let cx = b.x0 + (b.x1 - b.x0) * fx, cy = b.y0 + (b.y1 - b.y0) * fy, cz = b.z1; if (k !== aw) [cx, cz] = wlXf(sk, k, aw, cx, cz); const p = P3(cx, cy, cz), x = SK.v.ox + p[0] * SK.v.s, y = SK.v.oy - p[1] * SK.v.s;
+            if (x < 20 || y < 20 || x > cw - 20 || y > chh - 20) continue; const L = vw3Hits(x, y); if (L[0] && L[0] === h) return { x, y, key: h.key, mid: h.mid }; } } return null; }""", k)
+        if not pt: ck(tag + f'стена {k}: точка на детали найдена', False); continue
+        r0 = E(ref); a0 = E('isoS().a')
+        tap(pt['x'] + lft, pt['y'] + top)
+        st = E("() => ({ aw: String(wlAw(prod().sk)), ms: SK.ms.slice(), sel: SK.sel, mid: SK.ms.length ? prod().sk.mods[SK.ms[0]].id : '', card: $('vwCard') ? $('vwCard').innerText : '', no: wlNo(prod().sk, wlAw(prod().sk)) })")
+        r1 = E(ref)
+        cd = st['card'].replace('\n', ' ')
+        ck(tag + f'тап по детали стены С{st["no"]}: стена активна, модуль выделен, деталь — в выделении', st['aw'] == k and st['mid'] == pt['mid'] and st['sel'] and (st['sel']['p'] or st['sel']['e'] is not None or st['sel'].get('dwp') or ':' not in pt['key']), [st, pt])
+        ck(tag + f'  камера на месте (точка сцены сдвинулась < 1 px)', abs(r0[0] - r1[0]) < 1 and abs(r0[1] - r1[1]) < 1, [r0, r1, a0, E('isoS().a')])
+        hd = st['card'].split('\n')[0]
+        ck(tag + f'  карточка: «С{st["no"]} · модуль · деталь», В → Ш → Г', hd.startswith('С%d · ' % st['no']) and hd.count(' · ') >= 1 and cd.index('Высота') < cd.index('Ширина') < cd.index('Глубина'), cd)
+        n = E("VW.pk ? VW.pk.L.length : 0")
+        if n > 1:
+            seq = [E("$('vwCard').innerText.replace(/\\n/g, ' ')")]
+            for i in range(n): tap(pt['x'] + lft, pt['y'] + top); seq.append(E("$('vwCard').innerText.replace(/\\n/g, ' ')"))
+            h = [x.split(' ✕')[0] for x in seq]
+            ck(tag + f'  повторный тап — следующая деталь под пальцем ({n}), по кругу к первой; «2 из {n}»', h[1] != h[0] and ('2 из %d' % n) in seq[1] and h[n] == h[0] and E('VW.pk.i') == 0, seq)
+    # пустое место — выделение снято
+    tap(lft + 30, top + 30); ck(tag + 'тап по пустому — карточки нет, выделение снято', not E("!!$('vwCard')") and not E('SK.ms.length'))
+    # ◌
+    vm0 = E('P.set.vm || "wire"'); q.click('#vwBar [data-vw="semi"]'); q.wait_for_timeout(300)
+    on = E('P.set.vm') == 'semi' and 'on' in (q.get_attribute('#vwBar [data-vw="semi"]', 'class') or '')
+    q.click('#vwBar [data-vw="semi"]'); q.wait_for_timeout(300)
+    ck(tag + f'◌ — «Полупрозрачный» (грани светлые, рёбра тёмные), повторно — прежний вид ({vm0})', on and E('P.set.vm || "wire"') == (vm0 if vm0 != 'semi' else 'color'))
+    # вращение: вниз → наклон больше; вправо → поворот больше (как было); во время жеста — 1×
+    def drag(a, b2, n=10, mid=None):
+        tch('touchStart', [a])
+        for i in range(1, n + 1):
+            tch('touchMove', [(a[0] + (b2[0] - a[0]) * i / n, a[1] + (b2[1] - a[1]) * i / n)]); q.wait_for_timeout(20)
+            if mid is not None and i == n // 2: mid.append(E("() => ({ g: VW.gest, w: $('skc').width, cw: $('skc').clientWidth, dr: SK.drag && SK.drag.mode })"))
+        tch('touchEnd', []); q.wait_for_timeout(500)
+    E("() => { const o = isoS(); o.a = 20; o.b = 10; skDraw(); }"); m = []
+    drag((200, 400), (200, 480), mid=m); b1 = E('isoAB()[1]')
+    ck(tag + 'вращение: тянешь вниз 80 px — наклон растёт (инверсия вверх-вниз)', b1 > 10 + 25, b1)
+    a0 = E('isoAB()[0]'); drag((150, 400), (250, 400)); a1 = E('isoAB()[0]')
+    ck(tag + 'вращение: вправо 100 px — поворот +40° (как было)', abs(((a1 - a0 + 540) % 360) - 180 - 40) < 3, [a0, a1])
+    fin = E("() => ({ g: VW.gest, w: $('skc').width, cw: $('skc').clientWidth, dr: SK.drag })")
+    ck(tag + 'во время жеста — холст 1× и навигация (orb), после — полное разрешение, жест снят', m and m[0]['g'] and m[0]['w'] == m[0]['cw'] and m[0]['dr'] == 'orb' and not fin['g'] and fin['w'] == 2 * fin['cw'] and not fin['dr'], [m, fin])
+    g1 = E(ALL); same = all(g0[k] == g1.get(k) for k in g0 if json.loads(g0[k]))
+    ck(tag + 'проект не изменён (модули всех стен — на месте), записи нет', same and not RQ and not E('PRJ.dirty'), [RQ])
+    if nm == 'G' and not gl:   # 2D: сдвиг — как был
+        q.click('#vwBar [data-vw="3d"]'); q.wait_for_timeout(500); v0 = E('Object.assign({}, SK.v)'); drag((200, 500), (120, 420)); v1 = E('Object.assign({}, SK.v)')
+        ck(tag + '2D: сдвиг одним пальцем — как был (за пальцем)', abs(v1['ox'] - v0['ox'] + 80) < 3 and abs(v1['oy'] - v0['oy'] + 80) < 3, [v0, v1])
+    ck(tag + 'без ошибок страницы', not er, er[:3])
+    b.close()
+with sync_playwright() as p:
+    for nm in ('G', 'K'):
+        for gl in (False, True): run(p, nm, gl)
+print(f'{sum(res)}/{len(res)}'); sys.exit(0 if all(res) else 1)

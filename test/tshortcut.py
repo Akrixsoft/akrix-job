@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e))); E = pg.evaluate
     for role in ['руководитель', 'сборщик']:
         pg.goto(PAGE.as_uri()); E("r => localStorage.setItem('tRole', r)", role); pg.reload(); pg.wait_for_timeout(1500)
-        pg.click('#who [data-act=settings]'); pg.wait_for_timeout(300)
+        pg.click('#gearslot [data-act=settings]'); pg.wait_for_timeout(300)
         t = pg.inner_text('#view'); ck(f'{role}: в настройках «📌 Ярлыки на главный экран»', 'Ярлыки на главный экран' in t, t[:200])
     pg.click('text=📌 Ярлыки на главный экран'); pg.wait_for_timeout(200)
     t = pg.inner_text('#view'); ck('раскрыто: Akrix Job (вне Telegram — пояснение), Пульт станка, «Открыть пульт», подсказка про 📌', 'Значок Job добавляется из Telegram' in t and 'пульт станка' in t.lower() and 'Открыть пульт' in t and '📌' in t, t[:400])

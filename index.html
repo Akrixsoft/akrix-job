@@ -392,6 +392,7 @@ details.wo.urg-warn>summary{box-shadow:inset 3px 0 0 var(--warn)}
 .wos .ocode{margin-left:0}
 .onum{font-size:11.5px;color:var(--mute)} .onum b{color:var(--ink);font-weight:600}
 .tgh .won{display:block;max-width:100%}
+.tgh.vwh{display:flex;align-items:center;gap:6px} .tgh.vwh .won{flex:1;min-width:0} .tgh .vwbs{flex:none;height:30px;min-height:30px;min-width:44px;padding:0 10px;font-size:16px}
 .runbar{display:flex;align-items:center;gap:8px;padding:4px 0 6px;flex-wrap:wrap}
 .btn.start2{background:var(--ok);color:#fff}
 .onum{white-space:nowrap}
@@ -1090,7 +1091,7 @@ function vToday(){
   html+=vAllWork();
   const isMountOp=k=>/\.(kompl|mont|sborka_obj)$/.test(k);
   const taskRows=list=>list.length?`<div class="tlist">${list.map(({o,t},ti)=>{ const {line,op}=findOp(o,t.op);
-      const head = ti===0||list[ti-1].o!==o ? `<div class="tgh ${ti?'sep':''}"><span class="won">${oName(o)} ${oCode(o)}</span></div>` : '';
+      const head = ti===0||list[ti-1].o!==o ? `<div class="tgh vwh ${ti?'sep':''}"><span class="won">${oName(o)} ${oCode(o)}</span>${vwBtnS(o)}</div>` : '';
       return head+taskRow(o,line,op,t,false); }).join('')}</div>`:UI.note('Задач нет. Возьми работу в «Все работы».');
   const tDone=x=>{ const f=findOp(x.o,x.t.op); return !!(f.op&&(f.line.prog[f.op[0]]||0)>=100); };
   const isRun=x=>S.active&&S.active.order===x.o.id&&S.active.op===x.t.op;
@@ -2182,12 +2183,13 @@ function vFixHub(){ const op=FIXES.filter(f=>f.st==='открыта'); if(!op.le
   return UI.sec('', UI.fold('Доделки', Object.entries(by).map(([c,l])=>`<div class="wgh">${esc(c)}</div>`+l.map(f=>fixRow(f,true)).join('')).join(''), S.fixHubOpen, `<span class="chip warn">${op.length}</span>`)); }
 /* ===== END BLOCK: ДОДЕЛКИ ===== */
 /* ===== BLOCK: VIEW — чертёж конструктора на телефоне (Дмитрий 22.11.2026, job/PLAN_mount_view.md, этап 1) =====
-   📐 Чертёж — в карточке заказа и на вкладке «Монтаж», если заказ связан с проектом конструктора (D.prj с сервера).
+   📐 Чертёж — в карточке заказа, на вкладке «Монтаж» и в «Задачах в цеху» (29.11, на любом этапе), если заказ связан с проектом конструктора (D.prj с сервера).
    Открывает view/?order=… (код конструктора в режиме просмотра); адрес сервера и подпись / ключ — в localStorage akxViewAuth (та же страница GitHub Pages).
    Подпись — «версия от …» копии на телефоне (view держит копию последней версии; обновляет сама при открытии). */
 function vwCopyT(id){ try{ const c=JSON.parse(localStorage.getItem('akxView:o:'+id)||'null'); return c&&(c.saved||c.committed)||''; }catch(e){ return ''; } }
 function vwBtn(o){ if(!o||!o.project) return ''; const t=vwCopyT(o.id), m=String(t).match(/^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d)/);
   return `<button class="btn ghost small vwb" data-act="vwOpen" data-o="${esc(o.id)}" style="margin:6px 0;width:100%">📐 Чертёж${m?` <span class="small mute">· копия от ${m[2]}.${m[1]} ${m[3]}</span>`:''}</button>`; }
+function vwBtnS(o){ return o&&o.project?`<button class="btn ghost small vwbs" data-act="vwOpen" data-o="${esc(o.id)}" title="Чертёж изделия">📐</button>`:''; }   /* 29.11: 📐 и на «Задачах в цеху» (производство), на любом этапе — job/PLAN_view3d.md */
 function vwOpen(id){ try{ localStorage.setItem('akxViewAuth', JSON.stringify({ api:API_URL, init:(TG&&TG.initData)||window.DEV_INIT||'', key:(TG&&TG.initData)?'':KEY, t:Date.now() })); }catch(e){}
   location.href='view/?order='+encodeURIComponent(id); }
 /* ===== END BLOCK: VIEW ===== */
