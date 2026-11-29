@@ -449,6 +449,14 @@ const API = {
     s.getRange(s.getLastRow() + 1, 1, 1, 2).setValues([[nm, code]]); return { code }; }),
   skillDel: bossOnly_(function(me, b){ const k = skills_(); if (!k) throw new Error('Нет листа «Навыки»'); const r = k.rows.find(x => x.code === b.code); if (!r) throw new Error('Нет навыка ' + b.code);
     sh_(SH.skills).deleteRow(r.row); return {}; }),
+  /* ---- OPEDIT (30.11): руководитель правит операцию — название (F), доля % (G), навык (K); строка сверяется по коду операции (E) ---- */
+  opEdit: bossOnly_(function(me, b){ const s = sh_(SH.ops), row = +b.row; if (!(row >= 2) || row > s.getLastRow()) throw new Error('Нет строки операции');
+    if (String(s.getRange(row, 5).getValues()[0][0]).trim() !== String(b.code)) throw new Error('Операции сдвинулись — обнови приложение');
+    const col = { name: 6, pct: 7, skill: 11 }[b.field]; if (!col) throw new Error('Поле ' + b.field);
+    let v = b.value; if (b.field === 'name'){ v = String(v || '').trim(); if (!v) throw new Error('Пустое название'); }
+    else if (b.field === 'pct') v = v === '' || v === null ? '' : +v;
+    else v = String(v || 'простая').trim();
+    s.getRange(row, col).setValue(v); return {}; }),
   /* ---- план на завтра: задачи на день (лист «Задачи», пометка «план», срок = день плана) ---- */
   planTask(me, b){ const d = String(b.date || ''); if (!/^\d{4}-\d\d-\d\d$/.test(d) || d <= today_()) throw new Error('План — на завтра и дальше');
     const who = b.who && me.boss ? String(b.who) : me.id;

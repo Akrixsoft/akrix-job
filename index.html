@@ -482,7 +482,7 @@ select.strole{width:auto;min-height:30px;padding:3px 4px 3px 6px;font-size:12px;
 .skchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .sff{display:flex;gap:6px;align-items:center;margin-bottom:8px} .sff select,.sff input{flex:1;min-width:0;font:inherit;font-size:14px;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)} .sff .btn{flex:none;min-width:44px} .sfr{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13px} .sfd{flex:none;width:76px;color:var(--mute)} .sfs{flex:1;display:flex;flex-wrap:wrap;gap:4px} .sfg{display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:6px;background:var(--bg)} .sfx{border:0;background:none;font-size:12px;color:var(--mute);padding:0 2px} 
 .btab{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed} .btab th{font-size:11px;font-weight:500;color:var(--mute);text-align:left;padding:4px 4px 6px;border-bottom:1px solid var(--line)} .btab th:nth-child(2){width:64px} .btab th:nth-child(3),.btab th:nth-child(4){width:40px;text-align:center} .btab td{padding:3px 4px;border-bottom:1px solid var(--line);vertical-align:middle;height:30px} .btab td.bn{cursor:pointer;overflow:hidden} .btab td.bn b{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .btab tr.on td{background:var(--acc-soft)} .bsub{font-size:11px;color:var(--mute);white-space:normal;margin-top:2px} .btab .bq{white-space:nowrap;font-size:12.5px} .bcb{width:28px;height:28px;border-radius:6px;border:1.5px solid var(--line);background:var(--tile);font:inherit;font-size:15px;line-height:1;color:#fff;display:block;margin:0 auto} .bcb.on{background:#2F6FB5;border-color:#2F6FB5} .bcb.g.on{background:var(--ok,#1F8A4C);border-color:var(--ok,#1F8A4C)} .bcb:disabled{opacity:.6} .bdone td{color:var(--mute);cursor:pointer;font-size:12.5px} .bx{font-size:11px;margin-left:6px}
-.skbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px} .skr{display:flex;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)} .skr:first-child{border-top:0} .ski{flex:1;min-width:0;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)} .skd{flex:none;width:44px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--tile);font-size:16px;position:relative} .skd small{position:absolute;right:2px;bottom:1px;font-size:10px;color:var(--mute)} .skadd{border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
+.skbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px} .skr{display:flex;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)} .skr:first-child{border-top:0} .ski{flex:1;min-width:0;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)} .skd{flex:none;width:44px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--tile);font-size:16px;position:relative} .skd small{position:absolute;right:2px;bottom:1px;font-size:10px;color:var(--mute)} .skadd{border-top:1px dashed var(--line);margin-top:6px;padding-top:8px} .opr{display:flex;gap:4px;align-items:center;padding:3px 8px;border-top:1px solid var(--line)} .opr input,.opr select{font:inherit;font-size:13px;padding:6px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0} .opn{flex:1} .opp{width:56px;flex:none;text-align:right} .ops{width:96px;flex:none}
 .skchip{font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--tile);color:var(--ink)}
 .skchip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#1a1400;font-weight:600}
 .skg{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
@@ -834,7 +834,7 @@ function build(D){
     const C = sys==='%'?CAT_PCT:CAT_M2;
     if(!C[grp]){ C[grp]={name:String(gname).replace(' (система %)',''), ops:[]};
       if(C===CAT_M2){ if(grp==='korpus') C[grp].rates={'Кухни, комоды':num(rate),'Прочее':P.korpusOther||25}; else C[grp].rate=rate===''?null:num(rate); } }
-    const sh=share===''?NaN:num(share); C[grp].ops.push([code,name,isNaN(sh)?null:sh]); });
+    const sh=share===''?NaN:num(share); C[grp].ops.push([code,name,isNaN(sh)?null:sh,r[11]]); });   // OPEDIT: op[3] — строка листа «Операции»
   Object.entries(CAT_M2).forEach(([k,c])=>{ const sum=c.ops.reduce((s,o)=>s+(o[2]||0),0);
     if(c.rate===null&&!c.rates) c.incomplete='ставка за м² не задана';
     else if(c.ops.some(o=>o[2]===null)||Math.abs(sum-100)>0.5) c.incomplete=`доли операций — ${fmt(sum)}%, не 100%`; });
@@ -2080,13 +2080,14 @@ function vPersonCard(p){ const tab=S.ptab||'sum', m=money(p);
       <div class="t1r tt w4"><span>За 30 дней</span><span>${L.length} смен</span><span class="num">${fmt(L.reduce((a,r)=>a+(num(r[4])||0),0))}</span><span></span></div></div>`; }
   return `<div class="pc">${head}${body}</div>`; }
 function vBossNorms(){
+  if(S.opEdit) return vOpEdit();   // OPEDIT 30.11
   const rateOf=c=>c.rates?c.rates['Кухни, комоды']:c.rate;
   const m2=Object.values(CAT_M2).map(c=>`<div class="t1c"><div class="t1r sub"><b>${esc(c.name)}</b><span class="small mute num"> · ${c.rates?Object.entries(c.rates).map(([k,v])=>`${k.toLowerCase()} ${v}`).join(' / '):c.rate??'—'} ₾/м²</span></div>`+
     (c.incomplete?`<div class="t1r"><span class="bad">Нет данных: ${esc(c.incomplete)}</span></div>`:`<div class="t1r th w4"><span>Операция</span><span>%</span><span>₾/м²</span><span>ч/м²</span></div>`+c.ops.map(op=>{ const r=rateOf(c)*op[2]/100;
       return `<div class="t1r w4"><span>${esc(op[1])}</span><span class="num">${fmt(op[2])}</span><span class="num">${fmt(r)}</span><span class="num mute">${fmt(r/RATE_H)}</span></div>`; }).join(''))+`</div>`).join('');
   const pct=Object.values(CAT_PCT).map(c=>`<div class="t1c"><div class="t1r sub"><b>${esc(c.name)}</b><span class="small mute num"> · ${fmt(c.ops.reduce((s,o)=>s+(o[2]||0),0))}% от стоимости</span></div><div class="t1r th rl"><span>Операция</span><span>%</span></div>`+
     c.ops.map(op=>`<div class="t1r rl"><span>${esc(op[1])}</span><span class="num">${fmt(op[2])}</span></div>`).join('')+`</div>`).join('');
-  return UI.h('Нормы операций')+
+  return UI.h('Нормы операций')+`<div class="skbar"><span></span><button class="btn small ghost" data-act="opEdit">✎ Править операции</button></div>`+
     `<div class="t1c"><div class="t1r sub"><b>Присадка</b></div><div class="t1r rl"><span>Сотруднику по выгрузке</span><b class="num">${P.prisAuto}% пула</b></div><div class="t1r rl"><span>Свободный остаток — фонд бонусов</span><b class="num">${100-P.prisAuto}% пула</b></div></div>`+
     `<h3 class="rh2">По м²</h3>`+m2+`<div class="small mute" style="margin:-4px 2px 12px">Время = сумма / ${RATE_H} ₾/ч. Для корпуса — ставка кухонь.</div>`+
     `<h3 class="rh2">% от стоимости заказа</h3>`+(pct||UI.note('—'));
@@ -2099,6 +2100,23 @@ function vFundSystem(o){
   return UI.fold(`Фонд заказа`, UI.list(lines)+`<div class="total"><b>Итого</b><b class="num">${fmt0(st.fund)} ₾</b></div>`, false, `<span class="num">${fmt0(st.fund)} ₾</span>`);
 }
 
+/* ============ BLOCK: OPEDIT (30.11) — руководитель правит операции: название, доля %, навык (лист «Операции», F · G · K) ============ */
+function vOpEdit(){
+  const skO=[['простая','простая']].concat(SKILLS?SKILLS.rows.map(r=>[r.code,r.name]):[]);
+  const grp=(c,k,pct)=>`<div class="t1c"><div class="t1r sub"><b>${esc(c.name)}</b>${pct?'<span class="small mute"> · система %</span>':''}</div>`+c.ops.map(op=>{ const sk=OPSKILL[k+'.'+op[0]]||'', opts=skO.some(o=>o[0]===sk)||!sk?skO:skO.concat([[sk,sk]]);
+    return `<div class="opr"><input class="opn" data-opf="name" data-row="${op[3]}" data-code="${esc(op[0])}" value="${esc(op[1])}" aria-label="Название операции"><input class="opp num" type="number" step="0.01" min="0" data-opf="pct" data-row="${op[3]}" data-code="${esc(op[0])}" value="${op[2]==null?'':op[2]}" aria-label="Доля, %"><select class="ops" data-opf="skill" data-row="${op[3]}" data-code="${esc(op[0])}" aria-label="Навык">${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===(sk||'простая')?' selected':''}>${esc(o[1])}</option>`).join('')}</select></div>`; }).join('')+`</div>`;
+  return UI.h('Нормы операций')+`<div class="skbar"><span class="small mute">название · доля % · навык</span><button class="btn small" data-act="opEdit">✓ Готово</button></div>`+
+    `<h3 class="rh2">По м²</h3>`+Object.entries(CAT_M2).map(([k,c])=>grp(c,k,false)).join('')+
+    `<h3 class="rh2">% от стоимости заказа</h3>`+Object.entries(CAT_PCT).map(([k,c])=>grp(c,k,true)).join('')+
+    `<div class="sklg">Сохраняется при выходе из поля. Код операции не меняется — старые отметки и задачи остаются привязаны.</div>`;
+}
+function opFind(row){ for(const [k,c] of Object.entries(CAT_M2).concat(Object.entries(CAT_PCT))){ const op=c.ops.find(o=>String(o[3])===String(row)); if(op) return {k,c,op}; } return null; }
+document.addEventListener('change',e=>{ const t=e.target.closest&&e.target.closest('[data-opf]'); if(!t) return; const f=opFind(t.dataset.row); if(!f) return;
+  const fld=t.dataset.opf; let v=t.value.trim();
+  if(fld==='name'){ if(!v||v===f.op[1]){ t.value=f.op[1]; return; } f.op[1]=v; }
+  else if(fld==='pct'){ const n=v===''?null:num(v); if(n===f.op[2]) return; f.op[2]=n; v=n==null?'':n; }
+  else { OPSKILL[f.k+'.'+f.op[0]]=v; }
+  api('opEdit',{row:+t.dataset.row, code:t.dataset.code, field:fld, value:v}).then(()=>toast('Сохранено')).catch(fail); });
 /* ============ BLOCK: СОСТАВ ЗАКАЗА (руководитель) ============ */
 function allOpNames(){ const set=new Set(); [CAT_M2,CAT_PCT].forEach(C=>Object.values(C).forEach(c=>(c.ops||[]).forEach(op=>set.add(op[1])))); ORDERS.forEach(o=>o.lines.forEach(l=>(l.extra||[]).forEach(x=>set.add(x.name)))); return [...set].sort(); }
 function prisBox(o,oi){ const l=o.lines.find(x=>x.cat==='korpus'), op=l&&opsOf(o,l).find(x=>x[0]==='pris'); if(!op) return '';
@@ -2626,6 +2644,7 @@ document.addEventListener('click',e=>{
   if(a==='skOpen'){ S.skills=true; window.scrollTo(0,0); }
   if(a==='skClose'){ S.skills=false; }
   if(a==='skEdit'){ S.skEdit=!S.skEdit; }
+  if(a==='opEdit'){ S.opEdit=!S.opEdit; }
   if(a==='sfAdd'){ const d=document.getElementById('sf-d').value, s0=document.getElementById('sf-s').value, e0=document.getElementById('sf-e').value; S.sfOpen=true;
     if(!s0||!e0||e0<=s0){ toast('Время: с … по …, конец позже начала'); return; }
     api('shiftAdd',{date:d, s:s0, e:e0}).then(r=>{ toast('Записано · за день '+fmt(r.hours)+' ч'); reload(); }).catch(fail); return; }
@@ -2826,7 +2845,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1795996000';
+const BUILD='1796000000';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 
