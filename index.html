@@ -340,7 +340,7 @@ details.kpk[open]>.kpl{border-top:1.5px solid var(--acc);padding-top:4px}
 .kpr{flex-direction:row!important;align-items:center!important;justify-content:space-between;gap:8px!important;min-height:26px;line-height:1.2;margin:0!important;font-size:12.5px;color:var(--ink)!important;border-top:1px solid var(--line);padding:1px 0}
 .kpr:first-child{border-top:0}
 .kqty{width:52px!important;min-width:0;flex:none;min-height:26px!important;padding:2px 6px!important;font-size:12px!important;background:var(--tile)!important;border:1px solid var(--line)!important;border-radius:6px!important}
-body.kb .tabs,body.kb .toast{display:none}
+body.kbopen .tabs,body.kbopen .toast{display:none}   /* класс клавиатуры — kbopen: «kb» совпадал с рядом кнопок .kb и растягивал все кнопки при вводе */
 /* ссылка-плитка на «Монтаж» — как свёрнутые блоки */
 .tile.tlink{border:0;text-align:left;cursor:pointer;display:grid;grid-template-columns:1fr auto;grid-template-areas:"l v" "s v";align-items:center;column-gap:10px;row-gap:0;font:inherit;color:var(--ink)}
 .tlink .l{grid-area:l;font-size:14px;font-weight:500;display:flex;justify-content:space-between;align-items:center}
@@ -456,8 +456,9 @@ details.wo.urg-warn>summary{box-shadow:inset 3px 0 0 var(--warn)}
 .tgl,input.tgl[type=checkbox]{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:12px;background:var(--grey);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s;border:0}
 input.tgl::before{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
 input.tgl:checked{background:var(--acc)} input.tgl:checked::before{transform:translateX(18px)} input.tgl:disabled{opacity:.45}
-.str{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.str{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
 .str .strm{flex:1;min-width:0}
+.str>.mkrow{flex-basis:100%;margin:2px 0 0}
 .strt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
 .strs{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sto{color:var(--ok)} .stw{color:var(--warn);font-size:12px}
@@ -1903,7 +1904,7 @@ function vStaffAccess(){ if(!S.stOpen) return UI.sec('', `<button class="btn gho
     return `<div class="str ${p.active?'':'off'}"><div class="strm"><div class="strt"><b>${esc(p.name)}</b><button class="mkchip" data-act="stMk" data-p="${esc(p.id)}" aria-label="Метка">${mkHtml(p.id)} ✎</button></div>
       <div class="strs">${[MK_OLD.test(p.id)?'<span class="stw">задай метку</span>':'', p.tg?'@'+esc(p.tg):'', st].filter(Boolean).join(' · ')}</div></div>
       <select class="strole" data-strole="${esc(p.id)}" ${me?'disabled':''}>${[...new Set(roles.concat(p.role?[p.role]:[]))].map(r=>`<option${r===p.role?' selected':''}>${esc(r)}</option>`).join('')}</select>
-      ${me?'<span class="small mute stme">ты</span>':`<span class="sttg">${arm?'<span class="stw">ещё раз — выключить</span>':''}<input type="checkbox" class="tgl" data-act="stTgl" data-p="${esc(p.id)}" ${p.active?'checked':''} aria-label="Доступ"></span>`}</div>${mkEd}`; };
+      ${me?'<span class="small mute stme">ты</span>':`<span class="sttg">${arm?'<span class="stw">ещё раз — выключить</span>':''}<input type="checkbox" class="tgl" data-act="stTgl" data-p="${esc(p.id)}" ${p.active?'checked':''} aria-label="Доступ"></span>`}${mkEd}</div>`; };   // редактор метки — внутри строки своего сотрудника
   const live=S2.filter(p=>!(ST.dead&&ST.dead.has(p.id))), dead=S2.filter(p=>ST.dead&&ST.dead.has(p.id));
   const deadBox=dead.length?`<button class="stdead" data-act="stDead">${svgChev}<span>👻 Выключенные · ${dead.length}</span><span class="small mute">остаются для учёта</span></button>${ST.deadOpen?`<div class="stdl">${dead.map(row).join('')}</div>`:''}`:'';
   return UI.sec('👤 Доступ сотрудников', add+`<div class="wgh" style="padding-top:12px">Все сотрудники</div>`+(ST.busy&&!ST.d?UI.note('Загрузка…'):`<div class="stl">${live.map(row).join('')}</div>`+deadBox),
@@ -2735,7 +2736,7 @@ document.addEventListener('toggle',e=>{ const d=e.target; if(!d.matches) return;
 (function(){ const vv=window.visualViewport;
   const isField=el=>el&&/^(INPUT|TEXTAREA)$/.test(el.tagName)&&!/^(checkbox|radio|range)$/.test(el.type);
   function lift(){ const el=document.activeElement; if(!isField(el)) return;
-    document.body.classList.add('kb');
+    document.body.classList.add('kbopen');
     const tabs=document.querySelector('.tabs'), tabH=tabs&&getComputedStyle(tabs).display!=='none'?tabs.offsetHeight:0;
     const h=vv?vv.height:innerHeight, top=vv?vv.offsetTop:0, kb=Math.max(0,innerHeight-h);
     document.body.style.paddingBottom = kb>40 ? (kb+90)+'px' : '';
@@ -2743,7 +2744,7 @@ document.addEventListener('toggle',e=>{ const d=e.target; if(!d.matches) return;
     if(r.bottom>bottomLimit) window.scrollBy(0, r.bottom-bottomLimit);
     else if(r.top<topLimit) window.scrollBy(0, r.top-topLimit); }
   document.addEventListener('focusin', ()=>{ setTimeout(lift,60); setTimeout(lift,350); });
-  document.addEventListener('focusout', ()=>setTimeout(()=>{ if(!isField(document.activeElement)){ document.body.style.paddingBottom=''; document.body.classList.remove('kb'); } },120));
+  document.addEventListener('focusout', ()=>setTimeout(()=>{ if(!isField(document.activeElement)){ document.body.style.paddingBottom=''; document.body.classList.remove('kbopen'); } },120));
   if(vv) vv.addEventListener('resize', lift); else window.addEventListener('resize', lift);
 })();
 

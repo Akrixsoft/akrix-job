@@ -44,6 +44,9 @@ with sync_playwright() as p:
     if pg.locator('[data-act=stDead]').count() and pg.locator(f'[data-act=stTgl][data-p="{sid}"]').count() == 0: pg.click('[data-act=stDead]'); pg.wait_for_timeout(300)
     # метка: перерисовка от синхронизации не сбрасывает ввод
     pg.click('[data-act=stMk][data-p="'+sid+'"]'); pg.wait_for_timeout(200); pg.fill('#stm-b', ''); pg.type('#stm-b', 'Г'); E("() => render()"); pg.wait_for_timeout(150)
+    ck('редактор метки — внутри строки своего сотрудника (над её нижней линией)', E("sid => { const r = document.querySelector('#stm-b').closest('.str'); return !!r && !!r.querySelector('[data-act=stMk][data-p=\"' + sid + '\"]'); }", sid))
+    pg.locator('#stm-b').evaluate("e => e.closest('.str').scrollIntoView({block: 'center'})"); pg.screenshot(path='/tmp/tstaff_mked.png')
+    ck('при открытой клавиатуре кнопки не растягиваются (чип метки ≤ 80 px)', E("() => document.querySelector('.mkchip').getBoundingClientRect().width") <= 80, E("() => document.querySelector('.mkchip').getBoundingClientRect().width"))
     ck('ввод метки «Г» пережил render(), фокус в поле', pg.input_value('#stm-b') == 'Г' and E("() => document.activeElement.id") == 'stm-b')
     pg.type('#stm-b', 'и'); ck('…и курсор после перерисовки ушёл в индекс', E("() => document.activeElement.id") == 'stm-i')
     pg.click('[data-act=stMk][data-p=""]'); pg.wait_for_timeout(200)
