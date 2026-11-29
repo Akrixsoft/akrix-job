@@ -24,9 +24,9 @@ with sync_playwright() as p:
     E("() => localStorage.setItem('akxView:o:К 2111', JSON.stringify({ saved: '2026-11-22 19:05', sha: 'S1' }))"); E("() => render()"); pg.wait_for_timeout(300)
     if not pg.locator('details.ord[data-ord="К 2111"][open]').count(): pg.click('details.ord[data-ord="К 2111"] summary'); pg.wait_for_timeout(200)
     ck('есть копия на телефоне → «копия от 22.11 19:05»', 'копия от 22.11 19:05' in pg.locator('details.ord[data-ord="К 2111"] [data-act=vwOpen]').inner_text())
-    # «Задачи в цеху» (производство): заголовок заказа в списке задач — с 📐 (у мока нет строк заказа — проверка по разметке заголовка и кнопке)
+    # «Задачи в цеху»: 📐 убран 30.11 (NODRAW) (у мока нет строк заказа — проверка по разметке заголовка и кнопке)
     tg = E("() => ({ src: /<span class=\"won\">\\$\\{oName\\(o\\)\\} \\$\\{oCode\\(o\\)\\}<\\/span>\\$\\{vwBtnS\\(o\\)\\}/.test(vToday.toString()), on: vwBtnS(ORDERS.find(o => o.id === 'К 2111')), off: vwBtnS({ id: 'X', project: '' }) })")
-    ck('«Задачи в цеху»: в строке заказа 📐 (data-act=vwOpen), у заказа без проекта — нет; статус не проверяется', tg['src'] and 'data-act="vwOpen"' in tg['on'] and 'К 2111' in tg['on'] and '📐' in tg['on'] and tg['off'] == '', tg)
+    ck('NODRAW 30.11: на «Задачах в цеху» 📐 нет (чертёж — в карточке заказа)', not tg['src'] and 'vwBtnS(o)' not in E("() => vToday.toString()"), tg)
     pg.set_content('<div class="tgh vwh"><span class="won">Клиент К 2111</span>' + tg['on'] + '</div>') if False else None
     E("() => { S.tab = 'borders'; S.role = 'boss'; render(); }"); pg.wait_for_timeout(200)
     if not pg.locator('details.ord[data-ord="К 2111"][open]').count(): pg.click('details.ord[data-ord="К 2111"] summary'); pg.wait_for_timeout(200)

@@ -1096,7 +1096,7 @@ function vToday(){
   html+=vAllWork();
   const isMountOp=k=>/\.(kompl|mont|sborka_obj)$/.test(k);
   const taskRows=list=>list.length?`<div class="tlist">${list.map(({o,t},ti)=>{ const {line,op}=findOp(o,t.op);
-      const head = ti===0||list[ti-1].o!==o ? `<div class="tgh vwh ${ti?'sep':''}"><span class="won">${oName(o)} ${oCode(o)}</span>${vwBtnS(o)}</div>` : '';
+      const head = ti===0||list[ti-1].o!==o ? `<div class="tgh vwh ${ti?'sep':''}"><span class="won">${oName(o)} ${oCode(o)}</span></div>` : '';
       return head+taskRow(o,line,op,t,false); }).join('')}</div>`:UI.note('Задач нет. Возьми работу в «Все работы».');
   const tDone=x=>{ const f=findOp(x.o,x.t.op); return !!(f.op&&(f.line.prog[f.op[0]]||0)>=100); };
   const isRun=x=>S.active&&S.active.order===x.o.id&&S.active.op===x.t.op;
@@ -2227,7 +2227,7 @@ function vFixHub(){ const op=FIXES.filter(f=>f.st==='открыта'); if(!op.le
 function vwCopyT(id){ try{ const c=JSON.parse(localStorage.getItem('akxView:o:'+id+'|s')||localStorage.getItem('akxView:o:'+id)||'null'); return c&&(c.saved||c.committed)||''; }catch(e){ return ''; } }   /* 29.11: копия «Станка» (|s) — первой */
 function vwBtn(o){ if(!o||!o.project) return ''; const t=vwCopyT(o.id), m=String(t).match(/^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d)/);
   return `<button class="btn ghost small vwb" data-act="vwOpen" data-o="${esc(o.id)}" style="margin:6px 0;width:100%">📐 Чертёж${m?` <span class="small mute">· копия от ${m[2]}.${m[1]} ${m[3]}</span>`:''}</button>`; }
-function vwBtnS(o){ return o&&o.project?`<button class="btn ghost small vwbs" data-act="vwOpen" data-o="${esc(o.id)}" title="Чертёж изделия">📐</button>`:''; }   /* 29.11: 📐 и на «Задачах в цеху» (производство), на любом этапе — job/PLAN_view3d.md */
+function vwBtnS(o){ return o&&o.project?`<button class="btn ghost small vwbs" data-act="vwOpen" data-o="${esc(o.id)}" title="Чертёж изделия">📐</button>`:''; }   /* 30.11 NODRAW: на «Сегодня» и в работах 📐 убран (решение Дмитрия) — чертёж только в карточке заказа и на «Монтаж»; функция не используется */
 function vwOpen(id){ try{ localStorage.setItem('akxViewAuth', JSON.stringify({ api:API_URL, init:(TG&&TG.initData)||window.DEV_INIT||'', key:(TG&&TG.initData)?'':KEY, t:Date.now() })); }catch(e){}
   location.href='view/?order='+encodeURIComponent(id); }
 /* ===== END BLOCK: VIEW ===== */
@@ -2845,7 +2845,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796001000';
+const BUILD='1796002000';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 
