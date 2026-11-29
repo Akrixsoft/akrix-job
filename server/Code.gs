@@ -103,8 +103,9 @@ function doPost(e){
     const me = b.key && !b.init ? whoByKey_(b.key) : whoAmI_(verify_(b.init));
     const fn = API[b.action]; if (!fn) throw new Error('Нет действия ' + b.action);
     if (fn.boss && !me.boss) throw new Error('Только для руководителя');
-    const lock = LockService.getScriptLock(); lock.waitLock(20000);
-    try { out = { ok: true, data: fn(me, b) }; out.ver = RO_[b.action] ? ver_() : bump_(); } finally { lock.releaseLock(); }
+    if (RO_[b.action] && b.action !== 'pairCode') out = { ok: true, data: fn(me, b), ver: ver_() };   /* 29.11: чтение (boot, projGet …) — без общей блокировки: одновременные открытия не стоят в очереди друг за другом (были 5–15 с при входе) */
+    else { const lock = LockService.getScriptLock(); lock.waitLock(20000);
+      try { out = { ok: true, data: fn(me, b) }; out.ver = bump_(); } finally { lock.releaseLock(); } }
   } catch (err) { out = { ok: false, error: String(err && err.message || err) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
