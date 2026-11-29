@@ -74,20 +74,20 @@ def run(p, nm, gl):
     da = ((a1 - a0 + 540) % 360) - 180
     ck(tag + 'два пальца: вращение по часовой 36° — поворот ≈ 36° (с порога 6° — без потери угла), точка под пальцами на месте (< 3 px), ближняя сторона уходит влево', 30 < abs(da) < 40 and math.hypot(S1[0] - S0[0], S1[1] - S0[1]) < 3 and sx1 < sx0, [a0, a1, S0, S1, sx0, sx1])
     # ◌
-    seq = [E('P.set.vm')]; ic = [q.inner_text('#vwBar [data-vw="vm"]')]
-    for i in range(3): q.click('#vwBar [data-vw="vm"]'); q.wait_for_timeout(300); seq.append(E('P.set.vm')); ic.append(q.inner_text('#vwBar [data-vw="vm"]'))
-    ck(tag + 'вид: три состояния по кругу ◌ semi → ◐ color → ● tex, запоминается на телефоне', set(seq[:3]) == {'semi', 'color', 'tex'} and seq[3] == seq[0] and dict(zip(seq, ic)) == {'semi': '◌', 'color': '◐', 'tex': '●'} and E("localStorage.getItem('akxViewVm')") == seq[3], [seq, ic])
+    seq = [E('P.set.vm')]; ic = [E("document.querySelector('#vwBar [data-vw=\"vm\"]').dataset.s")]
+    for i in range(3): q.click('#vwBar [data-vw="vm"]'); q.wait_for_timeout(300); seq.append(E('P.set.vm')); ic.append(E("document.querySelector('#vwBar [data-vw=\"vm\"]').dataset.s"))
+    ck(tag + 'вид: три состояния по кругу ◌ semi → ◐ color → ● tex, запоминается на телефоне', set(seq[:3]) == {'semi', 'color', 'tex'} and seq[3] == seq[0] and dict(zip(seq, ic)) == {'semi': 'semi', 'color': 'color', 'tex': 'tex'} and E("!!document.querySelector('#vwBar [data-vw=\"vm\"] svg')") and E("localStorage.getItem('akxViewVm')") == seq[3], [seq, ic])
     # режим «Модуль»: тап выделяет модуль целиком, карточка — габарит модуля; повторный тап — следующий модуль
     q.click('#vwBar [data-vw="sm"]'); q.wait_for_timeout(200)
     pm = E("""() => { const sk = prod().sk, cw = $('skc').clientWidth, ch = $('skc').clientHeight; for (let y = 60; y < ch - 60; y += 24) for (let x = 40; x < cw - 40; x += 24) { const L = vw3Hits(x, y), M = new Set(L.map(h => h.k + '|' + h.mid)); if (M.size >= 2) return { x, y, n: M.size }; } return null; }""")
     if pm:
         tap(pm['x'] + lft, pm['y'] + top); c1 = E("() => ({ card: $('vwCard').innerText.replace(/\\n/g, ' '), sel: SK.sel, mod: prod().sk.mods[SK.ms[0]] && [mH(prod().sk.mods[SK.ms[0]]), mW(prod().sk.mods[SK.ms[0]])], lb: $('#vwBar [data-vw=\"sm\"]') ? '' : '' })")
-        lb = q.inner_text('#vwBar [data-vw="sm"]')
-        ok = c1['sel'] and c1['sel']['e'] is None and not c1['sel']['p'] and lb == 'Модуль' and ('из %d' % pm['n']) in c1['card']
+        lb = E("(document.querySelector('#vwBar [data-vw=\"sm\"] i.on') || {dataset: {}}).dataset.i")
+        ok = c1['sel'] and c1['sel']['e'] is None and not c1['sel']['p'] and lb == 'mod' and ('из %d' % pm['n']) in c1['card']
         tap(pm['x'] + lft, pm['y'] + top); c2 = E("$('vwCard').innerText.split('\\n')[0]")
         ck(tag + f'«Модуль»: тап — модуль целиком (В / Ш модуля, «1 из {pm["n"]}»), повторный — следующий модуль', ok and c2 != c1['card'].split(' 1 из')[0], [c1, c2, lb])
     else: ck(tag + '«Модуль»: точка с двумя модулями под пальцем найдена', False)
-    q.click('#vwBar [data-vw="sm"]'); q.wait_for_timeout(200); ck(tag + 'кнопка → снова «Деталь»', q.inner_text('#vwBar [data-vw="sm"]') == 'Деталь')
+    q.click('#vwBar [data-vw="sm"]'); q.wait_for_timeout(200); ck(tag + 'кнопка → снова «Деталь»', E("(document.querySelector('#vwBar [data-vw=\"sm\"] i.on') || {dataset: {}}).dataset.i") == 'part')
     # вращение: вниз → наклон больше; вправо → поворот больше (как было); во время жеста — 1×
     def drag(a, b2, n=10, mid=None):
         tch('touchStart', [a])
@@ -109,7 +109,7 @@ def run(p, nm, gl):
         ck(tag + '2D: сдвиг одним пальцем — как был (за пальцем)', abs(v1['ox'] - v0['ox'] + 80) < 3 and abs(v1['oy'] - v0['oy'] + 80) < 3, [v0, v1])
     if nm == 'G':   # чертёж детали — только просмотр, размеры присадки как на станке (job/PLAN_view_asm.md, этап 2)
         if E('!!SK.iso') is False: q.click('#vwBar [data-vw="3d"]'); q.wait_for_timeout(400)
-        if q.inner_text('#vwBar [data-vw="sm"]') != 'Деталь': q.click('#vwBar [data-vw="sm"]'); q.wait_for_timeout(200)
+        if E("(document.querySelector('#vwBar [data-vw=\"sm\"] i.on') || {dataset: {}}).dataset.i") != 'part': q.click('#vwBar [data-vw="sm"]'); q.wait_for_timeout(200)
         p0 = E(ALL)
         E("() => { const h = vw3Bx().find(h => h.key === 'oqyzdjs:L'); vw3Sel(h, 0, 1); }"); q.wait_for_timeout(300)
         ck(tag + 'карточка детали — кнопка «📐 Чертёж»', q.locator('#vwCard [data-vwdr]').count() == 1)
