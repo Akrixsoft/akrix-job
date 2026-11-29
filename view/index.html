@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1247, сборка 2026-11-29 21:28, 1edf18b45e --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1248, сборка 2026-11-29 21:41, b71e1ffdff --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -1080,7 +1080,7 @@ body.ms-on{overflow:hidden}
   <div class="hd-tools" id="hdTools"></div>   <!-- v138: место под кнопки и команды -->
   <button id="btnCnc" title="Akrix CNC · Drilling — присадка у станка, внутри Akrix (детали — «⇩ Drilling» в окне свойств)" aria-label="Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><rect x="3" y="15" width="18" height="5" rx="1" fill="#16A34A" opacity=".25" stroke="#16A34A"/><path d="M12 3v9m-3-6h6m-5 6 2 3 2-3" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v664 -->
   <button id="btnCns" title="Набор для Drilling — выбрать модули, ящики, типы деталей и передать в Drilling" aria-label="Набор для Drilling"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="display:block"><path d="M4 6h10M4 12h10M4 18h7" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round"/><path d="m15 15 2.5 2.5L21 13" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>   <!-- v665 -->
-  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1247</span>   <!-- v615: номер — inst.sh -->
+  <span id="akVer" title="Версия приложения — сверяйте с последним обновлением">v1248</span>   <!-- v615: номер — inst.sh -->
   <button id="btnCfg" title="Настройки: общие, холст, проект, петли, горячие клавиши, данные" aria-label="Настройки">⚙</button>
   <button id="btnCx" title="Режим конструктора интерфейса: двигать, масштабировать, добавлять объекты, скетч">🛠</button>
   <button id="btnTheme" hidden title="Тема — светлая" aria-label="Тема">☀</button>
@@ -38384,6 +38384,24 @@ const wp2Pts = (sk, m) => hngPlates(m).flatMap(p => (p.pts || []).map(q => ({ ..
           p.pts.forEach(q => { const X = sx(q.x), Y = sy(q.y), r = Math.max(2.5, 3 * SK.v.s); g.strokeStyle = '#C8102E'; g.lineWidth = 1.4; g.beginPath(); g.arc(X, Y, r, 0, 7); g.moveTo(X - r - 2, Y); g.lineTo(X + r + 2, Y); g.moveTo(X, Y - r - 2); g.lineTo(X, Y + r + 2); g.stroke();
             if (SK.v.s > 0.3) { g.fillStyle = '#C8102E'; g.font = '9px ' + C('--cnum'); g.textAlign = 'left'; g.fillText(q.n, X + r + 3, Y - 2); } }); }); }); g.restore(); } catch (e) { console.warn('v1247 wp2', e); } }; }
 /* ═══ [/BLOCK] v1247 ═══ */
+/* ═══ [BLOCK] v1248 ТОЧКИ КРЕПЕЖА НА СТЕНЕ ДЛЯ МОНТАЖА (Job) — mntWallPts (записка calc/TO_FURN_wallpts.md, 29.11) ═══
+   mntWallPts(sk) — точки сверления под крепёж подвесов со всех стен изделия, без побочных эффектов (обход wlEach; выделение, активная стена, save — не трогаются).
+   Точка: {k — id стены, wn — «С2», x — от левого края стены (вид из помещения: стены с помещением справа по ходу разворачивает wlSync, v179 — x всегда слева направо), y — от пола (мир y модуля),
+   L — длина стены по внутренней плоскости (между углами, g.L), n — C / A, d — Ø и глубина сверления (не заданы — ''), hw — WP2, mod — «С2·М4», side — лев. / прав., dbl — общая планка двух модулей,
+   r — планка [x0, y0, x1, y1]}. Округление x / y — 1 мм. Пока только H1 + WP2 (v1247); WP1, WP5 / H11 (шина) — когда будут размеры.
+   mntWallOpens(sk) — проёмы стен (окна, двери): {k, wn, t, x0, x1, y0, y1}. hngPlates / wp2Plate — с переданным sk (WP2_SK), модули любой стены. */
+let WP2_SK = null;
+{ const w0 = wp2Plate; wp2Plate = function (sk, m, pid) { return w0.call(this, WP2_SK || sk, m, pid); }; }   /* v1247 hngPlates берёт prod().sk — при обходе стен подменяется на переданный */
+function mntWallPts(sk) { sk = sk || prod().sk; const out = [], seen = new Set(), R = v => Math.round(v), on = typeof wlOn === 'function' && wlOn(sk);
+  const run = k => { let g = null, i = -1; if (on && k != null) { g = wlGeo(sk); i = wlWi(sk, k); } const L = g && i >= 0 ? R(g.L[i]) : null, wn = on && k != null ? wlLbl(sk, k) : '';
+    (sk.mods || []).forEach(m => { if (m.k || m.hid || !mDone(m)) return; let h = null; try { h = hngM(m); } catch (e) {} if (!h) return; let P = []; try { P = hngPlates(m); } catch (e) { P = []; }
+      P.forEach(p => (p.pts || []).forEach(q => { const key = [k, q.x, q.y, q.n].join('|'); if (seen.has(key)) return; seen.add(key);
+        out.push({ k: k == null ? null : String(k), wn, x: R(q.x), y: R(q.y), L, n: q.n, d: '', hw: p.wp || '', mod: (wn ? wn + '·' : '') + 'М' + mNo(m), side: p.s === 'слева' ? 'лев.' : p.s === 'справа' ? 'прав.' : p.s, dbl: !!p.dbl, r: p.r.map(v => Math.round(v * 10) / 10) }); })); }); };
+  const s0 = WP2_SK; WP2_SK = sk; try { if (on) wlEach(sk, k => run(k)); else run(null); } finally { WP2_SK = s0; }
+  return out.sort((a, b) => String(a.wn).localeCompare(String(b.wn)) || a.y - b.y || a.x - b.x); }
+function mntWallOpens(sk) { sk = sk || prod().sk; if (!(typeof wlOn === 'function' && wlOn(sk))) return []; const R = v => Math.round(v);
+  return wlEls(sk).filter(e => wlOp(e) && e.w != null).map(e => { let r = null; try { r = wlRect(sk, e.w, e); } catch (x) {} return r ? { k: String(e.w), wn: wlLbl(sk, e.w), t: e.t, x0: R(Math.min(r[0], r[2])), x1: R(Math.max(r[0], r[2])), y0: R(Math.min(r[1], r[3])), y1: R(Math.max(r[1], r[3])) } : null; }).filter(Boolean); }
+/* ═══ [/BLOCK] v1248 ═══ */
 /* ═══ [BLOCK] VIEW — просмотр чертежа на телефоне (Akrix Job, этап 1; Дмитрий 22.11.2026, job/PLAN_mount_view.md) ═══
    Только сборка akrix-job/view/ (view_build.py): код конструктора как есть, правка отключена.
    Проект — с сервера Job (projGet по заказу / проекту, текущая версия из akrix-projects); копия на телефоне (localStorage akxView:<ключ>) — открывается сразу и без сети.
