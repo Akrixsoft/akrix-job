@@ -126,6 +126,32 @@ def run(p, nm, gl):
         ck(tag + 'переворот A ⇄ Б — другая пласть (сквозные — на обеих)', f0 != f1 and ('пласть ' + ('A' if f1 == 'A' else 'Б')) in hd2, [f0, f1, hd2])
         q.click('#vwDr [data-vd="x"]'); q.wait_for_timeout(200)
         ck(tag + '← — назад к 3D, проект не изменён', E("$('vwDr').hidden") and E(ALL) == p0 and not E('PRJ.dirty'))
+        # окно сборки модуля — только просмотр (этап 3)
+        q.click('#vwBar [data-vw="sm"]'); q.wait_for_timeout(200)
+        E("() => { const h = vw3Bx().find(h => h.key === 'oqyzdjs:L'); vw3Sel(h, 0, 1); }"); q.wait_for_timeout(300)
+        ck(tag + '«Модуль»: в карточке — «🔧 Сборка»', q.locator('#vwCard [data-vwas]').count() == 1 and q.locator('#vwCard [data-vwdr]').count() == 0)
+        q.click('#vwCard [data-vwas]'); q.wait_for_timeout(1200)
+        st = E("() => { const c = $('asmC').getBoundingClientRect(), w = $('vwAs'); return { vis: !w.hidden, mid: ASM.mid, n: (ASM.items || []).length, cw: c.width, ch: c.height, inW: c.top >= w.querySelector('.va-cv').getBoundingClientRect().top - 1, hd: w.querySelector('[data-va-n]').innerText, inp: w.querySelectorAll('input,select,textarea').length, btn: [...w.querySelectorAll('button')].map(b => b.dataset.va) } }")
+        ck(tag + 'сборка М3 во весь экран: «Сборка · С2 · М3», 10 деталей, холст по окну, полей ввода нет; кнопки ← ⇲ ◌ и «Чертёж»', st['vis'] and st['mid'] == 'oqyzdjs' and st['n'] == 10 and st['cw'] >= 400 and st['ch'] >= 600 and st['inW'] and 'Сборка · С2 · М3' in st['hd'] and st['inp'] == 0 and sorted(st['btn']) == ['dr', 'ex', 'f', 'x'], st)
+        fp = E("""() => { const r = $('asmC').getBoundingClientRect(); const cnt = {}; (ASM.fx || []).forEach(f => cnt[f.n] = (cnt[f.n] || 0) + 1);
+          for (const f of [...(ASM.fx || [])].reverse()) { const cx = f.P.reduce((s, p) => s + p[0], 0) / f.P.length, cy = f.P.reduce((s, p) => s + p[1], 0) / f.P.length; const L = asmHits(cx, cy); if (L[0] === f.n) return { x: r.left + cx, y: r.top + cy, n: f.n, L }; } return null; }""")
+        tap(fp['x'], fp['y']); inf = q.inner_text('#vwAs .va-i'); it = E("() => { const it = vwAsIt(); return it && { n: it.n, nm: it.nm, key: it.key } }")
+        ck(tag + 'тап по детали — она выделена, внизу «поз. N · название · L × W × t» и «📐 Чертёж»', it and it['n'] == fp['n'] and ('поз. %d' % fp['n']) in inf and it['nm'] in inf and q.is_visible('#vwAs [data-va="dr"]'), [inf, it, fp])
+        if len(fp['L']) > 1:
+            tap(fp['x'], fp['y']); ck(tag + 'повторный тап — деталь под ней', E('ASM.hl') == fp['L'][1], [E('ASM.hl'), fp['L']])
+            tap(fp['x'], fp['y']) if len(fp['L']) == 2 else None
+        if E('ASM.hl') != fp['n']: tap(fp['x'], fp['y']); 
+        q.click('#vwAs [data-va="dr"]'); q.wait_for_timeout(500)
+        ck(tag + '«📐 Чертёж» из сборки — чертёж этой детали поверх сборки', not E("$('vwDr').hidden") and E('VWD.D.key') == E('vwAsIt().key'), [E('VWD.D && VWD.D.key'), E('vwAsIt() && vwAsIt().key')])
+        q.click('#vwDr [data-vd="x"]'); q.wait_for_timeout(200)
+        a0 = E('ASM.a'); b0 = E('ASM.b'); ex0 = E('ASM.ex'); fl0 = E('asmFill()')
+        cv = E("() => { const r = $('asmC').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
+        drag((cv[0] - 50, cv[1]), (cv[0] + 50, cv[1] + 40))
+        q.click('#vwAs [data-va="ex"]'); q.wait_for_timeout(200); q.click('#vwAs [data-va="f"]'); q.wait_for_timeout(200)
+        ck(tag + 'сборка: 1 палец — вращение, ⇲ — разнесение выкл., ◌ ◐ ● — режим заливки', abs(((E('ASM.a') - a0 + 540) % 360) - 180 - 40) < 3 and E('ASM.b') > b0 + 10 and E('ASM.ex') == 0 and ex0 > 0 and E('asmFill()') != fl0, [a0, E('ASM.a'), b0, E('ASM.b'), ex0, E('ASM.ex'), fl0, E('asmFill()')])
+        q.click('#vwAs [data-va="x"]'); q.wait_for_timeout(300)
+        ck(tag + '← — назад к 3D, проект не изменён', E("$('vwAs').hidden") and E('!!SK.iso') and E(ALL) == p0 and not E('PRJ.dirty'))
+        q.click('#vwBar [data-vw="sm"]'); q.wait_for_timeout(200)
     ck(tag + 'без ошибок страницы', not er, er[:3])
     b.close()
 with sync_playwright() as p:

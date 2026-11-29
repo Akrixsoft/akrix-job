@@ -1,5 +1,5 @@
 <!doctype html><html><head>
-<!-- Akrix view: конструктор v1246, сборка 2026-11-29 20:53, 136fb047f0 --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
+<!-- Akrix view: конструктор v1246, сборка 2026-11-29 20:56, bdf93319cc --><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.tb-nav .tb-nav-b button{padding:2px 8px;font-size:12px}.tb-nav .tb-nav-b button.on{background:var(--acc-soft,#dceb);border-color:var(--acc,#2a7);font-weight:600}
 #skProp .uf-zr{flex-wrap:wrap;row-gap:4px}
 #skProp .pr-s[data-c] > b::before{display:none!important}#skProp .pr-s[data-c]:not([data-c="cost"]) > b{color:inherit!important}#skProp .uf-bt{flex-wrap:wrap;row-gap:4px}   /* v852: заголовки как в новых панелях, кнопки с переносом */
 #skProp .pr-h .nav-lk{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:var(--acc,#2E6B57)}#skProp .pr-h .nav-lk:hover{color:var(--sel,#c00)}#skProp .nav-sost .nav-b button{padding:2px 8px;font-size:12px}   /* v853 */
@@ -38370,13 +38370,15 @@ function hngCc2Op(key, B, xc, yc, th) { const op = { t: 'mill', f: 'A', x: Math.
    29.11 вечер (Дмитрий): кнопка «Деталь / Модуль» — что выделяет тап в 3D; вид — три состояния ◌ светлый полупрозрачный → ◐ цвет полупрозрачный → ● сплошной с текстурой (запоминается на телефоне);
    ⤢ и ⟳ убраны (масштаб пальцами, свежая версия — при открытии); 3D: два пальца — поворот вращением пальцев (на месте) + сдвиг + масштаб; двойной тап по пустому — вписать.
    29.11 (job/PLAN_view_asm.md, этапы 1–2): источник «Станок» (рабочая копия ПК у станка, по умолчанию) ⇄ «Оригинал» — одна кнопка; «Чертёж» детали — только просмотр,
-   размеры присадки как на чертеже станка: от кромок угла операции (данные выгрузки в Drilling, a3Doc → akxChk / ops.uk), переворот A / Б. */
+   размеры присадки как на чертеже станка: от кромок угла операции (данные выгрузки в Drilling, a3Doc → akxChk / ops.uk), переворот A / Б.
+   29.11 (этап 3): «Сборка» модуля — окно сборки конструктора (asmDraw) во весь экран, только просмотр: вращение / масштаб / поворот пальцами, тап — деталь (повторный — под ней),
+   из детали — «📐 Чертёж»; разнесение ⇲ и вид ◌ ◐ ● (режимы окна сборки). */
 const VW = { on: true, key: '', q: {}, cp: null, st: '', err: '', busy: false, pt: new Map(), g: null, tap0: 0, sel: null, gest: false, raf: 0, gen: 0, pk: null, bx: null, vm0: null, sm: 'part', emT: 0, tw: null, src: 'stanok' };
 /* ─── [SUB] VW: стиль и разметка ─── */
 (function vwCss() {
   const s = document.createElement('style'); s.id = 'vwCss';
   s.textContent = `body.akx-view{overflow:hidden;touch-action:none;overscroll-behavior:none}
-body.akx-view>*:not(main):not(#vwDock):not(#vwCard):not(#vwDr):not(#toast){display:none!important} #vwDr[hidden]{display:none!important}
+body.akx-view>*:not(main):not(#vwDock):not(#vwCard):not(#vwDr):not(#vwAs):not(#toast){display:none!important} #vwDr[hidden],#vwAs[hidden]{display:none!important}
 body.akx-view main>*:not(#prodCard){display:none!important} body.akx-view #prodCard>*:not(#sketch){display:none!important}
 body.akx-view #sketch>*:not(.sk-wrap){display:none!important} body.akx-view .sk-wrap>*:not(.sk-cv){display:none!important}
 body.akx-view main,body.akx-view #prodCard,body.akx-view #sketch,body.akx-view .sk-wrap{margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important}
@@ -38404,6 +38406,11 @@ body.akx-view #btnFin,body.akx-view #finReg{display:none!important}
 #vwDr canvas{flex:1;min-height:0;width:100%;touch-action:none;display:block}
 #vwDr .vd-i{min-height:22px;padding:6px 10px calc(8px + var(--vwSB,0px));border-top:1px solid #E2DED6;font-size:14px;font-variant-numeric:tabular-nums}
 #vwCard .vw-a{margin-top:8px} #vwCard .vw-a button{height:38px;padding:0 14px;border:1px solid #D8D2C6;border-radius:9px;background:#FAF8F4;font-size:15px}
+#vwAs{position:fixed;inset:0;z-index:55;background:#fff;display:flex;flex-direction:column;font:14px system-ui,sans-serif;color:#1F2933}
+#vwAs .va-h{display:flex;align-items:center;gap:6px;padding:calc(var(--vwT,0px) + 6px) 8px 6px;border-bottom:1px solid #E2DED6} #vwAs .va-h b{flex:1;min-width:0;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vwAs button{height:42px;min-width:42px;border:1px solid #D8D2C6;border-radius:9px;background:#FAF8F4;font-size:16px;padding:0 10px;flex:none} #vwAs button.on{background:#FDECC8;border-color:#E3A83B}
+#vwAs .va-cv{flex:1;min-height:0;position:relative;touch-action:none;overflow:hidden} #vwAs .va-cv canvas{display:block;touch-action:none}
+#vwAs .va-i{display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 10px calc(8px + var(--vwSB,0px));border-top:1px solid #E2DED6;font-size:14px;font-variant-numeric:tabular-nums} #vwAs .va-i span{flex:1;min-width:0}
 #vwMsg{position:fixed;left:16px;right:16px;top:40%;text-align:center;font:15px system-ui,sans-serif;color:#5B6B76;z-index:48}`;
   document.head.appendChild(s); document.body.classList.add('akx-view');
 })();
@@ -38504,7 +38511,7 @@ function vwSelRead() {   /* выделенное кодом конструкто
   const sk = prod().sk, s = SK.sel; if (!s || s.m == null || SK.ms.length !== 1) return null; const m = sk.mods[s.m]; return m ? { m, nm: skSelNm(sk) } : null; }
 function vwCardUi() {
   let c = $('vwCard'); const q = VW.sel; if (!q) { if (c) c.remove(); return; }
-  if (!c) { c = document.createElement('div'); c.id = 'vwCard'; document.body.appendChild(c); c.onclick = e => { if (e.target.closest('[data-vwdr]')) { const q = VW.sel; if (q && q.key) vwDrOpen(q.key, q.full); return; } if (e.target.closest('[data-vwx]')) { VW.sel = null; VW.pk = null; SK.ms = []; SK.sel = null; SK.dwp = null; skDraw(); vwCardUi(); } }; }
+  if (!c) { c = document.createElement('div'); c.id = 'vwCard'; document.body.appendChild(c); c.onclick = e => { if (e.target.closest('[data-vwas]')) { vwAsOpen(); return; } if (e.target.closest('[data-vwdr]')) { const q = VW.sel; if (q && q.key) vwDrOpen(q.key, q.full); return; } if (e.target.closest('[data-vwx]')) { VW.sel = null; VW.pk = null; SK.ms = []; SK.sel = null; SK.dwp = null; skDraw(); vwCardUi(); } }; }
   if (q.p3) { vwCard3(c, q); return; }
   const m = q.m, f = v => { const n = Math.round(+v * 10) / 10; return isFinite(n) ? String(n).replace('.', ',') : '—'; }, D = num(m.D);
   c.innerHTML = `<div class="vw-h"><span>${esc(q.nm || 'Модуль')}</span><button data-vwx title="Закрыть">✕</button></div>
@@ -38602,7 +38609,7 @@ function vw3Sel(h, i, n) {
   const mn = m.k === 'fac' ? 'Фасад ' + mNo(m) : m.k === 'part' ? 'Деталь ' + mNo(m) : m.k ? lyN(sk, lyOf(m)) + ' ' + mNo(m) : 'М' + mNo(m), w = h.k != null && aw != null ? 'С' + wlNo(sk, h.k) : '';
   if (VW.sm === 'mod') { SK.ms = [mi]; SK.sel = { m: mi, e: null, p: null }; SK.dwp = null; SK.g = null;   /* модуль целиком: габарит всех его деталей в осях его стены */
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; vw3Bx().forEach(q => { if (q.k !== h.k || q.mid !== h.mid) return; const b = q.b; (b.c8 || [[b.x0, b.y0, b.z0], [b.x1, b.y1, b.z1]]).forEach(P => { for (let j = 0; j < 3; j++) { lo[j] = Math.min(lo[j], P[j]); hi[j] = Math.max(hi[j], P[j]); } }); });
-    VW.sel = { p3: 1, w, mn, pn: '', H: hi[1] - lo[1], W: hi[0] - lo[0], D: hi[2] - lo[2], i, n }; vwCardUi(); vwDrawSoon(); return; }
+    VW.sel = { p3: 1, w, mn, pn: '', H: hi[1] - lo[1], W: hi[0] - lo[0], D: hi[2] - lo[2], i, n, asm: !m.k || (m.k === 'fac' && !!facSrc(sk, m)), full: [w, mn].filter(Boolean).join(' · ') }; vwCardUi(); vwDrawSoon(); return; }
   const e = h.eid != null && m.els ? m.els.findIndex(q => q.id === h.eid) : -1;
   SK.ms = [mi]; SK.sel = { m: mi, e: e >= 0 ? e : null, p: h.p, d: h.dk ?? null, dwp: h.pk }; SK.dwp = h.pk; SK.g = null;
   const b = h.b, ex = j => b.c8 ? Math.max(...b.c8.map(q => q[j])) - Math.min(...b.c8.map(q => q[j])) : [b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0][j];
@@ -38613,7 +38620,7 @@ function vwDrawSoon() {   /* карточка — сразу (следующий
   clearTimeout(VW.dT); cancelAnimationFrame(VW.dR); VW.dR = requestAnimationFrame(() => { VW.dT = setTimeout(() => { if (!VW.gest) skDraw(); }, 0); }); }
 function vwCard3(c, q) { const f = v => { const n = Math.round(+v * 10) / 10; return isFinite(n) ? String(n).replace('.', ',') : '—'; };
   c.innerHTML = `<div class="vw-h"><span>${esc([q.w, q.mn, q.pn].filter(Boolean).join(' · '))}</span>${q.n > 1 ? `<span class="vw-n" title="Под пальцем ${q.n}; ещё тап в ту же точку — следующий">${q.i + 1} из ${q.n}</span>` : ''}<button data-vwx title="Закрыть">✕</button></div>
-    <div class="vw-d"><div><i>Высота</i><b>${f(q.H)}</b></div><div><i>Ширина</i><b>${f(q.W)}</b></div><div><i>Глубина</i><b>${f(q.D)}</b></div></div>${q.key ? '<div class="vw-a"><button data-vwdr>📐 Чертёж</button></div>' : ''}`; }
+    <div class="vw-d"><div><i>Высота</i><b>${f(q.H)}</b></div><div><i>Ширина</i><b>${f(q.W)}</b></div><div><i>Глубина</i><b>${f(q.D)}</b></div></div>${q.key ? '<div class="vw-a"><button data-vwdr>📐 Чертёж</button></div>' : q.asm ? '<div class="vw-a"><button data-vwas>🔧 Сборка</button></div>' : ''}`; }
 const VW_VM = ['semi', 'color', 'tex'], VW_VMI = ['◌', '◐', '●'], VW_VMN = ['светлый полупрозрачный', 'цвет полупрозрачный', 'сплошной с текстурой'];
 function vwVm() {   /* вид: ◌ «Полупрозрачный» (грани светлые, рёбра тёмные) → ◐ «Цвет материала» (полупрозрачно) → ● «Текстура» (сплошной) — режимы конструктора; запоминается на телефоне */
   const i = VW_VM.indexOf(P.set.vm), v = VW_VM[(i + 1) % VW_VM.length]; P.set.vm = v; try { localStorage.setItem('akxViewVm', v); } catch (e) {} skDraw(); vwBarUi(); }
@@ -38695,6 +38702,52 @@ function vwDrBind(c) {   /* жесты окна чертежа: 1 палец —
   c.addEventListener('wheel', e => { e.preventDefault(); const v = VWD.v, [x, y] = xy(e), k = e.deltaY < 0 ? 1.15 : 1 / 1.15; v.ox = x - (x - v.ox) * k; v.oy = y - (y - v.oy) * k; v.s *= k; vwDrSoon(); }, { passive: false });
   addEventListener('resize', () => { if (VWD.on) { VWD.v = null; vwDrDraw(); } }); }
 function vwDrSoon() { if (VWD.raf) return; VWD.raf = requestAnimationFrame(() => { VWD.raf = 0; vwDrDraw(); }); }
+/* ─── [SUB] VWA: окно сборки модуля — только просмотр (29.11, job/PLAN_view_asm.md этап 3). Окно сборки конструктора (asmOpen / asmDraw, «панель присадки» отдельно — ASM.dock)
+   во весь экран: холст asmC — в своём окне просмотра, панели и таблицы конструктора не показываются; жесты — свои (события холста перехватываются до обработчиков конструктора):
+   1 палец — вращение (вверх-вниз — как в 3D просмотра), 2 — масштаб / сдвиг / поворот вращением пальцев, тап — деталь (asmHits — от ближней к дальней; повторный в ту же точку — следующая),
+   двойной тап по пустому — сброс вида. Внизу — деталь: поз. · название · L × W × t и «📐 Чертёж» (VWD). ⇲ — разнесение вкл. / выкл., ◌ ◐ ● — режим заливки окна сборки (только в памяти). ─── */
+const VWA = { on: false, pt: new Map(), g: null, pk: null, tap0: 0, ex0: 0.35 };
+const VWA_F = ['lt', 'cl', 'tx'], VWA_FI = ['◌', '◐', '●'];
+function vwAsOpen() { try { asmOpen(); } catch (e) { console.warn('asmOpen', e); toast('Сборка: модуль не открылся'); return; }
+  if (!ASM.mid) { toast('Сборка: выберите модуль (корпус)'); try { asmClose(); } catch (e) {} return; }
+  let w = $('vwAs'); if (!w) { w = document.createElement('div'); w.id = 'vwAs'; document.body.appendChild(w);
+    w.innerHTML = `<div class="va-h"><button data-va="x" title="Назад к 3D">←</button><b data-va-n></b><button data-va="ex" title="Разнесение деталей">⇲</button><button data-va="f" title="Вид: светлый полупрозрачный → цвет полупрозрачный → текстура">◌</button></div><div class="va-cv"></div><div class="va-i"><span data-va-i></span><button data-va="dr" hidden>📐 Чертёж</button></div>`;
+    w.onclick = e => { const a = e.target.closest('[data-va]'); if (!a) return; const k = a.dataset.va;
+      if (k === 'x') vwAsClose(); if (k === 'ex') { ASM.ex = ASM.ex > 0.01 ? 0 : VWA.ex0; vwAsDraw(); } if (k === 'f') { const i = VWA_F.indexOf(asmFill()); P.set.asmFill = VWA_F[(i + 1) % 3]; vwAsDraw(); }
+      if (k === 'dr') { const it = vwAsIt(); if (it) vwDrOpen(it.key, (VW.sel && VW.sel.w ? VW.sel.w + ' · ' : '') + (it.lab || 'М' + mNo(it.m)) + ' · ' + it.nm); } vwAsUi(); };
+    vwAsBind(w.querySelector('.va-cv')); }
+  const c = $('asmC'); if (c) w.querySelector('.va-cv').appendChild(c);   /* холст конструктора — в окно просмотра; размер — по окну (asmView — от родителя) */
+  ASM.dock = true; ASM.hl = null; ASM.px = 0; ASM.py = 0; ASM.z = 1; VWA.pk = null; VWA.on = true; w.hidden = false; vwAsDraw(); vwAsUi(); }
+function vwAsClose() { VWA.on = false; const w = $('vwAs'); if (w) w.hidden = true; try { asmClose(); } catch (e) {} }
+function vwAsIt() { return (ASM.items || []).find(q => q.n === ASM.hl) || null; }
+function vwAsDraw() { if (!VWA.on) return; const ft = CanvasRenderingContext2D.prototype.fillText;   /* подсказки мыши конструктора на холсте — не для телефона */
+  CanvasRenderingContext2D.prototype.fillText = function (t) { if (typeof t === 'string' && /^левая — вращение/.test(t)) return; return ft.apply(this, arguments); };
+  try { asmDraw(); } catch (e) { console.warn('asmDraw', e); } finally { CanvasRenderingContext2D.prototype.fillText = ft; } }
+function vwAsUi() { const w = $('vwAs'); if (!w) return; const sk = prod().sk, m = sk.mods.find(q => q.id === ASM.mid), it = vwAsIt(), f = v => String(Math.round(+v * 10) / 10).replace('.', ',');
+  w.querySelector('[data-va-n]').textContent = 'Сборка · ' + [VW.sel && VW.sel.w, m ? 'М' + mNo(m) : ''].filter(Boolean).join(' · ');
+  const fb = w.querySelector('[data-va="f"]'); fb.textContent = VWA_FI[VWA_F.indexOf(asmFill())] || '◌'; w.querySelector('[data-va="ex"]').classList.toggle('on', ASM.ex > 0.01);
+  const L = VWA.pk && VWA.pk.L, i = w.querySelector('[data-va-i]'), dr = w.querySelector('[data-va="dr"]');
+  i.textContent = it ? `поз. ${it.n} · ${it.nm} · ${f(it.L)} × ${f(it.W)}${it.t ? ' × ' + f(it.t) : ''}${L && L.length > 1 ? ` · ${VWA.pk.i + 1} из ${L.length}` : ''}` : 'Тап по детали — её размеры и чертёж; ещё тап — деталь под ней';
+  dr.hidden = !it; }
+function vwAsBind(box) {   /* жесты окна сборки: перехват до обработчиков холста конструктора (capture на обёртке) */
+  const xy = e => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, raf = () => { if (VWA.raf) return; VWA.raf = requestAnimationFrame(() => { VWA.raf = 0; vwAsDraw(); }); };
+  const stop = e => { e.stopPropagation(); if (e.cancelable && e.type !== 'pointerdown') e.preventDefault(); };
+  ['click', 'dblclick', 'wheel', 'contextmenu', 'mousedown', 'mouseup', 'touchstart', 'touchmove'].forEach(t => box.addEventListener(t, e => { stop(e); if (t === 'wheel') { const [x, y] = xy(e); asmZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, x, y); } }, { capture: true, passive: false }));
+  box.addEventListener('pointerdown', e => { stop(e); try { box.setPointerCapture(e.pointerId); } catch (x) {} VWA.pt.set(e.pointerId, xy(e)); if (VWA.pt.size === 1) VWA.g = { x0: xy(e), t0: Date.now(), moved: false }; else if (VWA.g) VWA.g.moved = true; }, true);
+  box.addEventListener('pointermove', e => { stop(e); if (!VWA.pt.has(e.pointerId)) return; const p0 = VWA.pt.get(e.pointerId), p1 = xy(e);
+    if (VWA.pt.size >= 2) { const [a, b] = [...VWA.pt.values()], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]), m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; VWA.pt.set(e.pointerId, p1);
+      const [a2, b2] = [...VWA.pt.values()], d1 = Math.hypot(a2[0] - b2[0], a2[1] - b2[1]), m1 = [(a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2];
+      if (d0 > 4 && d1 > 4) { ASM.px += m1[0] - m0[0]; ASM.py += m1[1] - m0[1]; let da = Math.atan2(a2[1] - b2[1], a2[0] - b2[0]) - Math.atan2(a[1] - b[1], a[0] - b[0]); da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        const T = VWA.tw || (VWA.tw = { acc: 0, on: false }); T.acc += da; if (!T.on && Math.abs(T.acc) >= 6 * Math.PI / 180) { T.on = true; da = T.acc; } if (T.on) ASM.a = ((ASM.a - da * 180 / Math.PI) % 360 + 360) % 360;
+        const V = ASM.vw; if (V) { const k = Math.max(0.3, Math.min(12, ASM.z * d1 / d0)) / ASM.z; ASM.px = m1[0] - V.W3 / 2 - (m1[0] - V.W3 / 2 - ASM.px) * k; ASM.py = m1[1] - V.ch / 2 - (m1[1] - V.ch / 2 - ASM.py) * k; ASM.z *= k; } raf(); } return; }
+    const g = VWA.g; if (!g) return; if (!g.moved && Math.hypot(p1[0] - g.x0[0], p1[1] - g.x0[1]) < 8) return; g.moved = true; VWA.pt.set(e.pointerId, p1);
+    ASM.a = ((ASM.a + (p1[0] - p0[0]) * 0.4) % 360 + 360) % 360; ASM.b = Math.max(-90, Math.min(90, ASM.b + (p1[1] - p0[1]) * 0.4)); raf(); }, true);
+  const up = e => { stop(e); const had = VWA.pt.delete(e.pointerId), g = VWA.g; if (VWA.pt.size < 2) VWA.tw = null; if (!had || VWA.pt.size) return; VWA.g = null;
+    if (e.type === 'pointerup' && g && !g.moved && Date.now() - g.t0 < 600) { const [x, y] = g.x0, L0 = VWA.pk, same = L0 && Math.hypot(x - L0.x, y - L0.y) <= 14 && ASM.hl != null, L = same ? L0.L : asmHits(x, y);
+      if (!L.length) { const now = Date.now(); if (now - VWA.tap0 < 400) { VWA.tap0 = 0; ASM.px = 0; ASM.py = 0; ASM.z = 1; } else VWA.tap0 = now; VWA.pk = null; ASM.hl = null; vwAsDraw(); vwAsUi(); return; }
+      const i = same ? (L0.i + 1) % L.length : 0; VWA.pk = { x, y, L, i }; ASM.hl = L[i]; vwAsDraw(); vwAsUi(); } };
+  box.addEventListener('pointerup', up, true); box.addEventListener('pointercancel', up, true);
+  addEventListener('resize', () => { if (VWA.on) vwAsDraw(); }); }
 /* ─── [SUB] VW: старт — после INIT конструктора ─── */
 async function vwStart() {
   try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js'); } catch (e) {}   /* страница — офлайн */
