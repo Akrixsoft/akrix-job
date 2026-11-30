@@ -2343,41 +2343,35 @@ function vBuy(){   // BUYT 30.11 (Дмитрий, вариант Б): закуп
   const fresh=BUY.filter(live).sort((a,b)=>a.status===b.status?(a.at<b.at?1:-1):a.status==='нужно'?-1:1).map(bk);
   if(!S.buyOrd){ S.buyOrd=fresh; } else { const nw=fresh.filter(k=>!S.buyOrd.includes(k)); if(nw.length) S.buyOrd=nw.concat(S.buyOrd); }
   const byK=new Map(BUY.map(x=>[bk(x),x])), act0=S.buyOrd.map(k=>byK.get(k)).filter(x=>x&&x.status!=='отменено');
-  /* BUYDRAG 30.11: группы и ручной порядок (перетаскивание ⠿). Без порядка — сверху в своём месте сессии; «Отложено» — всегда внизу */
-  const LATER='Отложено', gNames=[...new Set(act0.filter(x=>x.grp).sort((a,b)=>a.ord-b.ord).map(x=>x.grp).concat(S.buyNewG||[]))].filter(g=>g!==LATER);
-  const groups=[''].concat(gNames, IS_BOSS||act0.some(x=>x.grp===LATER)?[LATER]:[]);
-  const inG=g=>{ const L=act0.filter(x=>(x.grp||'')===g); return L.filter(x=>!x.ord).concat(L.filter(x=>x.ord).sort((a,b)=>a.ord-b.ord)); };
-  const act=groups.flatMap(inG); S.buyGroupsView=groups;
+  /* BUYDRAG2 30.11 (Дмитрий): без групп — только ручной порядок перетаскиванием ⠿; без порядка (новые) — сверху */
+  const act=act0.filter(x=>!x.ord).concat(act0.filter(x=>x.ord).sort((a,b)=>a.ord-b.ord));
   const done=BUY.filter(x=>x.status==='получено'&&!S.buyOrd.includes(bk(x))).sort((a,b)=>a.upd<b.upd?1:-1).slice(0,20);
   const head=`<thead><tr><th>что · ${act.length}</th><th>кол-во</th><th>зак.</th><th>пол.</th><th></th></tr></thead>`;
   const canc=IS_BOSS?BUY.filter(x=>x.status==='отменено').sort((a,b)=>a.upd<b.upd?1:-1).slice(0,15):[];
-  const tbl=`<table class="btab">${head}<tbody>${groups.map(g=>{ const L=inG(g); const hd=(g||groups.length>1)?`<tr class="bgh ${g===LATER?'later':''}" data-bgrp="${esc(g)}"><td colspan="5">${esc(g||'Без группы')} <span class="mute num">${L.length||''}</span></td></tr>`:''; return hd+L.map(row).join(''); }).join('')||'<tr><td colspan="5" class="mute">Список пуст</td></tr>'}${IS_BOSS?`<tr class="bgadd"><td colspan="5">${S.buyGIn?`<span class="bef"><input id="bg-n" placeholder="название группы"><button class="btn small" data-act="buyGAdd">Добавить</button></span>`:'<button class="linkbtn" data-act="buyGIn">+ группа</button>'}</td></tr>`:''}</tbody>${done.length?`<tbody><tr class="bdone"><td colspan="5" data-act="buyDone">Получено <b class="num">${done.length}</b> ${S.buyDone?'▾':'›'}</td></tr>${S.buyDone?done.map(row).join(''):''}</tbody>`:''}${canc.length?`<tbody><tr class="bdone"><td colspan="5" data-act="buyCanc">Отменено <b class="num">${canc.length}</b> ${S.buyCanc?'▾':'›'}</td></tr>${S.buyCanc?canc.map(x=>`<tr class="bcanc"><td colspan="4"><s>${esc(x.name)}</s> <span class="mute">${esc(x.qty)}</span></td><td class="bdl"><button class="bxd" data-act="buySet" data-row="${x.row}" data-v="нужно" aria-label="Вернуть">↺</button></td></tr>`).join(''):''}</tbody>`:''}</table>`;
+  const tbl=`<table class="btab">${head}<tbody>${act.map(row).join('')||'<tr><td colspan="5" class="mute">Список пуст</td></tr>'}</tbody>${done.length?`<tbody><tr class="bdone"><td colspan="5" data-act="buyDone">Получено <b class="num">${done.length}</b> ${S.buyDone?'▾':'›'}</td></tr>${S.buyDone?done.map(row).join(''):''}</tbody>`:''}${canc.length?`<tbody><tr class="bdone"><td colspan="5" data-act="buyCanc">Отменено <b class="num">${canc.length}</b> ${S.buyCanc?'▾':'›'}</td></tr>${S.buyCanc?canc.map(x=>`<tr class="bcanc"><td colspan="4"><s>${esc(x.name)}</s> <span class="mute">${esc(x.qty)}</span></td><td class="bdl"><button class="bxd" data-act="buySet" data-row="${x.row}" data-v="нужно" aria-label="Вернуть">↺</button></td></tr>`).join(''):''}</tbody>`:''}</table>`;
   return UI.h('Закупка')+UI.sec('Добавить', `
       <div class="cadd buyrow"><div class="bdd-wrap"><input id="buy-n" type="text" autocomplete="off" placeholder="что купить — выбрать или новое"><div id="buy-dd" class="bdd" hidden></div></div><input id="buy-q" type="text" inputmode="decimal" placeholder="кол."><select id="buy-u">${['шт','уп','компл','л','кг','м','м²','лист'].map(u=>`<option>${u}</option>`).join('')}</select></div>
       <div class="cadd"><select id="buy-o"><option value="">для цеха (без заказа)</option>${ORDERS.map(o=>`<option value="${esc(o.id)}">${esc(o.client)} · ${esc(o.product)}</option>`).join('')}</select><button class="btn small" data-act="buyAdd">Добавить</button></div>`)+
-    UI.sec('', tbl+`<div class="sklg">${ro?'Отмечает руководитель. ':''}«пол.» — в «Получено» при следующем открытии. Касание по названию — правка. ⠿ — перетащить (группы, «Отложено» вниз). ✕ — отменить (два касания).</div>`);
+    UI.sec('', tbl+`<div class="sklg">${ro?'Отмечает руководитель. ':''}«пол.» — в «Получено» при следующем открытии. Касание по названию — правка. ⠿ — перетащить. ✕ — отменить (два касания).</div>`);
 }
 
-/* ============ BLOCK: BUYDRAG (30.11) — перетаскивание строк закупки пальцем/мышью за ⠿: между строками и в группы; порядок пишется на сервер (buyOrder) ============ */
+/* ============ BLOCK: BUYDRAG (30.11) — перетаскивание строк закупки пальцем/мышью за ⠿ по порядку (без групп); порядок пишется на сервер (buyOrder) ============ */
 (function(){ let D=null;
   const clear=()=>document.querySelectorAll('.btab .dra,.btab .drb,.btab .drg').forEach(e=>e.classList.remove('dra','drb','drg'));
-  const target=(x,y)=>{ const el=document.elementFromPoint(x,y), tr=el&&el.closest&&el.closest('.btab tr[data-brow],.btab tr[data-bgrp]'); return tr; };
+  const target=(x,y)=>{ const el=document.elementFromPoint(x,y), tr=el&&el.closest&&el.closest('.btab tbody:first-of-type tr[data-brow]'); return tr; };
   document.addEventListener('pointerdown',e=>{ const h=e.target.closest&&e.target.closest('.bhd[data-drag]'); if(!h||!IS_BOSS) return; e.preventDefault(); e.stopPropagation();
     const tr=h.closest('tr'); D={row:h.dataset.drag, tr, y0:e.clientY}; tr.classList.add('drg'); try{ h.setPointerCapture(e.pointerId); }catch(_){} },true);
   document.addEventListener('pointermove',e=>{ if(!D) return; e.preventDefault(); clear(); D.tr.classList.add('drg'); const t=target(e.clientX,e.clientY); D.t=null; if(!t||t===D.tr) return;
-    const r=t.getBoundingClientRect(), below=t.dataset.bgrp!=null?true:e.clientY>r.top+r.height/2; t.classList.add(below?'drb':'dra'); D.t=t; D.below=below; },{passive:false});
+    const r=t.getBoundingClientRect(), below=e.clientY>r.top+r.height/2; t.classList.add(below?'drb':'dra'); D.t=t; D.below=below; },{passive:false});
   document.addEventListener('pointerup',()=>{ if(!D) return; const d=D; D=null; clear(); if(!d.t) return; buyMove(d.row, d.t, d.below); },true);
   document.addEventListener('pointercancel',()=>{ D=null; clear(); },true);
   document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.bhd')){ e.preventDefault(); e.stopPropagation(); } },true);
 })();
-function buyMove(row, t, below){ const groups=S.buyGroupsView||[''], it=BUY.find(x=>String(x.row)===String(row)); if(!it) return;
-  // текущий видимый порядок по группам
-  const seq=[]; document.querySelectorAll('.btab tbody:first-of-type tr[data-brow],.btab tbody:first-of-type tr[data-bgrp]').forEach(tr=>seq.push(tr.dataset.bgrp!=null?{g:tr.dataset.bgrp}:{r:tr.dataset.brow}));
-  const from=seq.findIndex(x=>x.r===String(row)); if(from<0) return; const [m]=seq.splice(from,1);
-  let at=seq.findIndex(x=>t.dataset.bgrp!=null?x.g===t.dataset.bgrp&&!('r' in x):x.r===t.dataset.brow); if(at<0) return; if(below) at++;
-  seq.splice(at,0,m); let g='', ord=0; const ch=[];
-  seq.forEach(x=>{ if('g' in x){ g=x.g; return; } ord+=10; const y=BUY.find(b=>String(b.row)===x.r); if(!y) return; if(y.grp!==g||y.ord!==ord){ y.grp=g; y.ord=ord; if(+y.row>0) ch.push({row:y.row, grp:g, ord}); } });
-  void groups; render(); if(ch.length) api('buyOrder',{items:ch}).catch(fail); }
+function buyMove(row, t, below){   // BUYDRAG2: только порядок
+  const seq=[...document.querySelectorAll('.btab tbody:first-of-type tr[data-brow]')].map(tr=>tr.dataset.brow), from=seq.indexOf(String(row)); if(from<0) return; seq.splice(from,1);
+  let at=seq.indexOf(t.dataset.brow); if(at<0) return; if(below) at++; seq.splice(at,0,String(row)); const ch=[];
+  seq.forEach((r,i)=>{ const y=BUY.find(b=>String(b.row)===r); if(!y) return; const ord=(i+1)*10; if(y.ord!==ord||y.grp){ y.ord=ord; y.grp=''; if(+y.row>0) ch.push({row:y.row, grp:'', ord}); } });
+  render(); if(ch.length) api('buyOrder',{items:ch}).catch(fail); }
 /* ============ BLOCK: ВСЕ РАБОТЫ (выбор задач сотрудником) ============ */
 function takenBy(o,key){ if(o.tasks.some(t=>t.op===key)) return ME; return TAKEN[o.id+'|'+key]||null; }
 // срочность заказа: остаток цеховых работ (ч по нормам) против часов команды до «Цех готов»
@@ -2838,8 +2832,6 @@ document.addEventListener('click',e=>{
   if(a==='buyOpen'){ S.buyOpen = S.buyOpen===b.dataset.row ? null : b.dataset.row; }
   if(a==='buyDel'){ if(S.buyDel===b.dataset.row){ S.buyDel=null; const x=BUY.find(y=>String(y.row)===b.dataset.row); if(x){ x.status='отменено'; x.upd=iso(TODAY)+' '+hm(nowMin()); api('buySet',{row:x.row, status:'отменено'}).catch(fail); toast('Отменено · вернуть — в «Отменено»'); } } else { S.buyDel=b.dataset.row; clearTimeout(S.buyDelT); S.buyDelT=setTimeout(()=>{ S.buyDel=null; render(); },4000); } }
   if(a==='buyCanc'){ S.buyCanc=!S.buyCanc; }
-  if(a==='buyGIn'){ S.buyGIn=true; }
-  if(a==='buyGAdd'){ const n=((document.getElementById('bg-n')||{}).value||'').trim().slice(0,40); S.buyGIn=false; if(n){ S.buyNewG=(S.buyNewG||[]).concat([n]); toast('Группа «'+n+'» — перетащи в неё позиции ⠿'); } }
   if(a==='buyEdit'){ const x=BUY.find(y=>String(y.row)===b.dataset.row), n=(document.getElementById('be-n')||{}).value, q=(document.getElementById('be-q')||{}).value; if(!x||!n||!n.trim()){ toast('Впиши название'); return; } x.name=n.trim(); x.qty=(q||'').trim(); S.buyOpen=null; api('buyEdit',{row:x.row, name:x.name, qty:x.qty}).then(()=>toast('Сохранено')).catch(fail); }
   if(a==='buyDone'){ S.buyDone=!S.buyDone; }
   if(a==='buyTick'){ const x=BUY.find(y=>String(y.row)===b.dataset.row); if(!x||!IS_BOSS) return; const v=b.dataset.v, on=b.getAttribute('aria-pressed')==='true';   // BUYT: зак. — нужно ⇄ заказано; пол. — получено ⇄ заказано
@@ -2967,7 +2959,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796038461';
+const BUILD='1796038855';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
