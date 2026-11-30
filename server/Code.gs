@@ -381,6 +381,10 @@ const API = {
     if (!me.boss) bossTgs_('buy_new').forEach(t => tg_('sendMessage', { chat_id: t, text: 'Закупка: ' + n + (b.qty ? ' × ' + b.qty : '') + (b.order ? ' (заказ ' + b.order + ')' : '') + ' — добавил ' + me.name + '.',
       reply_markup: { inline_keyboard: [[{ text: '☐ Куплено', callback_data: 'b:' + row + ':g' }], [{ text: 'Весь список', callback_data: 'list' }]] } }));
     return { row }; },
+  /* BUYED 30.11: правка позиции закупки — руководитель или тот, кто добавил */
+  buyEdit(me, b){ const s = sh_(SH.buy), row = +b.row; if (!(row >= 2) || row > s.getLastRow()) throw new Error('Нет строки'); const r = s.getRange(row, 1, 1, 8).getValues()[0];
+    if (!isBoss_(me.id) && String(r[1]) !== me.id) throw new Error('Править может руководитель или тот, кто добавил'); const n = String(b.name || '').trim(); if (!n) throw new Error('Впиши позицию');
+    s.getRange(row, 4, 1, 2).setValues([[n, b.qty ? "'" + String(b.qty) : '']]); s.getRange(row, 7, 1, 2).setValues([[now_(), me.id]]); return {}; },
   buySet: bossOnly_(function(me, b){
     const ok = ['нужно', 'заказано', 'получено', 'отменено']; if (ok.indexOf(b.status) < 0) throw new Error('Неизвестный статус');
     const s = sh_(SH.buy); s.getRange(b.row, 6, 1, 3).setValues([[b.status, now_(), me.id]]);
