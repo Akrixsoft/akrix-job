@@ -17,7 +17,7 @@ with sync_playwright() as p:
     pg.goto(PAGE.as_uri() + '?key=' + 'a' * 48); pg.wait_for_timeout(1500)
     E("() => { S.role = 'boss'; S.tab = 'buy'; render(); }"); pg.wait_for_timeout(300)
     hd = E("() => [...document.querySelectorAll('.btab thead th')].map(t => t.textContent.trim())")
-    ck('таблица: что · кол-во · зак. · пол.; в работе 2, «Получено 1»', hd == ['что · 2', 'кол-во', 'зак.', 'пол.', ''] and E("() => document.querySelectorAll('.btab tbody:first-of-type tr').length") == 2 and 'Получено 1' in pg.inner_text('.bdone'), hd)
+    ck('таблица: что · кол-во · зак. · пол.; в работе 2, «Получено 1»', hd == ['что · 2', 'кол-во', 'зак.', 'пол.', ''] and E("() => document.querySelectorAll('.btab tbody:first-of-type tr[data-brow]').length") == 2 and 'Получено 1' in pg.inner_text('.bdone'), hd)
     ck('в строке нет заказа и «кто» (только по касанию)', 'Дмитрий' not in pg.inner_text('.btab tbody') and 'заказ:' not in pg.inner_text('.btab'))
     pg.click('.btab td.bn:has-text("Саморез")'); pg.wait_for_timeout(200)
     ck('BUYED: касание по названию — «заказ: … · запросил …» и поля правки; ✕ — отдельной колонкой справа', 'заказ:' in pg.inner_text('.btab') and 'запросил' in pg.inner_text('.btab') and pg.locator('#be-n').count() == 1 and pg.locator('.btab [data-act=buyDel]').count() == 2)

@@ -145,7 +145,7 @@ const API = {
       orders: read_(SH.orders, 2, 26),
       extras: read_(SH.extras, 2, 5), modules: read_(SH.modules, 2, 5), tasks: read_(SH.tasks, 2, 5), lib: read_(SH.lib, 2, 2),
       shifts: read_(SH.shifts, 2, 12), marks: read_(SH.marks, 2, 12).filter(r => r[11] !== 'да'),
-      plans: read_(SH.plans, 2, 6), takes: read_(SH.takes, 2, 5), kit: read_(SH.kit, 2, 7).filter(r => r[6] !== 'да'), notes: read_(SH.notes, 2, 5), buy: read_(SH.buy, 2, 8), buyCat: sh_(SH.buyCat) ? read_(SH.buyCat, 2, 2) : [], time: sh_(SH.time) ? read_(SH.time, 2, 11) : [], skills: skills_(), skillLog: sh_(SH.skillLog) ? read_(SH.skillLog, 2, 6) : [], fixes: sh_(SH.fix) ? read_(SH.fix, 2, 11).filter(r => r[5] !== 'удалена') : [],
+      plans: read_(SH.plans, 2, 6), takes: read_(SH.takes, 2, 5), kit: read_(SH.kit, 2, 7).filter(r => r[6] !== 'да'), notes: read_(SH.notes, 2, 5), buy: read_(SH.buy, 2, 8), buyOrd: read_(SH.buy, 2, 10).map(r => [r[10], r[8], r[9]]).filter(r => r[1] !== '' || r[2] !== ''), buyCat: sh_(SH.buyCat) ? read_(SH.buyCat, 2, 2) : [], time: sh_(SH.time) ? read_(SH.time, 2, 11) : [], skills: skills_(), skillLog: sh_(SH.skillLog) ? read_(SH.skillLog, 2, 6) : [], fixes: sh_(SH.fix) ? read_(SH.fix, 2, 11).filter(r => r[5] !== 'удалена') : [],
       parts: sh_(SH.parts) ? read_(SH.parts, 2, 8).map(r => [String(r[0]).trim(), String(r[2]), String(r[3]), String(r[6])]) : [],
       drilled: sh_(SH.drill) ? read_(SH.drill, 2, 16).map(r => [String(r[2]).trim(), String(r[6]), String(r[12]), String(r[9]), String(r[15])]) : [] };
   },
@@ -385,6 +385,10 @@ const API = {
   buyEdit(me, b){ const s = sh_(SH.buy), row = +b.row; if (!(row >= 2) || row > s.getLastRow()) throw new Error('Нет строки'); const r = s.getRange(row, 1, 1, 8).getValues()[0];
     if (!isBoss_(me.id) && String(r[1]) !== me.id) throw new Error('Править может руководитель или тот, кто добавил'); const n = String(b.name || '').trim(); if (!n) throw new Error('Впиши позицию');
     s.getRange(row, 4, 1, 2).setValues([[n, b.qty ? "'" + String(b.qty) : '']]); s.getRange(row, 7, 1, 2).setValues([[now_(), me.id]]); return {}; },
+  /* BUYDRAG 30.11: порядок и группы закупки (перетаскивание) — колонки I «группа», J «порядок»; пачкой */
+  buyOrder: bossOnly_(function(me, b){ const s = sh_(SH.buy), L = (b.items || []).slice(0, 300), last = s.getLastRow();
+    if (!String(s.getRange(1, 9).getValues()[0][0] || '')) s.getRange(1, 9, 1, 2).setValues([['группа', 'порядок']]);
+    L.forEach(x => { const row = +x.row; if (row >= 2 && row <= last) s.getRange(row, 9, 1, 2).setValues([[String(x.grp || '').slice(0, 40), +x.ord || 0]]); }); return { n: L.length }; }),
   buySet: bossOnly_(function(me, b){
     const ok = ['нужно', 'заказано', 'получено', 'отменено']; if (ok.indexOf(b.status) < 0) throw new Error('Неизвестный статус');
     const s = sh_(SH.buy); s.getRange(b.row, 6, 1, 3).setValues([[b.status, now_(), me.id]]);
