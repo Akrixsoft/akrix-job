@@ -345,7 +345,13 @@ const API = {
     return {};
   },
   kitPackAll(me, b){ const s = sh_(SH.kit); read_(SH.kit, 2, 7).forEach(r => { if (String(r[0]) === String(b.order) && r[6] !== 'да') s.getRange(r[7], 6).setValue(b.packed ? 'да' : ''); }); return {}; },
-  mountStart(me, b){ const r = findOrderRow_(b.order); const at = now_(); sh_(SH.orders).getRange(r, ORD.mountAt + 1).setValue("'" + at); return { at }; },
+  /* MNT2 30.11: «Выехали на монтаж» — b.crew (кто едет): каждому «Монтаж» взят/подключён и запущен счётчик; часы монтажа — от выезда */
+  mountStart(me, b){ const r = findOrderRow_(b.order); const at = now_(); sh_(SH.orders).getRange(r, ORD.mountAt + 1).setValue("'" + at);
+    const op = String(b.op || ''), crew = (b.crew || []).map(String).filter((x, i, a) => x && a.indexOf(x) === i && staffById_(x));
+    if (op) crew.forEach(id => { append_(SH.takes, [now_(), id, b.order, op, id === me.id ? 'взял' : 'подключён ' + me.id]); stopWork_(id);
+      append_(SH.time, [Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), id, b.order, op, '', '', '', '', '', '']); if (id !== me.id) taskMsg_(id); });
+    if (crew.length) notifyBosses_('mount', '🚚 Выехали на монтаж: ' + b.order + ' · ' + crew.map(id => (staffById_(id) || [id, id])[1]).join(', ') + '.');
+    return { at }; },
   noteAdd(me, b){ append_(SH.notes, [now_(), b.order, me.id, b.text, b.next ? 'да' : '']); return { at: now_() }; },
   /* ---- руководитель: состав заказа и сроки ---- */
   /* ---- новый заказ из приложения: строка в «Заказах»; состав (группы) добавляется уже в карточке ---- */
@@ -653,7 +659,8 @@ function markOne_(me, b, ex){ let who = me.id;
     const d = ex.find(r => String(r[2]).trim() === String(b.order).trim() && String(r[3]) === String(b.grp) && String(r[4]) === String(b.op) && String(r[5]) === String(b.unit));
     if (d) return { row: d[12], dup: true }; }
   if (b.auto && b.who && staffById_(b.who)) who = String(b.who);   // автоотметка по станку — исполнитель оператор станка
-  const line = [now_(), who, b.order, b.grp, b.op, b.unit, b.pct, b.amount, 0, b.partner || '', b.mode || '', ''], row = append_(SH.marks, line);
+  const dt = b.mode === 'boss' && /^\d{4}-\d\d-\d\d$/.test(String(b.date || '')) && String(b.date) <= today_() ? String(b.date) + ' ' + hm_() : now_();   // MNT2 30.11: закрытие за других — реальная дата сдачи операции
+  const line = [dt, who, b.order, b.grp, b.op, b.unit, b.pct, b.amount, 0, b.partner || '', b.mode || '', ''], row = append_(SH.marks, line);
   if (ex) ex.push(line.concat([row])); return { row, at: hm_() }; }
 function staffById_(id){ return read_(SH.staff, 2, 7).find(r => String(r[0]) === String(id)); }
 function opName_(order, key){ const p = String(key).split('.'), grp = p[0], code = p[1]; if (code === 'sborka_obj') return 'Сборка на объекте';
