@@ -43,6 +43,7 @@ with sync_playwright() as p:
     t = E("() => document.querySelector('.rgh[data-k=\"o:Л 1811\"]').textContent")
     ck('«сдан» в Job → «8. Выполнен» 🔒, остаток 3 400 подсвечен', '8. Выполнен' in t and '🔒' in t and '3 400' in t.replace(' ', ' ') and E("() => !!document.querySelector('.rgh[data-k=\"o:Л 1811\"] .rgbad')"), t)
     ck('итоги — только с поступлениями: 12 400 / 12 400 / 9 000 / 3 400', E("() => [...document.querySelectorAll('.rgk:not(.sm) b')].map(b => b.textContent.replace(/\\s/g, ''))") == ['12400', '12400', '9000', '3400'])
+    if not pg.locator('.rgh[data-k="p:PRJ1"]').is_visible(): pg.click('.rgls details.fold > summary'); pg.wait_for_timeout(200)   # REG2: пустые — в свёртке
     pg.click('.rgh[data-k="p:PRJ1"]'); pg.wait_for_timeout(300)
     st = E("() => { const c = document.querySelector('.rgc.open'); return [getComputedStyle(c).borderTopColor, getComputedStyle(c.querySelector('.rgh')).backgroundColor]; }")
     ck('раскрытие: тёмно-жёлтая рамка, бледно-жёлтая строка', st == ['rgb(201, 162, 39)', 'rgb(255, 247, 209)'], st)
