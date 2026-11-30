@@ -1601,6 +1601,7 @@ function badges(role){ const b={};
   return b; }
 const badgeHtml = n => n>0?`<i class="tbadge num">${n>99?'99+':n}</i>`:'';
 function render(){
+  try{ if(MARKS&&MARKS.length) MARKS=markDedup(MARKS); }catch(e){}   // MCALC: суммы по отметкам — от текущего фонда (бонус присадки, нормы, % сборки меняются без перезагрузки)
   if(!render._r){ render._r=1; try{ const R=JSON.parse(sessionStorage.getItem('akxRestore')||'null'); if(R){ sessionStorage.removeItem('akxRestore'); render._keep=R.keep||{}; if(R.tab&&TABS[R.role]&&TABS[R.role].some(t=>t[0]===R.tab)&&(R.role==='emp'||IS_BOSS)){ S.role=R.role; S.tab=R.tab; } } }catch(e){} }
   { const sp=document.getElementById('keepsp'); if(sp) sp.style.height='0'; }
   SPREAD=null; computeAlloc();
@@ -3052,7 +3053,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796079236';
+const BUILD='1796080331';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
