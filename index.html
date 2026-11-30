@@ -1085,7 +1085,7 @@ function vToday(){
   if(S.shiftDone) html+=`<div class="tile w shs"><span class="sd"></span><b>Смена закрыта</b><span class="num mute">${S.segs.length>1?segTxt(S.segs):S.startAt+'–'+S.leftAt}</span>${earnTxt}<button class="btn small" data-act="shift">Вернулся</button></div>`;
   else if(S.onShift) html+=`<div class="tile w shs on"><span class="sd"></span><b>На смене с ${S.segs.length?S.segs[S.segs.length-1].s:S.startAt}</b>${late?`<span class="${S.arrLate>5?'warnt':'mute'}">· ${late}</span>`:''}${S.late?'<span class="mute">· вечерняя</span>':''}${earnTxt}</div>`;
   else html+=`<div class="tile w shs"><button class="btn small start" data-act="shift">Начать смену</button><span class="mute">план: ${planTxt}</span>${earnTxt}</div>`;
-  html+=vTakeWork()+(IS_BOSS?vAllWork():'');   // TAKEW 30.11: «Взять работу» по операциям; старый список по заказам — только руководителю (фильтр и «Готово» пачкой)
+  html+=vTakeWork();   // TAKEW 30.11: «Взять работу» по операциям; старый список «Все работы» убран (решение Дмитрия 30.11) — заказ целиком в карточке заказа
   const isMountOp=k=>/\.(kompl|mont|sborka_obj)$/.test(k);
   const taskRows=list=>list.length?`<div class="tlist">${list.map(({o,t},ti)=>{ const {line,op}=findOp(o,t.op);
       const head = ti===0||list[ti-1].o!==o ? `<div class="tgh vwh ${ti?'sep':''}"><span class="won">${oName(o)} ${oCode(o)}</span></div>` : '';
@@ -1237,7 +1237,7 @@ function vStartPick(){ const p=S.startPick; if(!p) return '';
   const tape=(id,arr,cur,act,txt)=>`<div class="ptape" id="${id}">${arr.map(m=>`<button class="pt ${cur===m?'on':''}" data-act="${act}" data-m="${m}">${txt(m)}</button>`).join('')}</div>`;
   if(p.list){ const L=myOpenTasks();
     return `<div class="sheetbg" data-act="pickClose"></div><div class="sheet" role="dialog" aria-label="Чем займёшься"><div class="shd"><b>Чем займёшься?</b><span class="small mute">выбери задачу — время пойдёт в неё</span></div>
-      <div class="plist">${L.map(({o,t})=>{ const f=findOp(o,t.op); return `<button class="pli" data-act="pickTask" data-o="${ORDERS.indexOf(o)}" data-op="${esc(t.op)}"><b>${esc(f.op[1])}</b><span class="small mute">${esc(o.client)} · ${esc(o.product)}</span></button>`; }).join('')||UI.note('Задач нет. Возьми работу в «Все работы».')}</div>
+      <div class="plist">${L.map(({o,t})=>{ const f=findOp(o,t.op); return `<button class="pli" data-act="pickTask" data-o="${ORDERS.indexOf(o)}" data-op="${esc(t.op)}"><b>${esc(f.op[1])}</b><span class="small mute">${esc(o.client)} · ${esc(o.product)}</span></button>`; }).join('')||UI.note('Задач нет. Возьми работу в «Взять работу».')}</div>
       <button class="btn ghost" data-act="pickClose" style="width:100%;margin-top:8px">Позже</button></div>`; }
   const o=ORDERS[+p.o], f=o&&findOp(o,p.op); if(!f||!f.op) return ''; const d=S.pickDelay||0;
   const go=(plan,txt,cls)=>`<button class="btn ${cls}" data-act="workStart" data-o="${p.o}" data-op="${esc(p.op)}" data-plan="${plan}" data-delay="${d}" data-ping="${S.pickPing?1:0}">${txt}</button>`;
@@ -2299,7 +2299,7 @@ function vwOpen(id){ try{ localStorage.setItem('akxViewAuth', JSON.stringify({ a
 function vMountTab(){
   const ml=mountList(), list=ml.filter(x=>!x.fixOnly).map(x=>x.o);
   if(S.mountOrder&&!ml.some(x=>x.id===S.mountOrder)&&DONE.some(d=>d.id===S.mountOrder)) return vMountDone(S.mountOrder);
-  if(!ml.length) return UI.h('Монтаж')+UI.sec('', UI.note('Задач по подготовке и монтажу нет. Взять их можно в «Все работы» на экране «Сегодня».'))+vDoneMounts();
+  if(!ml.length) return UI.h('Монтаж')+UI.sec('', UI.note('Задач по подготовке и монтажу нет. Взять их можно в «Взять работу» на экране «Сегодня».'))+vDoneMounts();
   if(!S.mountOrder||!ml.some(x=>x.id===S.mountOrder)) S.mountOrder=ml[0].id;
   const cur=ml.find(x=>x.id===S.mountOrder); if(cur.fixOnly) return vMountDone(cur.id);
   const o=ORDERS.find(x=>x.id===S.mountOrder), oi=ORDERS.indexOf(o), line=o.lines.find(l=>l.cat==='korpus');
@@ -2376,25 +2376,6 @@ function wfGet(){ if(!S.wf){ let v=null; try{ v=JSON.parse(localStorage.getItem(
 function wfSave(){ try{ localStorage.setItem('akx_wf', JSON.stringify(S.wf)); }catch(e){} }
 const PRIS_AFTER=['sborka','sborka_obj','kompl','mont'];   // допущение: сборка, комплектовка и монтаж — после присадки
 const lowMe = k => { const l=skillLv(ME,k); return l!=null&&l<=1; };   // навык 0–1: сам не берёт, просится помощником
-function vAllWork(){   // AW2 30.11: «Все работы» руководителя — новый стиль: заказ → операции «название · ₾ · кто / Беру»; без часов; фильтра нет (работы уже сгруппированы в «Взять работу»); готовые не показываются
-  const mine=ORDERS.filter(o=>o.team.includes(ME)).sort((a,b)=>(a.ship||'9')<(b.ship||'9')?-1:1); let left=0;
-  const body=mine.map(o=>{ const oi=ORDERS.indexOf(o); let oLeft=0;
-    const groups=o.lines.map(l=>{ const c=catL(l)[l.cat], ops=opsOf(o,l);
-      const rows=ops.map(op=>{ const k=l.cat+'.'+op[0], p=l.prog[op[0]]||0; if(p>=100) return '';
-        const who=takenBy(o,k), pl=PLANNED[o.id+'|'+k], amt=payParts(opAmount(o,l,op),op,prisPct(o,l,op)).fix*(1-p/100); oLeft+=amt;
-        const wait=l.cat==='korpus'&&PRIS_AFTER.includes(op[0])&&(l.prog.pris||0)<100&&ops.some(x=>x[0]==='pris');
-        const own=o.tasks.find(t=>t.op===k&&(t.self||t.row)), cancel=own?`<button class="awx" data-act="untake" data-o="${oi}" data-op="${k}" title="${own.self?'Отменить взятое':'Отказаться'}">✕</button>`:'';
-        const act = who===ME ? '<span class="aws me">моя</span>'+cancel
-          : !who&&pl ? `<span class="aws">${pl.who===ME?'моя':esc(PEOPLE[pl.who]||pl.who)} · ${dayDiff(pl.date)===1?'завтра':dShort(pl.date)}</span>`
-          : who ? `<span class="aws">${esc(PEOPLE[who]||who)}</span>`
-          : lowMe(k) ? `<button class="btn small ghost" data-act="askJoin" data-o="${oi}" data-op="${k}">Попроситься</button>` : `<button class="btn small take" data-act="take" data-o="${oi}" data-op="${k}">Беру</button>`;
-        return `<div class="awr"><span class="awn">${esc(op[1])}${wait?' <span class="mute">⏳</span>':''}${p>0?` <span class="mute num">${Math.round(p)}%</span>`:''}</span><span class="tks num">${fmt0(amt)} ₾</span>${act}</div>`; }).join('');
-      return rows?`<div class="awg"><div class="awgh">${esc(c.name)}</div>${rows}</div>`:''; }).join('');
-    if(!groups) return ''; left+=oLeft;
-    const sh=o.ship?`<span class="aww ${o.ship<iso(TODAY)?'bad':''}">${o.hard?'! ':''}${dWhen(o.ship)}</span>`:'';
-    return `<details class="wo aw" ${S.openWork===o.id?'open':''} data-wo="${esc(o.id)}"><summary><span class="awt"><b>${esc(o.client)}</b> <span class="mute">${esc(o.product)}</span></span>${sh}<span class="tks num">${fmt0(oLeft)} ₾</span>${svgChev}</summary>${groups}</details>`; }).join('');
-  return `<details class="tile w awtile" ${S.workOpen?'open':''}><summary class="k"><span class="l">Все работы · по заказам${svgChev}</span><span class="v num">${fmt0(left)} ₾</span></summary><div class="fb">${body||UI.note('Открытых работ нет')}</div></details>`;
-}
 
 /* ============ BLOCK: РЕЕСТР — расчёты с клиентами (руководитель / администратор; Дмитрий 21.11.2026) ============
    Те же данные, что в конструкторе Akrix (окно ₾): сервер finList отдаёт строки реестра, посчитанные finReg_ (BLOCK FIN2) — статус, общая, цех, аванс, оплата, остаток.
@@ -2936,7 +2917,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796000741';
+const BUILD='1796001048';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 

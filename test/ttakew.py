@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.click('details.tko[data-tko="korpus.razg"] [data-act=take]'); pg.wait_for_timeout(900)
     ck('«Беру» → задача у меня, в «Взять работу» «Разгрузка» стала серой', E("() => ORDERS[0].tasks.some(t => t.op === 'korpus.razg')") and E("() => REQ.some(q => q.action === 'take' && q.op === 'korpus.razg')") and 'Разгрузка' in pg.inner_text('.tkflat'), E("() => REQ.map(q=>q.action)"))
     ck('раскрытие групп помнится после перерисовки', pg.locator('details.tkg[data-tkg=shpon][open]').count() == 1)
-    ck('старый список «Все работы» (фильтр, «Готово» пачкой) — только у руководителя', E("() => IS_BOSS") == (pg.locator('details.wo').count() > 0 or 'Все работы' in pg.inner_text('body')) and E("() => { IS_BOSS = false; const h = vToday(); IS_BOSS = true; return !h.includes('Все работы') && h.includes('Взять работу'); }"))
+    ck('старого «Все работы» нет ни у кого (30.11)', 'Все работы' not in pg.inner_text('#view') and pg.locator('details.wo').count() == 0)
     ck('без часов в плитке', ' ч' not in pg.inner_text('details.tkw').replace('Подготовка', ''))
     pg.screenshot(path='/tmp/takew.png', full_page=False)
     ck('без ошибок', not errs, errs[:3])
