@@ -901,7 +901,7 @@ function build(D){
   { const last={}; D.takes.forEach(r=>{ if(String(r[4]).indexOf('доли ')===0) return; last[String(r[2]).trim()+'|'+r[3]+'|'+r[1]]=String(r[4]); });
     Object.entries(last).forEach(([k,act])=>{ const [oid,op,who]=k.split('|'); if(act==='взял'||act.startsWith('подключ')) addP(oid,op,who); }); }
   // отметки → прогресс и «сделано сегодня»
-  MARKS=markDedup(D.marks); S.todayLines=[]; S.todayEarned=0;   // MDUP 01.12: дубли и сверх 100% операции — в деньгах не считаются
+  MARKS=markDedup(D.marks); S.todayLines=[]; S.todayEarned=0;   // MCALC 01.12: суммы — от фонда операции
   PARTS={}; (D.parts||[]).forEach(([oid,mod,key,g])=>{ const k=oid+'|'+g+'|'+mod; (PARTS[k]=PARTS[k]||[]).push(key); });   // детали модуля по группе (из конструктора)
   DRILLED={}; (D.drilled||[]).forEach(([oid,key,op,end,mk])=>{ DRILLED[oid+'|'+key]={op, end, hand:mk==='hand'}; });   // журнал станка: отсверленные детали
   FIXES=(D.fixes||[]).map(r=>({at:String(r[0]), order:String(r[1]).trim(), by:String(r[2]), text:String(r[3]), type:String(r[4]||'хвост'), st:String(r[5]||'открыта'), doneAt:String(r[6]||''), doneBy:String(r[7]||''), who:String(r[8]||''), pay:num(r[9])||0, row:r[11]}));
@@ -1497,27 +1497,23 @@ function orderRegistry(){ const L=[...ORDERS].sort(byShip); let F=0;
       <span class="num ${tone}">${sh?dWhen(sh):'—'}</span><span class="num">${Math.round(st.fact)}%</span><span class="num">${fmt0(o.cost||st.fund)}</span></button>`+(op?`<div class="regc">${orderBodyBoss(o)}</div>`:''); }).join('');
   return `<div class="t1c"><div class="t1r th wO"><span>Заказ</span><span>отгрузка</span><span>готово</span><span>₾</span></div>${rows}<div class="t1r tt wO"><span>${L.length} в работе</span><span></span><span></span><span class="num">${fmt0(L.reduce((a,o)=>a+(o.cost||orderStats(o).fund),0))}</span></div></div>`; }
 /* выполненные (статус «сдан»): свёрнуто одной шапкой; внутри — кто сколько заработал */
-/* ============ BLOCK: MDUP (01.12) — двойные отметки не дают денег сверх фонда операции.
-   По порядку записи: тот же модуль второй раз — 0; после «Весь объём» — 0; сумма долей операции выше 100% — срезается до остатка. Премии и доделки не трогаются. ============ */
-let MARKDUP=[];
-function markDedup(rows){ MARKDUP=[]; const st={};
-  return rows.map(r=>{ const op=String(r[4]); if(op==='premia'||/^fix/.test(op)) return r; const k=String(r[2]).trim()+'|'+r[3]+'|'+op, u=String(r[5]), pct=num(r[6])||0, a=num(r[7])||0;
-    const x=st[k]||(st[k]={u:new Set(), sum:0, whole:false}); let ok=pct;
-    if(x.whole||x.u.has(u)) ok=0; else if(/^Весь объём/.test(u)) ok=Math.max(0,100-x.sum); else ok=Math.max(0,Math.min(pct,100.5-x.sum));   // 0,5% — округление долей модулей
+/* ============ BLOCK: MCALC (01.12) — деньги по отметкам считаются от фонда, а не от записанной суммы.
+   Сумма строки = сумма операции (по текущему фонду) × принятая доля. Доля по порядку записи: тот же модуль второй раз — 0; после «Весь объём» — 0;
+   всё вместе по операции — не больше 100%. Итог по операции никогда не больше её суммы; заказ — не больше фонда. Премии, доделки, сданные заказы — как записаны. ============ */
+function markDedup(rows){ const st={};
+  return rows.map(r=>{ const op=String(r[4]); if(op==='premia'||/^fix/.test(op)) return r;
+    const oid=String(r[2]).trim(), o=oById(oid), f=o&&findOp(o,r[3]+'.'+op); if(!f||!f.op||!f.line) return r;   // заказа/операции нет в работе — как записано
+    const k=oid+'|'+r[3]+'|'+op, u=String(r[5]), pct=num(r[6])||0, x=st[k]||(st[k]={u:new Set(), sum:0, whole:false}); let ok;
+    if(x.whole||x.u.has(u)) ok=0; else if(/^Весь объём/.test(u)) ok=Math.max(0,100-x.sum); else ok=Math.max(0,Math.min(pct,100-x.sum));
     x.u.add(u); if(/^Весь объём/.test(u)) x.whole=true; x.sum+=ok;
-    if(ok>=pct-0.01||!a) return r;
-    const na=pct>0?a*ok/pct:0; MARKDUP.push({row:r[12], order:String(r[2]).trim(), op:r[3]+'.'+op, unit:u, who:String(r[1]), cut:a-na, full:ok<=0.01});
-    const c=r.slice(); c[7]=Math.round(na*100)/100; return c; }); }
-function dupNote(oid){ const L=MARKDUP.filter(d=>d.order===oid); if(!L.length) return ''; const o=oById(oid), sum=L.reduce((a,d)=>a+d.cut,0), full=L.filter(d=>d.full&&d.row);
-  const nm=[...new Set(L.map(d=>{ const f=o&&findOp(o,d.op); return f&&f.op?f.op[1]:d.op; }))];
-  return `<div class="flag warn">Двойные отметки (${L.length}): ${esc(nm.slice(0,4).join(', '))}${nm.length>4?'…':''} — ${fmt0(sum)} ₾ не считаются${IS_BOSS&&full.length?` <button class="btn small ghost" data-act="dupClear" data-o="${esc(oid)}">Снять лишние (${full.length})</button>`:''}</div>`; }
-/* ============ END BLOCK: MDUP ============ */
+    const c=r.slice(); c[7]=payParts(opAmount(o,f.line,f.op)*ok/100, f.op, prisPct(o,f.line,f.op)).fix; return c; }); }
+/* ============ END BLOCK: MCALC ============ */
 function orderFund(oid){ const by={}; MARKS.forEach(m=>{ if(String(m[2]).trim()!==oid) return; const sh=shares(oid, m[3]+'.'+m[4], String(m[1]), String(m[9]||''), String(m[10]||'')), a=num(m[7])||0;
     Object.entries(sh).forEach(([p,k])=>{ by[p]=(by[p]||0)+a*k; }); }); return by; }
 function closeSummary(o){ const by=orderFund(o.id), left=[]; o.lines.forEach(l=>opsOf(o,l).forEach(op=>{ if((l.prog[op[0]]||0)<100) left.push(op[1]); }));
   const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([p,v])=>UI.row(esc(PEOPLE[p]||p),'',`<b class="num">${fmt0(v)} ₾</b>`)).join('');
   return `<div class="pbox" style="margin-top:10px"><div class="pbh"><b>Проверь перед закрытием</b><span class="num">${fmt0(Object.values(by).reduce((a,b)=>a+b,0))} ₾</span></div>
-    ${dupNote(o.id)}${left.length?`<div class="flag warn">Не отмечено ${left.length}: ${esc([...new Set(left)].slice(0,6).join(', '))}${left.length>6?'…':''}</div>`:''}${rows?UI.list(rows):UI.note('Начислений нет')}
+    ${left.length?`<div class="flag warn">Не отмечено ${left.length}: ${esc([...new Set(left)].slice(0,6).join(', '))}${left.length>6?'…':''}</div>`:''}${rows?UI.list(rows):UI.note('Начислений нет')}
     <div class="small mute">После закрытия эти суммы станут «к выплате». Ошибся — заказ можно вернуть в работу из «Выполненных».</div></div>`; }
 function ao_(p,oid){ const o=accOrders(p).list.find(x=>x.id===oid); if(!o) return ''; const r=o.acc-o.paid; return r<=0.5?chip('ok','выплачено'):(o.paid>0.5?'выплачено '+fmt0(o.paid)+' ₾ · ':'')+'остаток '+fmt0(r)+' ₾'; }
 function vDoneOrders(){ if(!DONE.length) return '';
@@ -2708,7 +2704,6 @@ document.addEventListener('click',e=>{
     (dl?api('workStart',{order:o.id, op:b.dataset.op, plan, delay:dl, ping}):obSend('workStart',{order:o.id, op:b.dataset.op, plan, delay:dl, ping},{order:o.id, op:b.dataset.op})).catch(fail);   /* OUTBOX */ toast((dl?'Старт в '+atTxt(dl)+(ping?' · напомню':''):'Приступил')+(plan?' · спрошу через '+planTxt(plan):'')); }
   if(a==='workStop'){ stopWork(); toast('Пауза'); }
   if(a==='obFix'||a==='obFixStop'){ obFix(a==='obFix'); return; }   // OUTBOX
-  if(a==='dupClear'){ const L=MARKDUP.filter(d=>d.order===b.dataset.o&&d.full&&d.row); if(!L.length) return; Promise.all(L.map(d=>api('unmark',{row:d.row}))).then(()=>{ toast('Снято лишних: '+L.length); reload(); }).catch(fail); return; }   // MDUP
   if(a==='obDrop'){ obSet(null); S.obLost=null; render(); return; }
   if(a==='shMode'){ S.shMode=b.dataset.v; try{ localStorage.setItem('akxShMode',S.shMode); }catch(e){} }   // доли: ввод в % или ₾
   if(a==='lineUndo'){ tickWhole(+b.dataset.o, b.dataset.op, false); render(); }   // TODAY2: снять свою отметку операции из «Сделано сегодня»
@@ -3004,7 +2999,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796071144';
+const BUILD='1796071737';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
