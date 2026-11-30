@@ -384,7 +384,8 @@ const API = {
   /* BUYED 30.11: правка позиции закупки — руководитель или тот, кто добавил */
   buyEdit(me, b){ const s = sh_(SH.buy), row = +b.row; if (!(row >= 2) || row > s.getLastRow()) throw new Error('Нет строки'); const r = s.getRange(row, 1, 1, 8).getValues()[0];
     if (!isBoss_(me.id) && String(r[1]) !== me.id) throw new Error('Править может руководитель или тот, кто добавил'); const n = String(b.name || '').trim(); if (!n) throw new Error('Впиши позицию');
-    s.getRange(row, 4, 1, 2).setValues([[n, b.qty ? "'" + String(b.qty) : '']]); s.getRange(row, 7, 1, 2).setValues([[now_(), me.id]]); return {}; },
+    s.getRange(row, 4, 1, 2).setValues([[n, b.qty ? "'" + String(b.qty) : '']]); if (b.order !== undefined && b.order !== null) s.getRange(row, 3).setValue(String(b.order).trim());   // BUY2 01.12: заказ из карточки
+    s.getRange(row, 7, 1, 2).setValues([[now_(), me.id]]); return {}; },
   /* BUYDRAG 30.11: порядок и группы закупки (перетаскивание) — колонки I «группа», J «порядок»; пачкой */
   buyOrder: bossOnly_(function(me, b){ const s = sh_(SH.buy), L = (b.items || []).slice(0, 300), last = s.getLastRow();
     if (!String(s.getRange(1, 9).getValues()[0][0] || '')) s.getRange(1, 9, 1, 2).setValues([['группа', 'порядок']]);

@@ -588,6 +588,22 @@ body{padding-top:calc(6px + var(--tg-safe-area-inset-top,0px) + var(--tg-content
 
 .buyrow #buy-q{flex:none;width:60px} .buyrow select{flex:none;width:76px}
 .cadd>*{min-width:0} .cadd .btn{flex:none}
+.badd{display:flex;gap:6px} .badd input{min-width:0} .bqw{position:relative;width:84px;flex:none;display:flex} .bqw input{width:100%;padding-right:34px} .bqw i{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute);font-size:13px;pointer-events:none;opacity:0} .bqw:focus-within i,.bqw.has i{opacity:1}
+.badd-b{border:0;border-radius:10px;background:var(--acc);color:var(--acc-ink);font:inherit;font-weight:700;padding:0 14px;font-size:18px;flex:none}
+.bhead{display:flex;font-size:11px;color:var(--mute);padding:2px 4px 6px;border-bottom:1px solid var(--line)} .bhead span:first-child{flex:1} .bhq{width:64px;text-align:right} .bhc{width:42px;text-align:center}
+#view .brw{position:relative;overflow:hidden;border-bottom:1px solid var(--line);touch-action:pan-y}
+#view .bund{position:absolute;inset:0;display:flex;font-weight:600;font-size:13px} .bund .l{background:#2f6fd6;color:#fff;display:flex;align-items:center;padding:0 16px;flex:1} .bund .r{background:var(--bad);color:#fff;display:flex;align-items:center;justify-content:flex-end;padding:0 16px;flex:1}
+#view .bfg{position:relative;background:var(--tile);display:flex;align-items:center;gap:8px;min-height:38px;padding:0 4px;transition:transform .18s;user-select:none} #view .bfg.drag{transition:none}
+.bhz{position:absolute;left:0;top:0;bottom:0;width:36px;cursor:grab;touch-action:none;z-index:1}
+#view .bnm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:16px}
+#view .bqt{flex:none;min-width:56px;text-align:right;font-size:14.5px}
+#view .ordered .bnm,#view .ordered .bqt{color:#2f6fd6} #view .got .bnm,#view .got .bqt{color:#a3a8b3;font-weight:500}
+.bcb2{flex:none;width:26px;height:26px;border:1.5px solid var(--line);border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;padding:0;margin:0 8px} .bcb2.on{background:var(--ok);border-color:var(--ok)} .bcb2:disabled{opacity:.6}
+.bdel{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--bad);z-index:2} .bdel button{border:0;border-radius:8px;font:inherit;font-weight:700;padding:7px 10px} .bdel .y{background:#fff;color:var(--bad)} .bdel .n{background:transparent;color:#fff}
+.bmv{opacity:.5} .bins{height:2px;background:var(--acc)}
+.bcard{background:var(--bg);padding:8px 8px 10px;border-bottom:1px solid var(--line)} .bcard .bsub{font-size:11.5px;color:var(--mute);margin-bottom:6px} .bcard .bf{display:flex;gap:6px;margin-bottom:6px}
+.bcard input,.bcard select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px;background:#fff;min-width:0} .ben{flex:1} .beq{width:72px;text-align:right} .beu{width:84px} .beo{flex:1}
+.bfold{padding:10px 4px;color:var(--mute);border-bottom:1px solid var(--line);cursor:pointer} .bcanc2{display:flex;align-items:center;gap:8px;padding:6px 4px;color:var(--mute);border-bottom:1px dashed var(--line)} .bcanc2 s{flex:1} .bcanc2 button{border:0;background:none;font-size:16px;color:var(--mute)}
 .bdd-wrap{position:relative;flex:1 1 0;min-width:0;display:flex} .bdd-wrap input{flex:1;min-width:0;width:100%}
 .bdd{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);max-height:260px;overflow-y:auto}
 .bdd button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:14px;color:var(--ink)}
@@ -827,7 +843,7 @@ document.addEventListener('keydown',e=>{ const t=e.target; if(e.key==='Backspace
    После успешной отправки формы вызвать formDone(id…) — тогда поле придёт пустым/новым. */
 let KEEP_DROP=new Set();
 document.addEventListener('input',e=>{ const t=e.target; if(t&&t.id&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.closest('#view')) t.dataset.dirty='1'; },true);
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button[data-act]'); if(!b||!b.closest('#view')||!b.classList.contains('btn')||b.classList.contains('ghost')) return; /* только основные кнопки (отправка), не чипы и не «ghost» */ const sec=b.closest('section,.tile,details,tr,.pbox'); if(!sec) return;   // KEEP2: кнопка действия «забирает» поля своего блока — после отправки они не возвращаются
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button[data-act]'); if(!b||!b.closest('#view')||!(b.classList.contains('btn')||b.classList.contains('badd-b'))||b.classList.contains('ghost')) return; /* только основные кнопки (отправка), не чипы и не «ghost» */ const sec=b.closest('section,.tile,details,tr,.pbox'); if(!sec) return;   // KEEP2: кнопка действия «забирает» поля своего блока — после отправки они не возвращаются
   sec.querySelectorAll('[data-dirty][id]').forEach(el=>KEEP_DROP.add(el.id)); if(b.dataset.act==='buyAdd') ['buy-n','buy-q','buy-u','buy-o'].forEach(id=>KEEP_DROP.add(id)); },true);
 document.addEventListener('change',e=>{ const t=e.target; if(t&&t.id&&t.tagName==='SELECT'&&t.closest('#view')) t.dataset.dirty='1'; },true);
 function formDone(...ids){ ids.forEach(id=>KEEP_DROP.add(id)); }
@@ -2370,46 +2386,74 @@ function vMountDone(id){ const d=DONE.find(x=>x.id===id)||{client:oClient(id), p
 
 /* ============ BLOCK: ЗАКУПКА (добавляют все, статус ведёт руководитель / администратор) ============ */
 const BUY_ST={'нужно':'warn','заказано':'n','получено':'ok','отменено':'n'};
-function vBuy(){   // BUYT 30.11 (Дмитрий, вариант Б): закупка — плотная таблица «что · кол-во · зак. · пол.»; заказ и кто запросил — по касанию названия; ✕ — там же
-  const ro=!IS_BOSS, cb=(x,v,on)=>`<button class="bcb ${on?'on':''} ${v==='получено'?'g':''}" ${ro?'disabled':''} data-act="buyTick" data-row="${x.row}" data-v="${v}" aria-pressed="${on}" aria-label="${v}">${on?'✓':''}</button>`;
-  const row=x=>{ const zak=x.status==='заказано'||x.status==='получено', pol=x.status==='получено', op=S.buyOpen===String(x.row), arm=S.buyDel===String(x.row), can=IS_BOSS||x.by===ME;   // BUYED 30.11: правка по касанию названия; ✕ — справа, отдельно, с подтверждением
-    const del=IS_BOSS&&!pol?`<td class="bdl"><button class="bxd ${arm?'arm':''}" data-act="buyDel" data-row="${x.row}" aria-label="${arm?'Точно отменить':'Отменить позицию'}">${arm?'Да?':'✕'}</button></td>`:'<td class="bdl"></td>';
-    const ed=op?`<tr class="bedit"><td colspan="5"><div class="bsub">${x.order?'заказ: '+esc(oLabel(x.order)):'для цеха'} · запросил ${esc(PEOPLE[x.by]||x.by)} · ${x.at.slice(8,10)}.${x.at.slice(5,7)}</div>${can?`<div class="bef"><input id="be-n" value="${esc(x.name)}" aria-label="Что"><input id="be-q" value="${esc(x.qty)}" aria-label="Кол-во" placeholder="кол."><button class="btn small" data-act="buyEdit" data-row="${x.row}">Сохранить</button></div>`:''}</td></tr>`:'';
-    return `<tr class="${op?'on':''} ${arm?'armd':''}" data-brow="${x.row}"><td class="bn" data-act="buyOpen" data-row="${x.row}">${IS_BOSS&&!pol?`<span class="bhd" data-drag="${x.row}" aria-label="Перетащить">⠿</span>`:''}<b>${esc(x.name)}</b></td><td class="bq num">${esc(x.qty)}</td><td>${cb(x,'заказано',zak)}</td><td>${cb(x,'получено',pol)}</td>${del}</tr>${ed}`; };
-  /* BUYFIX 30.11 (Дмитрий): в пределах сессии галки не пересортировывают список — строки стоят на местах; «пол.» уходит в «Получено» при следующем открытии приложения */
+/* ============ BLOCK: BUY2 (01.12, превью Дмитрия v9) — закупка строками: свайп вправо — «заказано» (синий текст), ещё раз — снять;
+   свайп влево — удалить с подтверждением; одна галка «пол.» (серый текст); касание названия — карточка (что, кол-во + единица, заказ);
+   перетаскивание — за левые 36 px строки; сверху «что · кол-во (единица фоном) · ＋», Enter. Единицы запоминаются по истории. Свайпы, галка, порядок — руководитель. ============ */
+const BUY_U=['шт','уп','компл','л','кг','м','м²','лист'];
+const qSplit=q=>{ const m=String(q||'').trim().match(/^([\d.,]+)\s*(.*)$/); return m?{n:m[1], u:m[2].trim()}:{n:String(q||'').trim(), u:''}; };
+function buyUnitMem(){ const M={}; BUY.slice().sort((a,b)=>a.at<b.at?-1:1).forEach(x=>{ const u=qSplit(x.qty).u; if(!u) return; const n=x.name.trim().toLowerCase(); M['='+n]=u; M[n.split(/\s+/)[0]]=u; }); return M; }
+function unitFor(name){ const n=String(name||'').trim().toLowerCase(); if(!n) return 'шт'; const M=buyUnitMem(); return M['='+n]||M[n.split(/\s+/)[0]]||'шт'; }
+function vBuy(){
+  const boss=IS_BOSS;
   const bk=x=>String(x.row||'')+'|'+x.name+'|'+x.at, live=x=>x.status==='нужно'||x.status==='заказано';
   const fresh=BUY.filter(live).sort((a,b)=>a.status===b.status?(a.at<b.at?1:-1):a.status==='нужно'?-1:1).map(bk);
-  if(!S.buyOrd){ S.buyOrd=fresh; } else { const nw=fresh.filter(k=>!S.buyOrd.includes(k)); if(nw.length) S.buyOrd=nw.concat(S.buyOrd); }
+  if(!S.buyOrd){ S.buyOrd=fresh; } else { const nw=fresh.filter(k=>!S.buyOrd.includes(k)); if(nw.length) S.buyOrd=nw.concat(S.buyOrd); }   // BUYFIX: в сессии строки стоят на местах
   const byK=new Map(BUY.map(x=>[bk(x),x])), act0=S.buyOrd.map(k=>byK.get(k)).filter(x=>x&&x.status!=='отменено');
-  /* BUYDRAG2 30.11 (Дмитрий): без групп — только ручной порядок перетаскиванием ⠿; без порядка (новые) — сверху */
   const act=act0.filter(x=>!x.ord).concat(act0.filter(x=>x.ord).sort((a,b)=>a.ord-b.ord));
   const done=BUY.filter(x=>x.status==='получено'&&!S.buyOrd.includes(bk(x))).sort((a,b)=>a.upd<b.upd?1:-1).slice(0,20);
-  const head=`<thead><tr><th>что · ${act.length}</th><th>кол-во</th><th>зак.</th><th>пол.</th><th></th></tr></thead>`;
-  const canc=IS_BOSS?BUY.filter(x=>x.status==='отменено').sort((a,b)=>a.upd<b.upd?1:-1).slice(0,15):[];
-  const tbl=`<table class="btab">${head}<tbody>${act.map(row).join('')||'<tr><td colspan="5" class="mute">Список пуст</td></tr>'}</tbody>${done.length?`<tbody><tr class="bdone"><td colspan="5" data-act="buyDone">Получено <b class="num">${done.length}</b> ${S.buyDone?'▾':'›'}</td></tr>${S.buyDone?done.map(row).join(''):''}</tbody>`:''}${canc.length?`<tbody><tr class="bdone"><td colspan="5" data-act="buyCanc">Отменено <b class="num">${canc.length}</b> ${S.buyCanc?'▾':'›'}</td></tr>${S.buyCanc?canc.map(x=>`<tr class="bcanc"><td colspan="4"><s>${esc(x.name)}</s> <span class="mute">${esc(x.qty)}</span></td><td class="bdl"><button class="bxd" data-act="buySet" data-row="${x.row}" data-v="нужно" aria-label="Вернуть">↺</button></td></tr>`).join(''):''}</tbody>`:''}</table>`;
-  return UI.h('Закупка')+UI.sec('Добавить', `
-      <div class="cadd buyrow"><div class="bdd-wrap"><input id="buy-n" type="text" autocomplete="off" placeholder="что купить — выбрать или новое"><div id="buy-dd" class="bdd" hidden></div></div><input id="buy-q" type="text" inputmode="decimal" placeholder="кол."><select id="buy-u">${['шт','уп','компл','л','кг','м','м²','лист'].map(u=>`<option>${u}</option>`).join('')}</select></div>
-      <div class="cadd"><select id="buy-o"><option value="">для цеха (без заказа)</option>${ORDERS.map(o=>`<option value="${esc(o.id)}">${esc(o.client)} · ${esc(o.product)}</option>`).join('')}</select><button class="btn small" data-act="buyAdd">Добавить</button></div>`)+
-    UI.sec('', tbl+`<div class="sklg">${ro?'Отмечает руководитель. ':''}«пол.» — в «Получено» при следующем открытии. Касание по названию — правка. ⠿ — перетащить. ✕ — отменить (два касания).</div>`);
+  const canc=boss?BUY.filter(x=>x.status==='отменено').sort((a,b)=>a.upd<b.upd?1:-1).slice(0,15):[];
+  const card=x=>{ const can=boss||x.by===ME, q=qSplit(x.qty), u=q.u||unitFor(x.name);
+    return `<div class="bcard" data-bcard="${x.row}"><div class="bsub">${x.order?'заказ: '+esc(oLabel(x.order)):'для цеха'} · запросил ${esc(PEOPLE[x.by]||x.by)} · ${x.at.slice(8,10)}.${x.at.slice(5,7)}</div>${can?`
+      <div class="bf"><input id="be-n" class="ben" value="${esc(x.name)}" aria-label="Что"></div>
+      <div class="bf"><input id="be-q" class="beq" inputmode="decimal" value="${esc(q.n)}" placeholder="кол." aria-label="Кол-во"><select id="be-u" class="beu">${[...new Set(BUY_U.concat(u?[u]:[]))].map(v=>`<option ${v===u?'selected':''}>${esc(v)}</option>`).join('')}</select><select id="be-o" class="beo"><option value="">для цеха</option>${ORDERS.map(o=>`<option value="${esc(o.id)}" ${o.id===x.order?'selected':''}>${esc(o.client)} · ${esc(o.product)}</option>`).join('')}</select></div>
+      <div class="bf" style="justify-content:flex-end"><button class="btn small" data-act="buyEdit" data-row="${x.row}">Сохранить</button></div>`:''}</div>`; };
+  const row=x=>{ const ord=x.status==='заказано', got=x.status==='получено', arm=S.buyDel===String(x.row);
+    return `<div class="brw ${ord?'ordered':''} ${got?'got':''}" data-brow="${x.row}">${boss?`<div class="bund"><span class="l">${ord?'Снять «заказано»':'Заказано'}</span><span class="r">Удалить</span></div>`:''}
+      <div class="bfg">${boss?'<span class="bhz" data-bh="1"></span>':''}<span class="bnm">${esc(x.name)}</span><span class="bqt num">${esc(x.qty)}</span><button class="bcb2 ${got?'on':''}" ${boss?'':'disabled'} data-act="buyGot" data-row="${x.row}" aria-pressed="${got}" aria-label="получено">${got?'✓':''}</button></div>
+      ${arm?`<div class="bdel"><button class="n" data-act="buyDelNo">Нет</button><button class="y" data-act="buyDelYes" data-row="${x.row}">Удалить?</button></div>`:''}</div>${S.buyOpen===String(x.row)?card(x):''}`; };
+  const list=`<div class="bhead"><span>что · ${act.length}</span><span class="bhq">кол-во</span><span class="bhc">пол.</span></div><div id="buy-list">${act.map(row).join('')||'<div class="mute" style="padding:10px 4px">Список пуст</div>'}</div>`
+    +(done.length?`<div class="bfold" data-act="buyDone">Получено ${done.length} ${S.buyDone?'▾':'›'}</div>${S.buyDone?done.map(row).join(''):''}`:'')
+    +(canc.length?`<div class="bfold" data-act="buyCanc">Отменено ${canc.length} ${S.buyCanc?'▾':'›'}</div>${S.buyCanc?canc.map(x=>`<div class="bcanc2"><s>${esc(x.name)}</s><span class="mute">${esc(x.qty)}</span><button data-act="buySet" data-row="${x.row}" data-v="нужно" aria-label="Вернуть">↺</button></div>`).join(''):''}`:'');
+  return UI.h('Закупка')+`<div class="tile w"><div class="badd"><div class="bdd-wrap"><input id="buy-n" type="text" autocomplete="off" placeholder="что купить"><div id="buy-dd" class="bdd" hidden></div></div><span class="bqw"><input id="buy-q" type="text" inputmode="decimal" placeholder="кол."><i id="buy-uo"></i></span><button class="badd-b" data-act="buyAdd" aria-label="Добавить">＋</button></div></div>`
+    +`<div class="tile w">${list}</div>`;
 }
-
-/* ============ BLOCK: BUYDRAG (30.11) — перетаскивание строк закупки пальцем/мышью за ⠿ по порядку (без групп); порядок пишется на сервер (buyOrder) ============ */
-(function(){ let D=null;
-  const clear=()=>document.querySelectorAll('.btab .dra,.btab .drb,.btab .drg').forEach(e=>e.classList.remove('dra','drb','drg'));
-  const target=(x,y)=>{ const el=document.elementFromPoint(x,y), tr=el&&el.closest&&el.closest('.btab tbody:first-of-type tr[data-brow]'); return tr; };
-  document.addEventListener('pointerdown',e=>{ const h=e.target.closest&&e.target.closest('.bhd[data-drag]'); if(!h||!IS_BOSS) return; e.preventDefault(); e.stopPropagation();
-    const tr=h.closest('tr'); D={row:h.dataset.drag, tr, y0:e.clientY}; tr.classList.add('drg'); try{ h.setPointerCapture(e.pointerId); }catch(_){} },true);
-  document.addEventListener('pointermove',e=>{ if(!D) return; e.preventDefault(); clear(); D.tr.classList.add('drg'); const t=target(e.clientX,e.clientY); D.t=null; if(!t||t===D.tr) return;
-    const r=t.getBoundingClientRect(), below=e.clientY>r.top+r.height/2; t.classList.add(below?'drb':'dra'); D.t=t; D.below=below; },{passive:false});
-  document.addEventListener('pointerup',()=>{ if(!D) return; const d=D; D=null; clear(); if(!d.t) return; buyMove(d.row, d.t, d.below); },true);
-  document.addEventListener('pointercancel',()=>{ D=null; clear(); },true);
-  document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.bhd')){ e.preventDefault(); e.stopPropagation(); } },true);
+function buyUo(){ const n=document.getElementById('buy-n'), q=document.getElementById('buy-q'), u=document.getElementById('buy-uo'); if(!n||!q||!u) return; u.textContent=unitFor(n.value); q.parentNode.classList.toggle('has', !!q.value); }
+document.addEventListener('input',e=>{ if(e.target.id==='buy-n'||e.target.id==='buy-q') buyUo(); });
+document.addEventListener('focusin',e=>{ if(e.target.id==='buy-q') buyUo(); });
+document.addEventListener('keydown',e=>{ if(e.key!=='Enter') return;
+  if(e.target.id==='buy-n'){ e.preventDefault(); buyDD(false); const q=document.getElementById('buy-q'); if(q) q.focus(); }
+  else if(e.target.id==='buy-q'){ e.preventDefault(); const b=document.querySelector('[data-act="buyAdd"]'); if(b) b.click(); }
+  else if(e.target.id==='be-q'||e.target.id==='be-n'){ e.preventDefault(); const b=document.querySelector('.bcard [data-act="buyEdit"]'); if(b) b.click(); } });
+/* свайп (палец и мышь) и перетаскивание за левый край — только руководитель */
+(function(){ let G=null;
+  const clearIns=()=>document.querySelectorAll('#buy-list .bins').forEach(i=>i.remove());
+  document.addEventListener('pointerdown',e=>{ if(!IS_BOSS) return; const fg=e.target.closest&&e.target.closest('#view .bfg'); if(!fg||e.target.closest('.bcb2')) return; const row=fg.closest('.brw');
+    G={row, fg, x0:e.clientX, y0:e.clientY, dx:0, mode:e.target.closest('[data-bh]')&&row.parentNode.id==='buy-list'?'move':null};
+    if(G.mode==='move'){ e.preventDefault(); row.classList.add('bmv'); try{ e.target.setPointerCapture(e.pointerId); }catch(_){} } },true);
+  document.addEventListener('pointermove',e=>{ if(!G) return; const dx=e.clientX-G.x0, dy=e.clientY-G.y0;
+    if(G.mode==='move'){ e.preventDefault(); clearIns(); const el=document.elementFromPoint(e.clientX,e.clientY), t=el&&el.closest&&el.closest('#buy-list .brw'); G.t=null;
+      if(t&&t!==G.row){ const b=t.getBoundingClientRect(), ins=document.createElement('div'); ins.className='bins'; G.t=t; G.below=e.clientY>b.top+b.height/2; t.parentNode.insertBefore(ins, G.below?t.nextSibling:t); } return; }
+    if(!G.mode){ if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)) G.mode='swipe'; else if(Math.abs(dy)>8){ G=null; return; } }
+    if(G.mode==='swipe'){ e.preventDefault(); G.dx=dx; G.fg.classList.add('drag'); G.fg.style.transform=`translateX(${Math.max(-140,Math.min(140,dx))}px)`; } },{passive:false});
+  const up=()=>{ if(!G) return; const g=G; G=null; g.row.classList.remove('bmv');
+    if(g.mode==='move'){ clearIns(); if(g.t) buyMove(g.row.dataset.brow, g.t, g.below); return; }
+    if(g.mode==='swipe'){ g.fg.classList.remove('drag'); S.buySwiped=Date.now(); const x=BUY.find(y=>String(y.row)===g.row.dataset.brow);
+      if(x&&g.dx>70&&x.status!=='получено'){ const nv=x.status==='заказано'?'нужно':'заказано'; x.status=nv; x.upd=iso(TODAY)+' '+hm(nowMin()); S.buyDel=null; api('buySet',{row:x.row, status:nv}).catch(fail); toast(nv==='заказано'?'Заказано':'«Заказано» снято'); render(); return; }
+      if(x&&g.dx<-70){ S.buyDel=String(x.row); render(); return; }
+      g.fg.style.transform=''; } };
+  document.addEventListener('pointerup',up,true); document.addEventListener('pointercancel',()=>{ if(G){ G.fg.style.transform=''; G.row.classList.remove('bmv'); clearIns(); } G=null; },true);
+  /* касание строки: название — карточка; область кол-ва и галки карточку не открывает */
+  document.addEventListener('click',e=>{ const fg=e.target.closest&&e.target.closest('#view .bfg'); if(!fg||e.target.closest('.bcb2')) return;
+    if(S.buySwiped&&Date.now()-S.buySwiped<350) return; const q=fg.querySelector('.bqt'); if(q&&q.textContent&&e.clientX>=q.getBoundingClientRect().left-6) return; if(e.clientX>=fg.querySelector('.bcb2').getBoundingClientRect().left-6) return;
+    const r=fg.closest('.brw').dataset.brow; S.buyOpen=S.buyOpen===r?null:r; S.buyDel=null; render();
+    setTimeout(()=>{ const q2=document.getElementById('be-q'); if(q2){ q2.focus(); q2.select(); } },0); });
 })();
 function buyMove(row, t, below){   // BUYDRAG2: только порядок
-  const seq=[...document.querySelectorAll('.btab tbody:first-of-type tr[data-brow]')].map(tr=>tr.dataset.brow), from=seq.indexOf(String(row)); if(from<0) return; seq.splice(from,1);
+  const seq=[...document.querySelectorAll('#buy-list .brw')].map(r=>r.dataset.brow), from=seq.indexOf(String(row)); if(from<0) return; seq.splice(from,1);
   let at=seq.indexOf(t.dataset.brow); if(at<0) return; if(below) at++; seq.splice(at,0,String(row)); const ch=[];
   seq.forEach((r,i)=>{ const y=BUY.find(b=>String(b.row)===r); if(!y) return; const ord=(i+1)*10; if(y.ord!==ord||y.grp){ y.ord=ord; y.grp=''; if(+y.row>0) ch.push({row:y.row, grp:'', ord}); } });
   render(); if(ch.length) api('buyOrder',{items:ch}).catch(fail); }
+/* ============ END BLOCK: BUY2 ============ */
 /* ============ BLOCK: ВСЕ РАБОТЫ (выбор задач сотрудником) ============ */
 function takenBy(o,key){ if(o.tasks.some(t=>t.op===key)) return ME; return TAKEN[o.id+'|'+key]||null; }
 // срочность заказа: остаток цеховых работ (ч по нормам) против часов команды до «Цех готов»
@@ -2858,21 +2902,26 @@ document.addEventListener('click',e=>{
     if(f) F[f]=!F[f]; else if(!n) F.ops=[]; else F.ops=F.ops.includes(n)?F.ops.filter(x=>x!==n):F.ops.concat([n]); S.wfClosed={}; wfSave(); renderKeep(`[data-act="wf"][data-n="${CSS.escape(n)}"]${f?`[data-f="${f}"]`:''}`, b); return; }
   if(a==='untake'){ const o=ORDERS[+b.dataset.o], i=o.tasks.findIndex(t=>t.op===b.dataset.op&&(t.self||t.row)); if(i>=0){ const t=o.tasks[i]; o.tasks.splice(i,1);
     if(t.self) api('untake',{order:o.id, op:b.dataset.op}).catch(fail); if(t.row) api('untake',{order:o.id, op:b.dataset.op, row:t.row}).catch(fail); toast(t.self?'Отменено':'Отказался — руководитель увидит'); } }
-  if(['buyTick','planUntask','payCancel'].includes(a)&&b.dataset.row!=null&&!(+b.dataset.row>0)){ toast('Сохраняется — нажми через секунду'); return; }   // AUD 30.11: строка ещё без номера с сервера
+  if(['buyTick','buyGot','buyDelYes','buyEdit','planUntask','payCancel'].includes(a)&&b.dataset.row!=null&&!(+b.dataset.row>0)){ toast('Сохраняется — нажми через секунду'); return; }   // AUD 30.11: строка ещё без номера с сервера
   if(a==='planMode'){ S.planMode=b.dataset.v; S.pcOff=0; S.pcDay=null; }
   if(a==='pcNav'){ S.pcOff=(S.pcOff||0)+(+b.dataset.v); S.pcDay=null; }
   if(a==='pcDay'){ S.pcDay=b.dataset.v&&S.pcDay!==b.dataset.v?b.dataset.v:null; }
   if(a==='runMark'){ const cb=document.querySelector(`.tchk[data-o="${b.dataset.o}"][data-op="${b.dataset.op}"]`); if(cb&&!cb.disabled&&!cb.checked){ cb.checked=true; cb.onchange&&cb.onchange(); } else if(!cb) toast('Открой «Задачи в цеху»'); return; }   // RUNBAR
   if(a==='take'){ const o=ORDERS[+b.dataset.o]; if(!takenBy(o,b.dataset.op)){ o.tasks.push({op:b.dataset.op, due:null, self:true}); api('take',{order:o.id, op:b.dataset.op}).catch(fail); const {op}=findOp(o,b.dataset.op); toast('Взял: '+op[1]); } S.workOpen=true; S.openWork=o.id; }
   if(a==='fundPer'){ S.fundPer=b.dataset.v; }
-  if(a==='buyAdd'){ const n=document.getElementById('buy-n').value.trim(), q0=document.getElementById('buy-q').value.trim(), u=(document.getElementById('buy-u')||{}).value||'шт', q=q0?(/[a-zа-я²]/i.test(q0)?q0:q0+' '+u):'', ord=document.getElementById('buy-o').value; if(!n){ toast('Впиши, что купить'); return; }
+  if(a==='buyAdd'){ const n=document.getElementById('buy-n').value.trim(), q0=document.getElementById('buy-q').value.trim(), u=unitFor(n), q=q0?(/[a-zа-я²]/i.test(q0)?q0:q0+' '+u):'', ord=(document.getElementById('buy-o')||{}).value||'';   /* BUY2: единица — по памяти */ if(!n){ toast('Впиши, что купить'); return; }
     const x={at:iso(TODAY)+' '+hm(nowMin()), by:ME, order:ord, name:n, qty:q, status:'нужно', upd:''}; BUY.push(x); if(!BUYCAT.some(c=>c.toLowerCase()===n.toLowerCase())) BUYCAT.push(n);
-    api('buyAdd',{name:n, qty:q, order:ord}).then(r=>{ x.row=r.row; render(); }).catch(fail); toast('Добавлено в закупку'); }
+    api('buyAdd',{name:n, qty:q, order:ord}).then(r=>{ x.row=r.row; render(); }).catch(fail); toast('Добавлено · '+(q||u));
+    setTimeout(()=>{ const e1=document.getElementById('buy-n'), e2=document.getElementById('buy-q'); if(e1){ e1.value=''; e1.focus(); } if(e2) e2.value=''; buyUo(); buyDD(false); },0); }   // BUY2: поля чистые, курсор снова в «что»
   if(a==='buyPick'){ const el=document.getElementById('buy-n'); el.value=b.dataset.n; buyDD(false); document.getElementById('buy-q').focus(); return; }
   if(a==='buyOpen'){ S.buyOpen = S.buyOpen===b.dataset.row ? null : b.dataset.row; }
   if(a==='buyDel'){ if(S.buyDel===b.dataset.row){ S.buyDel=null; const x=BUY.find(y=>String(y.row)===b.dataset.row); if(x){ x.status='отменено'; x.upd=iso(TODAY)+' '+hm(nowMin()); api('buySet',{row:x.row, status:'отменено'}).catch(fail); toast('Отменено · вернуть — в «Отменено»'); } } else { S.buyDel=b.dataset.row; clearTimeout(S.buyDelT); S.buyDelT=setTimeout(()=>{ S.buyDel=null; render(); },4000); } }
   if(a==='buyCanc'){ S.buyCanc=!S.buyCanc; }
-  if(a==='buyEdit'){ const x=BUY.find(y=>String(y.row)===b.dataset.row), n=(document.getElementById('be-n')||{}).value, q=(document.getElementById('be-q')||{}).value; if(!x||!n||!n.trim()){ toast('Впиши название'); return; } x.name=n.trim(); x.qty=(q||'').trim(); S.buyOpen=null; api('buyEdit',{row:x.row, name:x.name, qty:x.qty}).then(()=>toast('Сохранено')).catch(fail); }
+  if(a==='buyEdit'){ const x=BUY.find(y=>String(y.row)===b.dataset.row), n=(document.getElementById('be-n')||{}).value, q=((document.getElementById('be-q')||{}).value||'').trim(), u=(document.getElementById('be-u')||{}).value||'', oe=document.getElementById('be-o'); if(!x||!n||!n.trim()){ toast('Впиши название'); return; }
+    x.name=n.trim(); x.qty=q?(u?q+' '+u:q):''; if(oe) x.order=oe.value; S.buyOpen=null; api('buyEdit',{row:x.row, name:x.name, qty:x.qty, order:oe?oe.value:undefined}).then(()=>toast('Сохранено')).catch(fail); }   // BUY2: кол-во + единица + заказ
+  if(a==='buyGot'){ const x=BUY.find(y=>String(y.row)===b.dataset.row); if(!x||!IS_BOSS) return; const nv=x.status==='получено'?'заказано':'получено'; x.status=nv; x.upd=iso(TODAY)+' '+hm(nowMin()); api('buySet',{row:x.row, status:nv}).catch(fail); }
+  if(a==='buyDelNo'){ S.buyDel=null; }
+  if(a==='buyDelYes'){ const x=BUY.find(y=>String(y.row)===b.dataset.row); S.buyDel=null; if(x){ x.status='отменено'; x.upd=iso(TODAY)+' '+hm(nowMin()); api('buySet',{row:x.row, status:'отменено'}).catch(fail); toast('Удалено · вернуть — в «Отменено»'); } }
   if(a==='buyDone'){ S.buyDone=!S.buyDone; }
   if(a==='buyTick'){ const x=BUY.find(y=>String(y.row)===b.dataset.row); if(!x||!IS_BOSS) return; const v=b.dataset.v, on=b.getAttribute('aria-pressed')==='true';   // BUYT: зак. — нужно ⇄ заказано; пол. — получено ⇄ заказано
     const nv=v==='заказано'?(on?'нужно':'заказано'):(on?'заказано':'получено'); x.status=nv; x.upd=iso(TODAY)+' '+hm(nowMin()); api('buySet',{row:x.row, status:nv}).catch(fail); }
@@ -2999,7 +3048,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796071737';
+const BUILD='1796077660';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }

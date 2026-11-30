@@ -20,7 +20,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(1500)
     ck('обновление сборки (перезагрузка): вкладка и поля вернулись', E("() => S.tab") == 'buy' and pg.locator('#buy-n').count() == 1 and pg.input_value('#buy-n') == 'Петли 110', [E("() => S.tab"), pg.locator('#buy-n').count() and pg.input_value('#buy-n')])
     pg.click('[data-act=buyAdd]'); pg.wait_for_timeout(1000)
-    ck('«Добавить» → позиция в списке, поля пустые и не возвращаются', 'Петли 110' in pg.inner_text('.btab') and pg.input_value('#buy-n') == '' and pg.input_value('#buy-q') == '')
+    ck('«Добавить» → позиция в списке, поля пустые и не возвращаются', 'Петли 110' in pg.inner_text('#buy-list') and pg.input_value('#buy-n') == '' and pg.input_value('#buy-q') == '')
     ck('без ошибок', not errs, errs[:3])
     b.close()
 print('ИТОГ', sum(res), '/', len(res)); sys.exit(0 if all(res) else 1)
