@@ -800,9 +800,11 @@ document.addEventListener('keydown',e=>{ const t=e.target; if(e.key==='Backspace
    После успешной отправки формы вызвать formDone(id…) — тогда поле придёт пустым/новым. */
 let KEEP_DROP=new Set();
 document.addEventListener('input',e=>{ const t=e.target; if(t&&t.id&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.closest('#view')) t.dataset.dirty='1'; },true);
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button[data-act]'); if(!b||!b.closest('#view')||!b.classList.contains('btn')||b.classList.contains('ghost')) return; /* только основные кнопки (отправка), не чипы и не «ghost» */ const sec=b.closest('section,.tile,details,tr,.pbox'); if(!sec) return;   // KEEP2: кнопка действия «забирает» поля своего блока — после отправки они не возвращаются
+  sec.querySelectorAll('[data-dirty][id]').forEach(el=>KEEP_DROP.add(el.id)); if(b.dataset.act==='buyAdd') ['buy-n','buy-q','buy-u','buy-o'].forEach(id=>KEEP_DROP.add(id)); },true);
 document.addEventListener('change',e=>{ const t=e.target; if(t&&t.id&&t.tagName==='SELECT'&&t.closest('#view')) t.dataset.dirty='1'; },true);
 function formDone(...ids){ ids.forEach(id=>KEEP_DROP.add(id)); }
-function formKeep(){ const k={}, a=document.activeElement; document.querySelectorAll('#view [data-keep][data-dirty][id]').forEach(el=>{ if(el.type==='checkbox'||el.type==='radio') return;
+function formKeep(){ const k={}, a=document.activeElement; document.querySelectorAll('#view [data-dirty][id]').forEach(el=>{   // KEEP2 30.11: любые поля, куда что-то вводили (не только data-keep) if(el.type==='checkbox'||el.type==='radio') return;
     k[el.id]={v:el.value, man:el.dataset.man||'', f:a===el, s:a===el&&el.setSelectionRange?[el.selectionStart,el.selectionEnd]:null}; }); return k; }
 function formRestore(k){ Object.keys(k).forEach(id=>{ if(KEEP_DROP.has(id)) return; const el=document.getElementById(id), x=k[id]; if(!el) return;
     el.value=x.v; el.dataset.dirty='1'; if(x.man) el.dataset.man=x.man; if(x.f){ el.focus({preventScroll:true}); if(x.s) try{ el.setSelectionRange(x.s[0],x.s[1]); }catch(e){} } }); KEEP_DROP=new Set(); }
@@ -1544,6 +1546,7 @@ function badges(role){ const b={};
   return b; }
 const badgeHtml = n => n>0?`<i class="tbadge num">${n>99?'99+':n}</i>`:'';
 function render(){
+  if(!render._r){ render._r=1; try{ const R=JSON.parse(sessionStorage.getItem('akxRestore')||'null'); if(R){ sessionStorage.removeItem('akxRestore'); render._keep=R.keep||{}; if(R.tab&&TABS[R.role]&&TABS[R.role].some(t=>t[0]===R.tab)&&(R.role==='emp'||IS_BOSS)){ S.role=R.role; S.tab=R.tab; } } }catch(e){} }
   { const sp=document.getElementById('keepsp'); if(sp) sp.style.height='0'; }
   SPREAD=null; computeAlloc();
   if(S.role==='emp'&&S.tab==='buy') seenSet('buy');
@@ -1558,9 +1561,9 @@ function render(){
     document.getElementById(S.role==='boss'?'role-emp':'role-boss').classList.toggle('hasdot', tot>0); document.getElementById(S.role==='boss'?'role-boss':'role-emp').classList.remove('hasdot'); }
   const v={today:vToday,orders:vOrders,borders:vBossOrders,fund:vBossFund,staff:vBossStaff,norms:vBossNorms,tomorrow:vBossTomorrow,cal:vCal,mount:vMountTab,buy:vBuy,reg:vReg,cnc:vCnc}[S.tab];
   const tapeX={}; document.querySelectorAll('.ptape').forEach(x=>tapeX[x.id]=x.scrollLeft);
-  const keep=formKeep();   // KEEP 29.11: введённое в поля (метка, имя…) переживает перерисовку от синхронизации
+  const keep=Object.assign({}, render._keep||{}, formKeep());   // KEEP 29.11: введённое в поля (метка, имя…) переживает перерисовку от синхронизации
   document.getElementById('view').innerHTML=(S.settings?vSettings():v())+(S.role==='emp'?vStartPick():'')+(S.role==='boss'?vNewOrder():'');
-  formRestore(keep);
+  formRestore(keep); if(render._keep&&Object.keys(render._keep).some(id=>document.getElementById(id))) render._keep=null;
   stickTops(); document.querySelectorAll('.ptape').forEach(x=>{ if(tapeX[x.id]!=null) x.scrollLeft=tapeX[x.id]; });
   bindUnits(); bindPlan();
 }
@@ -2936,9 +2939,10 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796037394';
+const BUILD='1796037940';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
-  if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
+  if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
+    const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 
 function start(){
   if(TG){ try{ TG.ready(); TG.expand(); TG.setHeaderColor && TG.setHeaderColor('#eef0f3'); }catch(e){} }
