@@ -266,6 +266,7 @@ input.ochk.sm:checked::after{width:5px;height:9px}
 .uin .ctl label{margin:0;font-size:11px}
 .uin .ctl select{min-height:32px;padding:4px 8px;font-size:12.5px}
 /* ====== КОМПАКТ: меньше высоты и текста, зоны нажатия ≥40px ====== */
+#view .oblost{box-shadow:inset 0 0 0 1.5px var(--warn)} #view .oblost .obb{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 body.stale::before{content:'';position:fixed;left:0;right:0;top:0;height:3px;z-index:99;background:linear-gradient(90deg,transparent,var(--acc,#E3A83B),transparent);background-size:50% 100%;background-repeat:no-repeat;animation:stl 1.1s linear infinite}
 @keyframes stl{from{background-position:-50% 0}to{background-position:150% 0}}
 body{font-size:14px;padding-top:6px;padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
@@ -748,13 +749,39 @@ function api(action, payload={}){
   if(action!=='boot'){ PEND++; WGEN++; return (BOOT_OK?Promise.resolve():BOOT_FRESH).then(()=>api0(action,payload)).finally(apiDone); }   /* BOOT-CACHE: на экране копия — запись только после свежих данных */
   return api0(action,payload); }
 function api0(action, payload={}){
-  if(window.MOCK_API) return Promise.resolve().then(()=>window.MOCK_API(Object.assign({ action }, payload))).then(j=>{ if(!j.ok) throw new Error(j.error); return j.data; });   // макет: встроенная копия сервера
-  const run = () => fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+  if(window.MOCK_API) return Promise.resolve().then(()=>window.MOCK_API(Object.assign({ action }, payload))).then(j=>{ if(!j.ok){ const er=new Error(j.error); er.srv=true; throw er; } return j.data; });   // макет: встроенная копия сервера
+  const run = () => { const ac=window.AbortController?new AbortController():null, tm=ac&&setTimeout(()=>ac.abort(), action==='boot'?45000:30000);   /* OUTBOX 30.11: запрос без ответа не держит очередь вечно */
+    return fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, signal:ac?ac.signal:undefined,
       body: JSON.stringify(Object.assign({ action, init: (TG&&TG.initData)||window.DEV_INIT||'', key: (TG&&TG.initData)?'':KEY }, payload)) })
-    .then(r=>r.json()).then(j=>{ if(!j.ok) throw new Error(j.error||'Ошибка сервера'); if(j.ver!=null){ if(action==='boot'||j.ver===VER+1) VER=j.ver; }   /* своя запись — счётчик +1, перечитывать не нужно */ if(AND&&action!=='boot'&&action!=='pairCode') try{ AND.changed(); }catch(e){} return j.data; });
+    .catch(e=>{ throw new Error(e&&e.name==='AbortError'?'Нет ответа сервера':'Нет связи с сервером'); }).finally(()=>{ if(tm) clearTimeout(tm); })
+    .then(r=>r.json()).then(j=>{ if(!j.ok){ const er=new Error(j.error||'Ошибка сервера'); er.srv=true; throw er; } if(j.ver!=null){ if(action==='boot'||j.ver===VER+1) VER=j.ver; }   /* своя запись — счётчик +1, перечитывать не нужно */ if(AND&&action!=='boot'&&action!=='pairCode') try{ AND.changed(); }catch(e){} return j.data; }); };
   const p = apiQ.then(run, run); apiQ = p.catch(()=>{}); return p;
 }
 function fail(e){ toast('⚠ '+(e&&e.message||e)); setTimeout(()=>reload(), 600); }   // ошибка записи — перечитать таблицу
+/* ============ BLOCK: OUTBOX (30.11) — счётчик работы не теряется: ▶/⏸ сначала в память телефона, после ответа сервера — стирается.
+   Не дошло (свернули/закрыли приложение, нет связи) — при следующем открытии на «Сегодня»: «Записать» (прошедшее — вручную timeAdd, дальше — счётчик заново). ============ */
+function obKey(){ return 'akxOut:'+bootKey(); }
+function obGet(){ try{ return JSON.parse(localStorage.getItem(obKey())||'null'); }catch(e){ return null; } }
+function obSet(v){ try{ v?localStorage.setItem(obKey(), JSON.stringify(v)):localStorage.removeItem(obKey()); }catch(e){} }
+function obSend(action, payload, rec){ const id=Date.now(); obSet(Object.assign({id, action, at:Date.now()}, rec||{}));
+  return api(action, payload).then(d=>{ const c=obGet(); if(c&&c.id===id) obSet(null); return d; }, e=>{ if(e&&e.srv){ const c=obGet(); if(c&&c.id===id) obSet(null); } throw e; }); }
+function obCheck(){ const c=obGet(); if(!c||!ME){ S.obLost=null; return; }
+  if(Date.now()-c.at>16*3600e3){ obSet(null); S.obLost=null; return; }   // старше смены — не предлагаем
+  if(c.action==='workStart'){ const ok=TIMEJ.some(t=>t.who===ME&&t.order===c.order&&t.op===c.op&&!t.manual&&tsMs(t.start)>=c.at-3*6e4);
+    if(ok){ obSet(null); S.obLost=null; } else S.obLost=c; }
+  else if(c.action==='workStop'){ const run=TIMEJ.some(t=>t.who===ME&&!t.end&&tsMs(t.start)<c.at);
+    if(!run){ obSet(null); S.obLost=null; } else S.obLost=c; } }
+function vObLost(){ const c=S.obLost; if(!c) return ''; const o=oById(c.order), f=o&&findOp(o,c.op), nm=f&&f.op?f.op[1]:c.op, d=new Date(c.at), at=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const mn=Math.max(0,Math.round((Date.now()-c.at)/6e4)), txt=c.action==='workStart'?`Счётчик «${esc(nm)}${o?' · '+esc(o.client):''}» с ${at} не дошёл до сервера — ${Math.floor(mn/60)}:${String(mn%60).padStart(2,'0')}`:`Пауза в ${at} не дошла до сервера — счётчик на сервере идёт`;
+  return `<div class="tile w oblost"><div class="small"><b>⚠ ${txt}</b></div><div class="obb"><button class="btn small" data-act="obFix">${c.action==='workStart'?'Записать и продолжить':'Поставить паузу'}</button>${c.action==='workStart'?'<button class="btn small ghost" data-act="obFixStop">Записать, без счётчика</button>':''}<button class="btn small ghost" data-act="obDrop">Не нужно</button></div></div>`; }
+function obFix(go){ const c=S.obLost; if(!c) return; S.obLost=null; obSet(null);
+  if(c.action==='workStop'){ api('workStop').then(()=>{ toast('Пауза поставлена'); reload(); }).catch(fail); render(); return; }
+  const mn=Math.max(1,Math.round((Date.now()-c.at)/6e4)), oi=ORDERS.indexOf(oById(c.order));
+  api('timeAdd',{order:c.order, op:c.op, minutes:mn}).then(()=>{ toast('Записано '+Math.floor(mn/60)+':'+String(mn%60).padStart(2,'0')+(go?' · счётчик идёт':'')); if(!go) reload(); }).catch(fail);
+  if(go&&oi>=0){ const now=iso(new Date())+' '+hm(nowMin()); TIMEJ.push({start:now, who:ME, order:c.order, op:c.op, end:'', min:0}); S.active={order:c.order, op:c.op, start:now};
+    obSend('workStart',{order:c.order, op:c.op, plan:0, delay:0},{order:c.order, op:c.op}).catch(fail); }
+  render(); }
+/* ============ END BLOCK: OUTBOX ============ */
 
 /* ============ BLOCK: CONSTANTS ============ */
 let RATE_H = 15, P = {};
@@ -1077,7 +1104,7 @@ function vToday(){
   const h=hoursOnShift(), could=h*RATE_H, earned=earnedDay(ME, iso(TODAY)), inW=inWorkToday();
   const eTone = (earned===0&&could<0.5) ? 'grey' : earned>=could ? 'good' : 'low';
   const pt=(CAL[ME]||{})[iso(TODAY)], planTxt=pt?(pt.off?'не выхожу':pt.at):'не указан';
-  let html=vHomeShortcut();
+  let html=vHomeShortcut()+vObLost();   // OUTBOX
   if(S.pastOpen) html+=`<div class="tile w" style="box-shadow:inset 0 0 0 1.5px var(--warn)"><div class="th"><h2 style="color:var(--warn)">Смена ${dLabel(S.pastOpen.date)} не закрыта</h2></div>
     <div class="small mute">Начата в ${S.pastOpen.start}. Укажи, во сколько ушёл.</div>
     <div class="grid2" style="margin-top:6px"><label for="past-at">Ушёл в<input id="past-at" type="time" value="18:00"></label><button class="btn" data-act="closePast" style="align-self:end">Закрыть смену</button></div></div>`;
@@ -1338,7 +1365,7 @@ function manualLeftH(){ if(!S.startAt) return 0; const shiftMin=segMin(), t0=iso
   const used=TIMEJ.filter(t=>t.who===ME&&String(t.start).slice(0,10)===t0).reduce((a,t)=>a+(t.end?t.min:Math.max(0,(Date.now()-tsMs(t.start))/6e4)),0);
   return Math.max(0,(shiftMin-used)/60); }
 function stopWork(silent){ if(!S.active) return; const now=iso(new Date())+' '+hm(nowMin());
-  TIMEJ.forEach(t=>{ if(t.who===ME&&!t.end){ t.end=now; t.min=Math.max(0,(Date.now()-tsMs(t.start))/6e4); } }); S.active=null; if(!silent) api('workStop').catch(fail); }
+  TIMEJ.forEach(t=>{ if(t.who===ME&&!t.end){ t.end=now; t.min=Math.max(0,(Date.now()-tsMs(t.start))/6e4); } }); S.active=null; if(!silent) obSend('workStop',{}).catch(fail); }   // OUTBOX
 
 /* ============ BLOCK: ОТМЕТКИ (галочка = запись в таблицу) ============ */
 // руководитель: «готово» за участников (сумма делится по долям: поровну / ученику 20%); снятие — любой отметки
@@ -2663,8 +2690,10 @@ document.addEventListener('click',e=>{
   if(a==='workStart'&&b.dataset.plan){ const o=ORDERS[+b.dataset.o]; S.startPick=null; if(!S.onShift){ toast('Сначала начни смену'); return; } const now=iso(new Date())+' '+hm(nowMin()), plan=+b.dataset.plan||0, dl=+b.dataset.delay||0, ping=b.dataset.ping==='1', st0=dl?iso(new Date(Date.now()+dl*6e4))+' '+atTxt(dl):now;
     TIMEJ.forEach(t=>{ if(t.who===ME&&!t.end){ t.end=now; t.min=Math.max(0,(Date.now()-tsMs(t.start))/6e4); } });
     const t={start:st0, who:ME, order:o.id, op:b.dataset.op, end:'', min:0}; TIMEJ.push(t); S.active={order:o.id, op:b.dataset.op, start:st0};
-    api('workStart',{order:o.id, op:b.dataset.op, plan, delay:dl, ping}).catch(fail); toast((dl?'Старт в '+atTxt(dl)+(ping?' · напомню':''):'Приступил')+(plan?' · спрошу через '+planTxt(plan):'')); }
+    (dl?api('workStart',{order:o.id, op:b.dataset.op, plan, delay:dl, ping}):obSend('workStart',{order:o.id, op:b.dataset.op, plan, delay:dl, ping},{order:o.id, op:b.dataset.op})).catch(fail);   /* OUTBOX */ toast((dl?'Старт в '+atTxt(dl)+(ping?' · напомню':''):'Приступил')+(plan?' · спрошу через '+planTxt(plan):'')); }
   if(a==='workStop'){ stopWork(); toast('Пауза'); }
+  if(a==='obFix'||a==='obFixStop'){ obFix(a==='obFix'); return; }   // OUTBOX
+  if(a==='obDrop'){ obSet(null); S.obLost=null; render(); return; }
   if(a==='shMode'){ S.shMode=b.dataset.v; try{ localStorage.setItem('akxShMode',S.shMode); }catch(e){} }   // доли: ввод в % или ₾
   if(a==='lineUndo'){ tickWhole(+b.dataset.o, b.dataset.op, false); render(); }   // TODAY2: снять свою отметку операции из «Сделано сегодня»
   if(a==='timeAdd'){ const o=ORDERS[+b.dataset.o], h=parseFloat(String(document.getElementById('tadd').value).replace(/[−–]/,'-').replace(',','.')); if(!h){ toast('Впиши часы, например 1,5'); return; }
@@ -2955,11 +2984,11 @@ function applyBoot(D, cached){ const y=window.scrollY, first=!ORDERS.length&&!ME
 function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve(); } if(loading) return Promise.resolve(); loading=true;
   const g0=WGEN; return api('boot').then(D=>{
     if(BOOT_OK&&g0!==WGEN){ RELOAD_WANT=true; if(PEND<=0){ RELOAD_WANT=false; setTimeout(()=>reload(),300); } return; }   /* пока шла перечитка, нажали ⏸/▶/галку — снимок старый: не рисуем, перечитаем */
-    applyBoot(D, false); bootSave(D); if(!BOOT_OK){ BOOT_OK=true; bootOk(); } })
+    applyBoot(D, false); bootSave(D); if(!BOOT_OK){ BOOT_OK=true; bootOk(); if(PEND<=0){ obCheck(); if(S.obLost) render(); } } })
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796038855';
+const BUILD='1796056892';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
