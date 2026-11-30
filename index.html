@@ -1471,7 +1471,7 @@ function orderCard(o, boss){
       ${boss?vCompose(o):''}
       ${boss?UI.fold('Монтаж: список и заметки', `<div class="small mute">${o.mountAt?'Монтаж начат '+o.mountAt:'Монтаж не начат'}</div>${vKitList(o,ORDERS.indexOf(o),true)}<div class="wgh" style="padding-top:6px">Заметки</div>${vNotes(o,ORDERS.indexOf(o),false)}`, false, `<span class="num">${kitTotals(o).n} поз. · ${o.notes.length} зам.</span>`):''}
       ${boss?vFundSystem(o):''}
-      ${boss&&S.closeAsk===o.id?closeSummary(o):''}${boss?`<button class="btn ghost small ${S.closeAsk===o.id?'warnbtn':''}" data-act="orderClose" data-o="${ORDERS.indexOf(o)}" style="margin-top:10px;width:100%">${S.closeAsk===o.id?'Точно закрыть? Нажми ещё раз':'Закрыть заказ — сдан, открыть к выплате'}</button>`:''}
+      ${boss?`<button class="btn ghost small ${S.closeAsk===o.id?'warnbtn':''}" data-act="orderClose" data-o="${ORDERS.indexOf(o)}" style="margin-top:10px;width:100%">${S.closeAsk===o.id?'Точно закрыть? Нажми ещё раз':'Закрыть заказ — сдан, открыть к выплате'}</button>`:''}
     </div>
   </details>`;
 }
@@ -1483,7 +1483,7 @@ function orderBodyBoss(o){ const oi=ORDERS.indexOf(o), st=orderStats(o);
   return `<div class="obb"><div class="small mute">${info}</div>${dls}${vwBtn(o)}${taskGroups(o)}${vCompose(o)}
     ${UI.fold('Монтаж: список и заметки', `<div class="small mute">${o.mountAt?'Выехали '+o.mountAt:'Не выезжали'}</div>${vKitList(o,oi,true)}<div class="mnh">Заметки</div>${vNotes(o,oi,false)}`, false, `<span class="num">${kitTotals(o).n} поз. · ${o.notes.length} зам.</span>`)}
     ${vFundSystem(o)}
-    ${S.closeAsk===o.id?closeSummary(o):''}<button class="btn ghost small ${S.closeAsk===o.id?'warnbtn':''}" data-act="orderClose" data-o="${oi}" style="margin-top:10px;width:100%">${S.closeAsk===o.id?'Точно закрыть? Нажми ещё раз':'Закрыть заказ — сдан, открыть к выплате'}</button></div>`; }
+    <button class="btn ghost small ${S.closeAsk===o.id?'warnbtn':''}" data-act="orderClose" data-o="${oi}" style="margin-top:10px;width:100%">${S.closeAsk===o.id?'Точно закрыть? Нажми ещё раз':'Закрыть заказ — сдан, открыть к выплате'}</button></div>`; }
 const oName = o => `<b>${esc(o.client)}</b> · ${esc(o.product)}`;
 const oCode = o => `<span class="ocode num">${esc(o.id)}</span>`;
 const oById = id => ORDERS.find(o=>o.id===String(id).trim());
@@ -1528,7 +1528,8 @@ function orderFund(oid){ const by={}; MARKS.forEach(m=>{ if(String(m[2]).trim()!
     Object.entries(sh).forEach(([p,k])=>{ by[p]=(by[p]||0)+a*k; }); }); return by; }
 function closeSummary(o){ const by=orderFund(o.id), left=[]; o.lines.forEach(l=>opsOf(o,l).forEach(op=>{ if((l.prog[op[0]]||0)<100) left.push(op[1]); }));
   const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([p,v])=>UI.row(esc(PEOPLE[p]||p),'',`<b class="num">${fmt0(v)} ₾</b>`)).join('');
-  return `<div class="pbox" style="margin-top:10px"><div class="pbh"><b>Проверь перед закрытием</b><span class="num">${fmt0(Object.values(by).reduce((a,b)=>a+b,0))} ₾</span></div>
+  const tot=Object.values(by).reduce((a,b)=>a+b,0), fund=orderStats(o).fund;   // 01.12: видно сразу, не только после «Закрыть»
+  return `<div class="pbox" style="margin-top:10px"><div class="pbh"><b>Начислено по заказу</b><span class="num">${fmt0(tot)}${fund>0.5?' из '+fmt0(fund):''} ₾</span></div>
     ${left.length?`<div class="flag warn">Не отмечено ${left.length}: ${esc([...new Set(left)].slice(0,6).join(', '))}${left.length>6?'…':''}</div>`:''}${rows?UI.list(rows):UI.note('Начислений нет')}
     <div class="small mute">После закрытия эти суммы станут «к выплате». Ошибся — заказ можно вернуть в работу из «Выполненных».</div></div>`; }
 function ao_(p,oid){ const o=accOrders(p).list.find(x=>x.id===oid); if(!o) return ''; const r=o.acc-o.paid; return r<=0.5?chip('ok','выплачено'):(o.paid>0.5?'выплачено '+fmt0(o.paid)+' ₾ · ':'')+'остаток '+fmt0(r)+' ₾'; }
@@ -2188,12 +2189,18 @@ function vBossNorms(){
     UI.sec('По м²', m2)+(pct?UI.sec('% от стоимости заказа', pct):'')+
     UI.sec('', `<div class="nmr"><span class="awn">Присадка: сотруднику по выгрузке</span><b class="num">${P.prisAuto}%</b></div><div class="nmr"><span class="awn">Остаток — фонд бонусов</span><b class="num">${100-P.prisAuto}%</b></div>`);
 }
-function vFundSystem(o){
+function vFundSystem(o){   // 01.12 (Дмитрий): «Фонд заказа» — единый блок, виден сразу: фонд по группам + начислено по людям (было — отдельная «Проверь перед закрытием» после первого «Закрыть»)
   const st=orderStats(o);
   const lines=o.lines.map(l=>{ const c=catL(l)[l.cat];
     const sum=opsOf(o,l).reduce((s,op)=>s+opAmount(o,l,op),0);
     return UI.row(c.name, l.sys==='m2'?`${fmt(l.qty)} м² × ${c.rates?(c.rates[l.kind]||c.rates['Кухни, комоды']):c.rate} ₾${l.only?' · часть операций':''}`:`${fmt0(l.base)} ₾ × доли`, `<span class="num">${fmt0(sum)} ₾</span>`);}).join('');
-  return UI.fold(`Фонд заказа`, UI.list(lines)+`<div class="total"><b>Итого</b><b class="num">${fmt0(st.fund)} ₾</b></div>`, false, `<span class="num">${fmt0(st.fund)} ₾</span>`);
+  const by=orderFund(o.id), left=[]; o.lines.forEach(l=>opsOf(o,l).forEach(op=>{ if((l.prog[op[0]]||0)<100) left.push(op[1]); }));
+  let bfree=0; o.lines.forEach(l=>{ const op=opsOf(o,l).find(x=>x[0]==='pris'); if(!op||l.cat!=='korpus') return; const fr=opAmount(o,l,op)*(100-P.prisAuto)/100; bfree+=Math.max(0, fr-Math.min(o.prisBonus||0, fr)); });   // остаток пула присадки, не отданный бонусом
+  const tot=Object.values(by).reduce((a,b)=>a+b,0), ppl=Object.entries(by).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]).map(([p,v])=>UI.row(esc(PEOPLE[p]||p),'',`<b class="num">${fmt0(v)} ₾</b>`)).join('');
+  return `<div class="pbox ofund" style="margin-top:10px"><div class="pbh"><b>Фонд заказа</b><b class="num">${fmt0(st.fund)} ₾</b></div>${UI.list(lines)}
+    <div class="pbh" style="margin-top:8px"><b>Начислено</b><span class="num">${fmt0(tot)} ₾</span></div>
+    ${left.length?`<div class="flag warn">Не отмечено ${left.length}: ${esc([...new Set(left)].slice(0,6).join(', '))}${left.length>6?'…':''}</div>`:''}${ppl?UI.list(ppl):UI.note('Начислений нет')}${bfree>=0.5?`<div class="small mute">Бонус присадки не распределён: <b class="num">${fmt0(bfree)} ₾</b></div>`:''}
+    <div class="small mute">При закрытии эти суммы станут «к выплате». Ошибся — заказ можно вернуть в работу из «Выполненных».</div></div>`;
 }
 
 /* ============ BLOCK: OPEDIT (30.11) — руководитель правит операции: название, доля %, навык (лист «Операции», F · G · K) ============ */
@@ -3053,7 +3060,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796080331';
+const BUILD='1796082928';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
