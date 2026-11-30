@@ -666,8 +666,9 @@ function handleTg_(u){
 /* ============ BLOCK: «МОИ ЗАДАЧИ» — закреплённое сообщение бота с ▶ / ⏸ (в стиле списка закупки) ============ */
 /* отметка модуля: дубль (не снятая отметка того же заказа · группы · операции · модуля) — вернуть существующую строку; ex — прочитанные отметки (пачка) */
 function markOne_(me, b, ex){ let who = me.id;
-  if (b.auto || b.dedupe){ ex = ex || read_(SH.marks, 2, 12).filter(r => r[11] !== 'да');
-    const d = ex.find(r => String(r[2]).trim() === String(b.order).trim() && String(r[3]) === String(b.grp) && String(r[4]) === String(b.op) && String(r[5]) === String(b.unit));
+  if (b.op !== 'premia' && !/^fix/.test(String(b.op))){ ex = ex || read_(SH.marks, 2, 12).filter(r => r[11] !== 'да');   // MDUP 01.12: всегда — тот же модуль второй раз и модули после «Весь объём» не пишутся
+    const same = ex.filter(r => String(r[2]).trim() === String(b.order).trim() && String(r[3]) === String(b.grp) && String(r[4]) === String(b.op));
+    const d = same.find(r => String(r[5]) === String(b.unit) || /^Весь объём/.test(String(r[5])));
     if (d) return { row: d[12], dup: true }; }
   if (b.auto && b.who && staffById_(b.who)) who = String(b.who);   // автоотметка по станку — исполнитель оператор станка
   const dOk = b.mode === 'boss' && /^\d{4}-\d\d-\d\d$/.test(String(b.date || '')) && String(b.date) <= today_() && String(b.date) >= Utilities.formatDate(new Date(Date.now() - 45 * 864e5), TZ, 'yyyy-MM-dd')
