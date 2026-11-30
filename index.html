@@ -2141,7 +2141,7 @@ function vFundSystem(o){
 function vOpEdit(){
   const skO=[['простая','простая']].concat(SKILLS?SKILLS.rows.map(r=>[r.code,r.name]):[]);
   const grp=(c,k,pct)=>`<div class="t1c"><div class="t1r sub"><b>${esc(c.name)}</b>${pct?'<span class="small mute"> · система %</span>':''}</div>`+c.ops.map(op=>{ const sk=OPSKILL[k+'.'+op[0]]||'', opts=skO.some(o=>o[0]===sk)||!sk?skO:skO.concat([[sk,sk]]);
-    return `<div class="opr"><input class="op-n" data-opf="name" data-row="${op[3]}" data-code="${esc(op[0])}" value="${esc(op[1])}" aria-label="Название операции"><input class="op-p num" type="number" step="0.01" min="0" data-opf="pct" data-row="${op[3]}" data-code="${esc(op[0])}" value="${op[2]==null?'':op[2]}" aria-label="Доля, %"><select class="op-s" data-opf="skill" data-row="${op[3]}" data-code="${esc(op[0])}" aria-label="Навык">${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===(sk||'простая')?' selected':''}>${esc(o[1])}</option>`).join('')}</select></div>`; }).join('')+`</div>`;
+    return `<div class="opr"><input class="op-n" data-opf="name" data-row="${op[3]}" data-code="${esc(op[0])}" value="${esc(op[1])}" aria-label="Название операции"><input class="op-p num" type="number" step="0.01" min="0" max="100" data-opf="pct" data-row="${op[3]}" data-code="${esc(op[0])}" value="${op[2]==null?'':op[2]}" aria-label="Доля, %"><select class="op-s" data-opf="skill" data-row="${op[3]}" data-code="${esc(op[0])}" aria-label="Навык">${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===(sk||'простая')?' selected':''}>${esc(o[1])}</option>`).join('')}</select></div>`; }).join('')+`</div>`;
   return UI.h('Нормы операций')+`<div class="skbar"><span class="small mute">название · % · навык</span><button class="btn small" data-act="opEdit" style="white-space:nowrap;flex:none">✓ Готово</button></div>`+
     `<h3 class="rh2">По м²</h3>`+Object.entries(CAT_M2).map(([k,c])=>grp(c,k,false)).join('')+
     (Object.keys(CAT_PCT).length?`<h3 class="rh2">% от стоимости заказа</h3>`+Object.entries(CAT_PCT).map(([k,c])=>grp(c,k,true)).join(''):'')+
@@ -2151,7 +2151,7 @@ function opFind(row){ for(const [k,c] of Object.entries(CAT_M2).concat(Object.en
 document.addEventListener('change',e=>{ const t=e.target.closest&&e.target.closest('[data-opf]'); if(!t) return; const f=opFind(t.dataset.row); if(!f) return;
   const fld=t.dataset.opf; let v=t.value.trim();
   if(fld==='name'){ if(!v||v===f.op[1]){ t.value=f.op[1]; return; } f.op[1]=v; }
-  else if(fld==='pct'){ const n=v===''?null:num(v); if(n===f.op[2]) return; f.op[2]=n; v=n==null?'':n; }
+  else if(fld==='pct'){ const n=v===''?null:num(v); if(n!=null&&!(n>=0&&n<=100)){ toast('Доля — от 0 до 100 %'); t.value=f.op[2]==null?'':f.op[2]; return; } if(n===f.op[2]) return; f.op[2]=n; v=n==null?'':n; }
   else { OPSKILL[f.k+'.'+f.op[0]]=v; }
   api('opEdit',{row:+t.dataset.row, code:t.dataset.code, field:fld, value:v}).then(()=>toast('Сохранено')).catch(fail); });
 /* ============ BLOCK: СОСТАВ ЗАКАЗА (руководитель) ============ */
@@ -2926,7 +2926,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796021798';
+const BUILD='1796022096';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 

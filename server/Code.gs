@@ -47,7 +47,7 @@ function utc_(iso){ const p = String(iso).slice(0, 10).split('-').map(Number); r
 function addDays_(iso, n){ const d = utc_(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function dayDiff_(a, b){ return Math.round((utc_(a) - utc_(b)) / 864e5); }
 function findOrderRow_(id){ const s = sh_(SH.orders), v = s.getRange(1, 1, s.getLastRow(), 1).getDisplayValues();
-  for (let i = 2; i < v.length; i++) if (String(v[i][0]).trim() === String(id).trim()) return i + 1; throw new Error('Заказ не найден: ' + id); }
+  for (let i = 1; i < v.length; i++) if (String(v[i][0]).trim() === String(id).trim()) return i + 1; throw new Error('Заказ не найден: ' + id); }   // AUD 30.11: с 2-й строки (id уникальны, образец не совпадёт)
 
 /* ============ BLOCK: PARAMS ============ */
 function params_(){
@@ -271,14 +271,14 @@ const API = {
     append_(SH.time, [at, who, b.order, b.op, at, m, 'вручную', '', '', '', me.id + ' ' + now_() + (late ? ' · внесено позже' : '')]); return {}; },
   /* ---- SHIFTX (30.11): руководитель правит своё время задним числом (работал «в бегах», смену не включил) — отрезок к смене дня или новая смена; только свои, только руководитель ---- */
   shiftAdd: bossOnly_(function(me, b){ const d = String(b.date || ''), t = today_(); if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > t) throw new Error('День — сегодня или раньше');
-    const S0 = String(b.s || ''), E0 = String(b.e || ''); if (!/^\d\d:\d\d$/.test(S0) || !/^\d\d:\d\d$/.test(E0) || E0 <= S0) throw new Error('Время: с … по …, конец позже начала');
+    const S0 = String(b.s || ''), E0 = String(b.e || ''), okT = x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x); if (!okT(S0) || !okT(E0) || E0 <= S0) throw new Error('Время: с … по …, конец позже начала');
     if (d === t && E0 > hm_()) throw new Error('Конец — не позже, чем сейчас');
     const day = read_(SH.shifts, 2, 12).filter(r => String(r[0]).slice(0, 10) === d && String(r[1]) === me.id).pop();
     if (!day){ const h = Math.round(segMin_([{ s: S0, e: E0 }]) / 60 * 100) / 100; append_(SH.shifts, [d, me.id, "'" + S0, "'" + E0, h, 'вручную', '', '', '', 'вручную ' + me.name, '', "'" + S0 + '–' + E0]); return { hours: h }; }
     const g = segs_(day); if (g.some(x => !x.e) && d === t) throw new Error('Смена сейчас открыта — сначала закрой её');
-    if (g.some(x => x.e && S0 < x.e && E0 > x.s)) throw new Error('Пересекается с отрезком ' + g.find(x => x.e && S0 < x.e && E0 > x.s).s + '–' + g.find(x => x.e && S0 < x.e && E0 > x.s).e);
-    const G = g.filter(x => x.e).concat([{ s: S0, e: E0 }]).sort((x, y) => x.s < y.s ? -1 : 1), h = Math.round(segMin_(G) / 60 * 100) / 100, sh = sh_(SH.shifts), m0 = String(day[9] || '');
-    sh.getRange(day[12], 3, 1, 3).setValues([["'" + G[0].s, "'" + G[G.length - 1].e, h]]); sh.getRange(day[12], 10).setValue(m0.indexOf('вручную') >= 0 ? m0 : (m0 ? m0 + ' · ' : '') + 'вручную ' + me.name);
+    const ov = g.find(x => S0 < (x.e || '24:00') && E0 > x.s); if (ov) throw new Error('Пересекается с отрезком ' + ov.s + '–' + (ov.e || '…'));   // AUD: открытый отрезок тоже
+    const G = g.concat([{ s: S0, e: E0 }]).sort((x, y) => x.s < y.s ? -1 : 1), h = Math.round(segMin_(G.filter(x => x.e)) / 60 * 100) / 100, sh = sh_(SH.shifts), m0 = String(day[9] || '');   // AUD: открытый отрезок прошлого дня не теряется
+    sh.getRange(day[12], 3, 1, 3).setValues([["'" + G[0].s, G[G.length - 1].e ? "'" + G[G.length - 1].e : '', h]]); sh.getRange(day[12], 10).setValue(m0.indexOf('вручную') >= 0 ? m0 : (m0 ? m0 + ' · ' : '') + 'вручную ' + me.name);
     sh.getRange(day[12], 12).setValue("'" + segStr_(G)); return { hours: h }; }),
   shiftSegDel: bossOnly_(function(me, b){ const d = String(b.date || ''); const day = read_(SH.shifts, 2, 12).filter(r => String(r[0]).slice(0, 10) === d && String(r[1]) === me.id).pop(); if (!day) throw new Error('Смены нет');
     const g = segs_(day), i = +b.i; if (!(i >= 0 && i < g.length) || !g[i].e) throw new Error('Нет такого отрезка'); const G = g.filter((x, k) => k !== i), sh = sh_(SH.shifts);
@@ -346,8 +346,10 @@ const API = {
   },
   kitPackAll(me, b){ const s = sh_(SH.kit); read_(SH.kit, 2, 7).forEach(r => { if (String(r[0]) === String(b.order) && r[6] !== 'да') s.getRange(r[7], 6).setValue(b.packed ? 'да' : ''); }); return {}; },
   /* MNT2 30.11: «Выехали на монтаж» — b.crew (кто едет): каждому «Монтаж» взят/подключён и запущен счётчик; часы монтажа — от выезда */
-  mountStart(me, b){ const r = findOrderRow_(b.order); const at = now_(); sh_(SH.orders).getRange(r, ORD.mountAt + 1).setValue("'" + at);
-    const op = String(b.op || ''), crew = (b.crew || []).map(String).filter((x, i, a) => x && a.indexOf(x) === i && staffById_(x));
+  mountStart(me, b){ const r = findOrderRow_(b.order), op = String(b.op || ''); if (!/\.mont$/.test(op)) throw new Error('Нет операции монтажа');
+    const crew = (b.crew || []).map(String).filter((x, i, a) => x && a.indexOf(x) === i && staffById_(x)), boss = isBoss_(me.id);
+    if (!boss && crew.indexOf(me.id) < 0) throw new Error('Выезд отмечает тот, кто едет');   // AUD 30.11: права и повтор
+    const cur = String(sh_(SH.orders).getRange(r, ORD.mountAt + 1).getValues()[0][0] || '').trim(), at = cur || now_(); if (!cur) sh_(SH.orders).getRange(r, ORD.mountAt + 1).setValue("'" + at);
     if (op) crew.forEach(id => { append_(SH.takes, [now_(), id, b.order, op, id === me.id ? 'взял' : 'подключён ' + me.id]); stopWork_(id);
       append_(SH.time, [Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), id, b.order, op, '', '', '', '', '', '']); if (id !== me.id) taskMsg_(id); });
     if (crew.length) notifyBosses_('mount', '🚚 Выехали на монтаж: ' + b.order + ' · ' + crew.map(id => (staffById_(id) || [id, id])[1]).join(', ') + '.');
@@ -454,14 +456,15 @@ const API = {
     let base = skCode_(nm) || 'skill', code = base, i = 0; const ab = 'abcdefghijklmnopqrstuvwxyz'; while (have.has(code)) { code = base + '_' + ab[i % 26] + (i >= 26 ? ab[Math.floor(i / 26) % 26] : ''); i++; }
     s.getRange(s.getLastRow() + 1, 1, 1, 2).setValues([[nm, code]]); return { code }; }),
   skillDel: bossOnly_(function(me, b){ const k = skills_(); if (!k) throw new Error('Нет листа «Навыки»'); const r = k.rows.find(x => x.code === b.code); if (!r) throw new Error('Нет навыка ' + b.code);
+    const used = read_(SH.ops, 2, 11).filter(x => String(x[10]).trim() === b.code).map(x => String(x[5])); if (used.length) throw new Error('Навык нужен операциям: ' + used.slice(0, 3).join(', ') + (used.length > 3 ? '…' : '') + ' — сначала смени им навык в «Нормах»');   // AUD 30.11
     sh_(SH.skills).deleteRow(r.row); return {}; }),
   /* ---- OPEDIT (30.11): руководитель правит операцию — название (F), доля % (G), навык (K); строка сверяется по коду операции (E) ---- */
   opEdit: bossOnly_(function(me, b){ const s = sh_(SH.ops), row = +b.row; if (!(row >= 2) || row > s.getLastRow()) throw new Error('Нет строки операции');
     if (String(s.getRange(row, 5).getValues()[0][0]).trim() !== String(b.code)) throw new Error('Операции сдвинулись — обнови приложение');
     const col = { name: 6, pct: 7, skill: 11 }[b.field]; if (!col) throw new Error('Поле ' + b.field);
     let v = b.value; if (b.field === 'name'){ v = String(v || '').trim(); if (!v) throw new Error('Пустое название'); }
-    else if (b.field === 'pct') v = v === '' || v === null ? '' : +v;
-    else v = String(v || 'простая').trim();
+    else if (b.field === 'pct'){ v = v === '' || v === null ? '' : +v; if (v !== '' && !(v >= 0 && v <= 100)) throw new Error('Доля — от 0 до 100 %'); }   // AUD 30.11
+    else { v = String(v || 'простая').trim(); const k = skills_(); if (v !== 'простая' && k && !k.rows.some(x => x.code === v)) throw new Error('Нет навыка ' + v); }
     s.getRange(row, col).setValue(v); return {}; }),
   /* ---- план на завтра: задачи на день (лист «Задачи», пометка «план», срок = день плана) ---- */
   planTask(me, b){ const d = String(b.date || ''); if (!/^\d{4}-\d\d-\d\d$/.test(d) || d <= today_()) throw new Error('План — на завтра и дальше');
@@ -478,7 +481,7 @@ const API = {
 /* ============ BLOCK: DOMAIN HELPERS ============ */
 // лист «Навыки»: колонки C… — сотрудники («Имя ID»), строки — навыки с кодом в колонке B
 function skCode_(nm){ const T = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya' };   // SKEDIT: код навыка из названия — латиница и «_»
-  return String(nm).toLowerCase().split('').map(c => T[c] !== undefined ? T[c] : /[a-z]/.test(c) ? c : ' ').join('').trim().split(/\s+/).slice(0, 3).join('_').replace(/_+/g, '_').slice(0, 24).replace(/^_|_$/g, ''); }
+  return String(nm).toLowerCase().split('').map(c => T[c] !== undefined ? T[c] : /[a-z0-9]/.test(c) ? c : ' ').join('').trim().split(/\s+/).slice(0, 3).join('_').replace(/_+/g, '_').slice(0, 24).replace(/^_|_$/g, ''); }
 function skills_(){ const s = sh_(SH.skills); if (!s) return null;
   const lr = s.getLastRow(), lc = s.getLastColumn(); if (lr < 1 || lc < 3) return { ids: [], rows: [] };
   const v = s.getRange(1, 1, lr, lc).getValues();
@@ -659,7 +662,9 @@ function markOne_(me, b, ex){ let who = me.id;
     const d = ex.find(r => String(r[2]).trim() === String(b.order).trim() && String(r[3]) === String(b.grp) && String(r[4]) === String(b.op) && String(r[5]) === String(b.unit));
     if (d) return { row: d[12], dup: true }; }
   if (b.auto && b.who && staffById_(b.who)) who = String(b.who);   // автоотметка по станку — исполнитель оператор станка
-  const dt = b.mode === 'boss' && /^\d{4}-\d\d-\d\d$/.test(String(b.date || '')) && String(b.date) <= today_() ? String(b.date) + ' ' + hm_() : now_();   // MNT2 30.11: закрытие за других — реальная дата сдачи операции
+  const dOk = b.mode === 'boss' && /^\d{4}-\d\d-\d\d$/.test(String(b.date || '')) && String(b.date) <= today_() && String(b.date) >= Utilities.formatDate(new Date(Date.now() - 45 * 864e5), TZ, 'yyyy-MM-dd')
+    && (isBoss_(me.id) || read_(SH.takes, 2, 5).some(x => String(x[1]) === me.id && String(x[2]).trim() === String(b.order).trim() && /\.(mont|kompl)$/.test(String(x[3]))));   // AUD 30.11: дату задним числом — руководитель или монтажник этого заказа, не глубже 45 дней
+  const dt = dOk ? String(b.date) + ' ' + hm_() : now_();   // MNT2 30.11: закрытие за других — реальная дата сдачи операции
   const line = [dt, who, b.order, b.grp, b.op, b.unit, b.pct, b.amount, 0, b.partner || '', b.mode || '', ''], row = append_(SH.marks, line);
   if (ex) ex.push(line.concat([row])); return { row, at: hm_() }; }
 function staffById_(id){ return read_(SH.staff, 2, 7).find(r => String(r[0]) === String(id)); }
