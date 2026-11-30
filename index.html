@@ -1406,21 +1406,21 @@ function orderCard(o, boss){
   const st=orderStats(o), cehDl=DEADLINES.find(d=>d.order===o.id&&d.scope==='ceh'), cehSt=cehDl?dlStatus(cehDl):null;
   const late=st.gap>10||(cehSt&&cehSt.cls==='bad'), tone=late?(o.hard?'bad':'warn'):cehSt&&cehSt.cls==='warn'?'warn':'ok';
   const dls=DEADLINES.filter(d=>d.order===o.id).map(d=>{ const s=dlStatus(d), k=DEADLINES.indexOf(d);
-    return UI.row(d.label, boss?`<input type="date" id="dl-${k}" value="${d.date}" data-act="dl" data-k="${k}">`:dLabel(d.date),
-      chip(s.cls,s.txt)+`<div class="small mute" style="margin-top:3px">${hoursFrac(o, d.scope)}</div>`); }).join('');
+    void s; const n=dayDiff(d.date); return UI.row(d.label, boss?`<input type="date" id="dl-${k}" value="${d.date}" data-act="dl" data-k="${k}">`:dLabel(d.date),
+      chip(n<0?'bad':n<=3?'warn':'n',dWhen(d.date))); }).join('');   // OCARD2 30.11: без часов (дефицит, N / M ч)
   return `<details class="ord ${tone}" ${S.openOrd===o.id?'open':''} data-ord="${esc(o.id)}">
     <summary>
       <div class="om"><div class="ot"><b>${esc(o.client)}</b></div>
         <div class="os">${esc(o.product)} ${oCode(o)}${o.master?' · мастер '+esc(PEOPLE[o.master]||o.master):''}</div>
         <div class="bar thin"><i class="${late?'late':''}" style="width:${Math.min(100,st.fact)}%"></i><b style="left:${Math.min(100,st.plan)}%"></b></div></div>
-      <div class="or"><span class="of num ${tone}">${fmt0(st.fact)}%</span><span class="osh num">${cehSt?`<span style="color:var(--${cehSt.cls==='bad'?'bad':cehSt.cls==='warn'?'warn':'mute'})">${cehSt.txt}</span>`:late?`план ${fmt0(st.plan)}%`:'в графике'}</span></div>
+      <div class="or"><span class="of num ${tone}">${fmt0(st.fact)}%</span><span class="osh num">готово</span></div>
       <div class="or"><span class="of num">${o.shipIn??'—'}${o.hard?'<i class="hardm" title="жёсткий срок">!</i>':''}</span><span class="osh">дн. до отгр.</span></div>
       ${svgChev}
     </summary>
     <div class="fb">
       ${vwBtn(o)}
       ${late&&o.hard?`<div class="flag" style="color:var(--bad);background:var(--bad-soft)">Заказ не успевает к сроку цеха</div>`:''}
-      <div class="legend num">${o.hard?'<span class="hard">❗ жёсткий срок</span>':''}${o.cehDays?`<span>цех: день ${o.cehElapsed} из ${o.cehDays}</span>`:'<span>срок цеха не задан</span>'}<span>план ${fmt0(st.plan)}% · факт ${fmt0(st.fact)}%</span>${boss?`<span>фонд ${fmt0(st.fund)} ₾ · выполнено ${fmt0(st.done)} ₾</span>`:''}</div>
+      <div class="legend num">${o.hard?'<span class="hard">❗ жёсткий срок</span>':''}${o.cehDays?`<span>цех: день ${o.cehElapsed} из ${o.cehDays}</span>`:''}${boss?`<span>фонд ${fmt0(st.fund)} ₾ · выполнено ${fmt0(st.done)} ₾</span>`:''}</div>
       ${UI.list(dls)}
       ${boss?taskGroups(o):opGroups(o)}
       ${boss?vCompose(o):''}
@@ -1642,23 +1642,22 @@ function bindPlan(){ ['p','k'].forEach(pfx=>{ const off=document.getElementById(
 function vCal(){
   const start=addD(TODAY, -((TODAY.getDay()+6)%7)), sel=S.calSel||iso(addD(TODAY,1)), my=CAL[ME]||{};
   const dls={}; DEADLINES.filter(d=>{ const o=ORDERS.find(o=>o.id===d.order); return o&&o.team.includes(ME); }).forEach(d=>(dls[d.date]=dls[d.date]||[]).push(d));
+  const evs={}; orderEvents().filter(x=>x.o.team.includes(ME)).forEach(x=>(evs[x.d]=evs[x.d]||[]).push(x));   // CAL2 30.11: значки событий вместо часовых точек
   let cells=''; for(let i=0;i<35;i++){ const d=addD(start,i), s=iso(d), n=dayDiff(s), pl=my[s];
-    const marks=(dls[s]||[]).map(dl=>`<i class="dot ${dlStatus(dl).cls}"></i>`).join('');
+    const marks=(evs[s]||[]).slice(0,3).map(x=>evIc(x.t,10)).join('');
     cells+=`<button class="cd ${n<0?'past':''} ${n===0?'today':''} ${s===sel?'sel':''} ${!isWorkday(d)?'we':''}" data-act="calSel" data-d="${s}" aria-label="${dLabel(s)}">
       <span class="dn">${d.getDate()}</span><span class="pt num">${planChip(pl)}</span><span class="dots">${marks}</span></button>`; }
-  const selDl=(dls[sel]||[]).map(dl=>{ const st=dlStatus(dl);
-    return UI.row(`${dl.label} · ${oLabel(dl.order)}`, dlLine(st.need, dl.date, st.o, dl.scope), chip(st.cls,st.txt)); }).join('');
+  const selDl=(evs[sel]||[]).map(x=>`<div class="evr ${x.late?'late':''}">${evIc(x.t,13)}<span class="evn"><b>${esc(x.o.client)}</b> <span class="mute">${esc(x.o.product)}</span></span><span class="evw">${EV_T[x.t][0]}</span></div>`).join('');
   const editable=canEdit(sel), pl=my[sel];
-  const all=Object.values(dls).flat().sort((a,b)=>a.date<b.date?-1:1).map(dl=>{ const st=dlStatus(dl);
-    return UI.row(`${dl.label} · ${oLabel(dl.order)}`, dlLine(st.need, dl.date, st.o, dl.scope), chip(st.cls,st.txt)); }).join('');
+  const all=Object.entries(evs).filter(([d])=>d>=iso(TODAY)).sort((a,b)=>a[0]<b[0]?-1:1).flatMap(([d,L])=>L.map(x=>`<div class="evr">${evIc(x.t,13)}<span class="evn"><b>${esc(x.o.client)}</b> <span class="mute">${EV_T[x.t][0]}</span></span><span class="evw num">${dWhen(d)}</span></div>`)).join('');
   return UI.sec('Календарь', `<div class="cal-h">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>`<span>${x}</span>`).join('')}</div><div class="cal">${cells}</div>
-    <div class="legend"><span><i class="dot ok"></i> запас есть</span><span><i class="dot warn"></i> впритык</span><span><i class="dot bad"></i> дефицит часов</span></div>`)+
+    <div class="pcleg">${Object.keys(EV_T).map(t=>`<span class="evl t-${t}">${evIc(t,11)}${EV_T[t][0]}</span>`).join('')}</div>`)+
   UI.sec(dLabel(sel), `${selDl?UI.list(selDl):''}
     ${editable?planForm('k', sel):UI.note(`${dayDiff(sel)<=0?'Прошедший или текущий день — план не меняется':'Срок плана на завтра ('+hm(PLAN.to)+') прошёл — изменения через руководителя'}${pl?'':' · план не указан'}`)}`,
     pl?chip('ok num',pl.off?'не выхожу':pl.at):'')+
   UI.sec('', UI.fold('Заполнить вперёд', UI.note(`Пустые рабочие дни на 30 дней вперёд, начиная с ${canEdit(iso(addD(TODAY,1)))?'завтра':'послезавтра'}. Уже указанные не трогаются.`)+
       `<div class="grid2"><label for="k-bulk">Время выхода<input id="k-bulk" type="time" value="09:00"></label><button class="btn ghost" data-act="bulk" style="align-self:end">Заполнить</button></div>`)+
-    UI.fold('Мои дедлайны', (all?UI.list(all):UI.note('Нет дедлайнов'))+UI.note(`Ставит руководитель. «Работа» — оставшиеся операции по нормам (₾ / ${RATE_H}). «Запас» или «дефицит» — часы людей по их календарю (${PLAN.hoursPerDay} ч в день выхода) минус работа; часы раздаются заказам по очереди сроков.`), false, Object.values(dls).flat().length));
+    UI.fold('Ближайшие события', all||UI.note('Событий нет'), false, String((all.match(/class="evr/g)||[]).length)));
 }
 function needHours(o, scope){ let left=0; o.lines.forEach(l=>opsOf(o,l).forEach(op=>{ if(scope==='ceh'&&isMontOp(op[0])) return;
   left+=opAmount(o,l,op)*(1-(l.prog[op[0]]||0)/100); })); return left/RATE_H; }
@@ -2928,7 +2927,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796020354';
+const BUILD='1796020464';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 
