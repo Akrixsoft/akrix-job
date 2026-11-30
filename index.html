@@ -2229,7 +2229,7 @@ function mSteps(o,l){ const k=(l&&l.prog.kompl)||0, m=(l&&l.prog.mont)||0, ceh=!
   return `<div class="msteps">${s.map(([n,c])=>`<span class="mst ${c}">${c==='ok'?'✓ ':c==='bad'?'! ':''}${n}</span>`).join('')}</div>`; }
 function vCrew(o,oi){ if(!S.crew||S.crew.o!==o.id) S.crew={o:o.id, ids:[ME]};
   return `<div class="crew"><div class="small mute">Кто едет</div><div class="crewc">${[ME,...WORKERS.filter(p=>p!==ME)].map(p=>`<button class="skchip" data-act="crewTog" data-who="${esc(p)}" aria-pressed="${S.crew.ids.includes(p)}">${esc(PEOPLE[p]||p)}</button>`).join('')}</div>
-    <button class="btn start" data-act="mountStart" data-o="${oi}" style="margin:6px 0;width:100%">🚚 Выехали на монтаж · ${S.crew.ids.length}</button></div>`; }
+    <button class="btn start" data-act="mountStart" data-o="${oi}" style="margin:6px 0;width:100%" ${S.onShift?'':'disabled'}>🚚 Выехали на монтаж · ${S.crew.ids.length}</button>${S.onShift?'':'<div class="small mute">Сначала «Начать смену» на «Сегодня»</div>'}</div>`; }   // MNT4 30.11: выезд — только с открытой сменой (решение Дмитрия)
 const canCloseCeh = o => IS_BOSS||o.tasks.some(t=>/\.(mont|kompl)$/.test(t.op))||(PART[o.id+'|korpus.mont']||new Set()).has(ME);
 function cehDefault(o,x){ const tj=TIMEJ.filter(t=>t.order===o.id&&t.op===x.k&&t.min>0), ppl=new Set([...(PART[o.id+'|'+x.k]||[]),...tj.map(t=>t.who)]);
   const last=tj.map(t=>String(t.end||t.start).slice(0,10)).sort().pop(); return {ppl:[...ppl], date:last&&last<=iso(TODAY)?last:iso(TODAY)}; }
@@ -2332,14 +2332,18 @@ function vBuy(){   // BUYT 30.11 (Дмитрий, вариант Б): закуп
   const ro=!IS_BOSS, cb=(x,v,on)=>`<button class="bcb ${on?'on':''} ${v==='получено'?'g':''}" ${ro?'disabled':''} data-act="buyTick" data-row="${x.row}" data-v="${v}" aria-pressed="${on}" aria-label="${v}">${on?'✓':''}</button>`;
   const row=x=>{ const zak=x.status==='заказано'||x.status==='получено', pol=x.status==='получено', op=S.buyOpen===String(x.row);
     return `<tr class="${op?'on':''}"><td class="bn" data-act="buyOpen" data-row="${x.row}"><b>${esc(x.name)}</b>${op?`<div class="bsub">${x.order?'заказ: '+esc(oLabel(x.order)):'для цеха'} · запросил ${esc(PEOPLE[x.by]||x.by)} · ${x.at.slice(8,10)}.${x.at.slice(5,7)}${IS_BOSS&&!pol?` <button class="linkbtn bx" data-act="buySet" data-row="${x.row}" data-v="отменено">✕ отменить</button>`:''}</div>`:''}</td><td class="bq num">${esc(x.qty)}</td><td>${cb(x,'заказано',zak)}</td><td>${cb(x,'получено',pol)}</td></tr>`; };
-  const act=BUY.filter(x=>x.status==='нужно'||x.status==='заказано').sort((a,b)=>a.status===b.status?(a.at<b.at?1:-1):a.status==='нужно'?-1:1);
-  const done=BUY.filter(x=>x.status==='получено').sort((a,b)=>a.upd<b.upd?1:-1).slice(0,20);
+  /* BUYFIX 30.11 (Дмитрий): в пределах сессии галки не пересортировывают список — строки стоят на местах; «пол.» уходит в «Получено» при следующем открытии приложения */
+  const bk=x=>String(x.row||'')+'|'+x.name+'|'+x.at, live=x=>x.status==='нужно'||x.status==='заказано';
+  const fresh=BUY.filter(live).sort((a,b)=>a.status===b.status?(a.at<b.at?1:-1):a.status==='нужно'?-1:1).map(bk);
+  if(!S.buyOrd){ S.buyOrd=fresh; } else { const nw=fresh.filter(k=>!S.buyOrd.includes(k)); if(nw.length) S.buyOrd=nw.concat(S.buyOrd); }
+  const byK=new Map(BUY.map(x=>[bk(x),x])), act=S.buyOrd.map(k=>byK.get(k)).filter(x=>x&&x.status!=='отменено');
+  const done=BUY.filter(x=>x.status==='получено'&&!S.buyOrd.includes(bk(x))).sort((a,b)=>a.upd<b.upd?1:-1).slice(0,20);
   const head=`<thead><tr><th>что · ${act.length}</th><th>кол-во</th><th>зак.</th><th>пол.</th></tr></thead>`;
   const tbl=`<table class="btab">${head}<tbody>${act.map(row).join('')||'<tr><td colspan="4" class="mute">Список пуст</td></tr>'}</tbody>${done.length?`<tbody><tr class="bdone"><td colspan="4" data-act="buyDone">Получено <b class="num">${done.length}</b> ${S.buyDone?'▾':'›'}</td></tr>${S.buyDone?done.map(row).join(''):''}</tbody>`:''}</table>`;
   return UI.h('Закупка')+UI.sec('Добавить', `
       <div class="cadd buyrow"><div class="bdd-wrap"><input id="buy-n" type="text" autocomplete="off" placeholder="что купить — выбрать или новое"><div id="buy-dd" class="bdd" hidden></div></div><input id="buy-q" type="text" inputmode="decimal" placeholder="кол."><select id="buy-u">${['шт','уп','компл','л','кг','м','м²','лист'].map(u=>`<option>${u}</option>`).join('')}</select></div>
       <div class="cadd"><select id="buy-o"><option value="">для цеха (без заказа)</option>${ORDERS.map(o=>`<option value="${esc(o.id)}">${esc(o.client)} · ${esc(o.product)}</option>`).join('')}</select><button class="btn small" data-act="buyAdd">Добавить</button></div>`)+
-    UI.sec('', tbl+`<div class="sklg">${ro?'Отмечает руководитель. ':''}«пол.» — строка уходит в «Получено»; купили сразу — одна галка «пол.». Касание по названию — заказ и кто запросил.</div>`);
+    UI.sec('', tbl+`<div class="sklg">${ro?'Отмечает руководитель. ':''}«пол.» — строка уходит в «Получено» при следующем открытии; купили сразу — одна галка «пол.». Касание по названию — заказ и кто запросил.</div>`);
 }
 
 /* ============ BLOCK: ВСЕ РАБОТЫ (выбор задач сотрудником) ============ */
@@ -2766,7 +2770,7 @@ document.addEventListener('click',e=>{
     const toLib=LIB[sec]&&!LIB[sec].includes(n); kitAdd(o,sec,n,'',toLib); if(toLib){ LIB[sec].push(n); toast('Добавлено и в библиотеку'); } else toast('Добавлено');
     renderKeep(`[data-act="kitAdd"][data-o="${b.dataset.o}"][data-sec="${sec}"]`, b); return; }
   if(a==='kitDel'){ const o=ORDERS[+b.dataset.o]; if(!o.mountAt){ const it=o.kit[b.dataset.sec][+b.dataset.i]; if(it) kitDel(o,b.dataset.sec,it); } renderKeep(`[data-act="kitAdd"][data-o="${b.dataset.o}"][data-sec="${b.dataset.sec}"]`, b); return; }
-  if(a==='mountStart'){ const o=ORDERS[+b.dataset.o]; flushQty(o); const crew=(S.crew&&S.crew.o===o.id?S.crew.ids:[ME]).slice(), k='korpus.mont', st=iso(TODAY)+' '+hm(nowMin()); o.mountAt=st;   // MNT2: выезд без блокировки; бригада — взята и со счётчиком
+  if(a==='mountStart'){ if(!S.onShift){ toast('Сначала начни смену'); return; } const o=ORDERS[+b.dataset.o]; flushQty(o); const crew=(S.crew&&S.crew.o===o.id?S.crew.ids:[ME]).slice(), k='korpus.mont', st=iso(TODAY)+' '+hm(nowMin()); o.mountAt=st;   // MNT2: выезд без блокировки; бригада — взята и со счётчиком
     const pk=o.id+'|'+k, ps=PART[pk]||(PART[pk]=new Set()); crew.forEach(p=>{ ps.add(p); if(p===ME){ if(!o.tasks.some(t=>t.op===k)) o.tasks.push({op:k, due:null, self:true}); TIMEJ.forEach(t=>{ if(t.who===ME&&!t.end) t.end=st; }); TIMEJ.push({start:st, who:ME, order:o.id, op:k, end:'', min:0}); S.active={order:o.id, op:k, start:st}; } });
     api('mountStart',{order:o.id, op:k, crew}).then(r=>{ o.mountAt=r.at; }).catch(fail); toast('Выехали · счётчик идёт у '+crew.length); S.crew=null; }
   if(a==='crewTog'){ const w=b.dataset.who, L=S.crew.ids; S.crew.ids=L.includes(w)?L.filter(x=>x!==w):L.concat([w]); }
@@ -2926,7 +2930,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796022096';
+const BUILD='1796035918';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
 
