@@ -2402,11 +2402,13 @@ function vBuy(){
   const act=act0.filter(x=>!x.ord).concat(act0.filter(x=>x.ord).sort((a,b)=>a.ord-b.ord));
   const done=BUY.filter(x=>x.status==='получено'&&!S.buyOrd.includes(bk(x))).sort((a,b)=>a.upd<b.upd?1:-1).slice(0,20);
   const canc=boss?BUY.filter(x=>x.status==='отменено').sort((a,b)=>a.upd<b.upd?1:-1).slice(0,15):[];
-  const card=x=>{ const can=boss||x.by===ME, q=qSplit(x.qty), u=q.u||unitFor(x.name);
+  const card=x=>{ const got=x.status==='получено', can=!got&&(boss||x.by===ME), q=qSplit(x.qty), u=q.u||unitFor(x.name);   // BUY2: полученное не правится — «Заказать снова»
     return `<div class="bcard" data-bcard="${x.row}"><div class="bsub">${x.order?'заказ: '+esc(oLabel(x.order)):'для цеха'} · запросил ${esc(PEOPLE[x.by]||x.by)} · ${x.at.slice(8,10)}.${x.at.slice(5,7)}</div>${can?`
       <div class="bf"><input id="be-n" class="ben" value="${esc(x.name)}" aria-label="Что"></div>
       <div class="bf"><input id="be-q" class="beq" inputmode="decimal" value="${esc(q.n)}" placeholder="кол." aria-label="Кол-во"><select id="be-u" class="beu">${[...new Set(BUY_U.concat(u?[u]:[]))].map(v=>`<option ${v===u?'selected':''}>${esc(v)}</option>`).join('')}</select><select id="be-o" class="beo"><option value="">для цеха</option>${ORDERS.map(o=>`<option value="${esc(o.id)}" ${o.id===x.order?'selected':''}>${esc(o.client)} · ${esc(o.product)}</option>`).join('')}</select></div>
-      <div class="bf" style="justify-content:flex-end"><button class="btn small" data-act="buyEdit" data-row="${x.row}">Сохранить</button></div>`:''}</div>`; };
+      <div class="bf" style="justify-content:flex-end"><button class="btn small" data-act="buyEdit" data-row="${x.row}">Сохранить</button></div>`:got?`
+      <div class="bf"><input id="be-q" class="beq" inputmode="decimal" value="" placeholder="кол." aria-label="Кол-во"><select id="be-u" class="beu">${[...new Set(BUY_U.concat(u?[u]:[]))].map(v=>`<option ${v===u?'selected':''}>${esc(v)}</option>`).join('')}</select><select id="be-o" class="beo"><option value="">для цеха</option>${ORDERS.map(o=>`<option value="${esc(o.id)}">${esc(o.client)} · ${esc(o.product)}</option>`).join('')}</select></div>
+      <div class="bf" style="justify-content:flex-end"><button class="btn small" data-act="buyAgain" data-row="${x.row}">Купить снова</button></div>`:''}</div>`; };
   const row=x=>{ const ord=x.status==='заказано', got=x.status==='получено', arm=S.buyDel===String(x.row);
     return `<div class="brw ${ord?'ordered':''} ${got?'got':''}" data-brow="${x.row}">${boss?`<div class="bund"><span class="l">${ord?'Снять «заказано»':'Заказано'}</span><span class="r">Удалить</span></div>`:''}
       <div class="bfg">${boss?'<span class="bhz" data-bh="1"></span>':''}<span class="bnm">${esc(x.name)}</span><span class="bqt num">${esc(x.qty)}</span><button class="bcb2 ${got?'on':''}" ${boss?'':'disabled'} data-act="buyGot" data-row="${x.row}" aria-pressed="${got}" aria-label="получено">${got?'✓':''}</button></div>
@@ -2423,7 +2425,7 @@ document.addEventListener('focusin',e=>{ if(e.target.id==='buy-q') buyUo(); });
 document.addEventListener('keydown',e=>{ if(e.key!=='Enter') return;
   if(e.target.id==='buy-n'){ e.preventDefault(); buyDD(false); const q=document.getElementById('buy-q'); if(q) q.focus(); }
   else if(e.target.id==='buy-q'){ e.preventDefault(); const b=document.querySelector('[data-act="buyAdd"]'); if(b) b.click(); }
-  else if(e.target.id==='be-q'||e.target.id==='be-n'){ e.preventDefault(); const b=document.querySelector('.bcard [data-act="buyEdit"]'); if(b) b.click(); } });
+  else if(e.target.id==='be-q'||e.target.id==='be-n'){ e.preventDefault(); const b=document.querySelector('.bcard [data-act="buyEdit"],.bcard [data-act="buyAgain"]'); if(b) b.click(); } });
 /* свайп (палец и мышь) и перетаскивание за левый край — только руководитель */
 (function(){ let G=null;
   const clearIns=()=>document.querySelectorAll('#buy-list .bins').forEach(i=>i.remove());
@@ -2921,6 +2923,8 @@ document.addEventListener('click',e=>{
     x.name=n.trim(); x.qty=q?(u?q+' '+u:q):''; if(oe) x.order=oe.value; S.buyOpen=null; api('buyEdit',{row:x.row, name:x.name, qty:x.qty, order:oe?oe.value:undefined}).then(()=>toast('Сохранено')).catch(fail); }   // BUY2: кол-во + единица + заказ
   if(a==='buyGot'){ const x=BUY.find(y=>String(y.row)===b.dataset.row); if(!x||!IS_BOSS) return; const nv=x.status==='получено'?'заказано':'получено'; x.status=nv; x.upd=iso(TODAY)+' '+hm(nowMin()); api('buySet',{row:x.row, status:nv}).catch(fail); }
   if(a==='buyDelNo'){ S.buyDel=null; }
+  if(a==='buyAgain'){ const x=BUY.find(y=>String(y.row)===b.dataset.row); if(!x) return; const q0=((document.getElementById('be-q')||{}).value||'').trim(), u=(document.getElementById('be-u')||{}).value||'', ord=(document.getElementById('be-o')||{}).value||'', q=q0?(u?q0+' '+u:q0):'';   // BUY2: полученное — заказать снова новой строкой
+    const y={at:iso(TODAY)+' '+hm(nowMin()), by:ME, order:ord, name:x.name, qty:q, status:'нужно', upd:''}; BUY.push(y); S.buyOpen=null; api('buyAdd',{name:x.name, qty:q, order:ord}).then(r=>{ y.row=r.row; render(); }).catch(fail); toast('Снова в закупке · '+x.name); }
   if(a==='buyDelYes'){ const x=BUY.find(y=>String(y.row)===b.dataset.row); S.buyDel=null; if(x){ x.status='отменено'; x.upd=iso(TODAY)+' '+hm(nowMin()); api('buySet',{row:x.row, status:'отменено'}).catch(fail); toast('Удалено · вернуть — в «Отменено»'); } }
   if(a==='buyDone'){ S.buyDone=!S.buyDone; }
   if(a==='buyTick'){ const x=BUY.find(y=>String(y.row)===b.dataset.row); if(!x||!IS_BOSS) return; const v=b.dataset.v, on=b.getAttribute('aria-pressed')==='true';   // BUYT: зак. — нужно ⇄ заказано; пол. — получено ⇄ заказано
@@ -3048,7 +3052,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796077660';
+const BUILD='1796079236';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
