@@ -45,7 +45,7 @@ with sync_playwright() as p:
     ck('…сетка 2×2: высота 36 px, ширина ≤ 60 px', q['h'] <= 36.5 and q['w'] <= 60, [q['w'], q['h']])
     g = cell('sbor'); ck('сборка: Di (владелец), Ге[К] жирный (таймер), Егор со старым ID s6 — «Ег»', g and [m['t'] for m in g['marks']] == ['DiM', 'ГеК', 'Ег'] and g['marks'][1]['w'] == '700', g and g['marks'])
     ck('без горизонтальной прокрутки', E("() => document.documentElement.scrollWidth <= window.innerWidth + 1"))
-    pg.locator('details.ord[open] .tg').screenshot(path='/tmp/tmark_ops.png')
+    pg.locator('.regc .tg').first.screenshot(path='/tmp/tmark_ops.png')
     # «Имя (метка)» на других экранах
     ck('PEOPLE: «Георгий (Ге·К)», «Егор (Ег)»', E("() => PEOPLE['Ге[К]']") == 'Георгий (Ге·К)' and E("() => PEOPLE['s6']") == 'Егор (Ег)', E("() => PEOPLE"))
     # Люди → Доступ: смена метки старому s6
