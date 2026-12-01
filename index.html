@@ -588,6 +588,7 @@ body{padding-top:calc(6px + var(--tg-safe-area-inset-top,0px) + var(--tg-content
 
 .buyrow #buy-q{flex:none;width:60px} .buyrow select{flex:none;width:76px}
 .cadd>*{min-width:0} .cadd .btn{flex:none}
+.pbn{display:flex;align-items:center;gap:8px;padding:6px 0 2px;font-size:13px} .pbn span:first-child{flex:1} .pbn input::-webkit-inner-spin-button,.pbn input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0} .pbn input{-moz-appearance:textfield;width:64px;flex:none;padding:5px 7px;text-align:right;font:inherit;border:1px solid var(--line);border-radius:8px;background:#fff}
 .badd{display:flex;gap:6px} .badd input{min-width:0} .bqw{position:relative;width:84px;flex:none;display:flex} .bqw input{width:100%;padding-right:34px} .bqw i{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute);font-size:13px;pointer-events:none;opacity:0} .bqw:focus-within i,.bqw.has i{opacity:1}
 .badd-b{border:0;border-radius:10px;background:var(--acc);color:var(--acc-ink);font:inherit;font-weight:700;padding:0 14px;font-size:18px;flex:none}
 .bhead{display:flex;font-size:11px;color:var(--mute);padding:2px 4px 6px;border-bottom:1px solid var(--line)} .bhead span:first-child{flex:1} .bhq{width:64px;text-align:right} .bhc{width:42px;text-align:center}
@@ -2195,11 +2196,12 @@ function vFundSystem(o){   // 01.12 (Дмитрий): «Фонд заказа» 
     const sum=opsOf(o,l).reduce((s,op)=>s+opAmount(o,l,op),0);
     return UI.row(c.name, l.sys==='m2'?`${fmt(l.qty)} м² × ${c.rates?(c.rates[l.kind]||c.rates['Кухни, комоды']):c.rate} ₾${l.only?' · часть операций':''}`:`${fmt0(l.base)} ₾ × доли`, `<span class="num">${fmt0(sum)} ₾</span>`);}).join('');
   const by=orderFund(o.id), left=[]; o.lines.forEach(l=>opsOf(o,l).forEach(op=>{ if((l.prog[op[0]]||0)<100) left.push(op[1]); }));
+  const pbx=prisBox(o, ORDERS.indexOf(o));
   let bfree=0; o.lines.forEach(l=>{ const op=opsOf(o,l).find(x=>x[0]==='pris'); if(!op||l.cat!=='korpus') return; const fr=opAmount(o,l,op)*(100-P.prisAuto)/100; bfree+=Math.max(0, fr-Math.min(o.prisBonus||0, fr)); });   // остаток пула присадки, не отданный бонусом
   const tot=Object.values(by).reduce((a,b)=>a+b,0), ppl=Object.entries(by).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]).map(([p,v])=>UI.row(esc(PEOPLE[p]||p),'',`<b class="num">${fmt0(v)} ₾</b>`)).join('');
-  return `<div class="pbox ofund" style="margin-top:10px"><div class="pbh"><b>Фонд заказа</b><b class="num">${fmt0(st.fund)} ₾</b></div>${UI.list(lines)}
+  return `<div class="pbox ofund" style="margin-top:10px"><div class="pbh"><b>Фонд заказа</b><b class="num">${fmt0(st.fund)} ₾</b></div>${UI.list(lines)}${pbx}
     <div class="pbh" style="margin-top:8px"><b>Начислено</b><span class="num">${fmt0(tot)} ₾</span></div>
-    ${left.length?`<div class="flag warn">Не отмечено ${left.length}: ${esc([...new Set(left)].slice(0,6).join(', '))}${left.length>6?'…':''}</div>`:''}${ppl?UI.list(ppl):UI.note('Начислений нет')}${bfree>=0.5?`<div class="small mute">Бонус присадки не распределён: <b class="num">${fmt0(bfree)} ₾</b></div>`:''}
+    ${left.length?`<div class="flag warn">Не отмечено ${left.length}: ${esc([...new Set(left)].slice(0,6).join(', '))}${left.length>6?'…':''}</div>`:''}${ppl?UI.list(ppl):UI.note('Начислений нет')}${bfree>=0.5&&!pbx?`<div class="small mute">Бонус присадки не распределён: <b class="num">${fmt0(bfree)} ₾</b></div>`:''}
     <div class="small mute">При закрытии эти суммы станут «к выплате». Ошибся — заказ можно вернуть в работу из «Выполненных».</div></div>`;
 }
 
@@ -2222,7 +2224,9 @@ document.addEventListener('change',e=>{ const t=e.target.closest&&e.target.close
   api('opEdit',{row:+t.dataset.row, code:t.dataset.code, field:fld, value:v}).then(()=>toast('Сохранено')).catch(fail); });
 /* ============ BLOCK: СОСТАВ ЗАКАЗА (руководитель) ============ */
 function allOpNames(){ const set=new Set(); [CAT_M2,CAT_PCT].forEach(C=>Object.values(C).forEach(c=>(c.ops||[]).forEach(op=>set.add(op[1])))); ORDERS.forEach(o=>o.lines.forEach(l=>(l.extra||[]).forEach(x=>set.add(x.name)))); return [...set].sort(); }
-function prisBox(o,oi){ const l=o.lines.find(x=>x.cat==='korpus'), op=l&&opsOf(o,l).find(x=>x[0]==='pris'); if(!op) return '';
+function prisBox(o,oi){ const l=o.lines.find(x=>x.cat==='korpus'), op=l&&opsOf(o,l).find(x=>x[0]==='pris'); if(!op) return '';   // 01.12: компактной строкой внутри «Фонд заказа»
+  { const pool=opAmount(o,l,op), free=pool*(100-P.prisAuto)/100, b=Math.min(o.prisBonus||0,free), rest=free-b;
+    return `<div class="pbn"><span>Бонус присадки</span><input id="pb-${oi}" type="number" min="0" max="${Math.round(free)}" step="5" value="${b||''}" placeholder="0" data-act="prisBonus" data-k="x" data-o="${oi}" aria-label="Бонус присадки, ₾"><span class="num small mute">из ${fmt0(free)} ₾${rest>=0.5?' · свободно '+fmt0(rest):''}</span></div>`; }
   const pool=opAmount(o,l,op), auto=pool*P.prisAuto/100, free=pool-auto, b=Math.min(o.prisBonus||0,free), pct=prisPct(o,l,op);
   return `<div class="cg"><div class="cgh"><b>Присадка: бонус</b><span class="num mute">пул ${fmt0(pool)} ₾</span></div>
     <div class="small mute" style="padding:2px 0 6px">Авто ${P.prisAuto}% = ${fmt0(auto)} ₾ · свободно для бонуса ${fmt0(free-b)} из ${fmt0(free)} ₾</div>
@@ -2242,7 +2246,6 @@ function vCompose(o){
     <datalist id="opnames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <label class="cop" for="sp-${oi}"><span>Сборка в цеху, % <span class="small mute">остаток — «Сборка на объекте»${String(o.shopPctRaw)===''?` · по умолчанию ${P.shopDefault??50}%`:''}</span></span><input id="sp-${oi}" type="number" min="0" max="100" step="5" inputmode="numeric" data-act="shopPct" data-k="x" data-o="${oi}" value="${o.shopPct}" style="max-width:80px"></label>
     <label class="cop" for="ms-${oi}"><span>Мастер заказа</span><select id="ms-${oi}" data-act="master" data-k="x" data-o="${oi}" style="max-width:150px"><option value="">—</option>${WORKERS.map(w=>`<option value="${w}" ${o.master===w?'selected':''}>${esc(PEOPLE[w])}</option>`).join('')}</select></label>
-    ${prisBox(o,oi)}
     ${free.length?`<div class="cadd"><select id="ag-${oi}">${free.map(f=>`<option value="${f.mc.code}" ${f.c.incomplete?'disabled':''}>${esc(f.c.name)}${f.c.incomplete?' — нет данных':''}</option>`).join('')}</select><input id="agq-${oi}" type="number" min="0" step="0.1" placeholder="м² / ₾"><button class="btn small" data-act="grpadd" data-o="${oi}">+ материал</button></div>`:''}
     ${UI.note('Снятая галочка убирает операцию у сотрудников. Доп. обработка без доли в расчёт не идёт. Всё пишется в лист «Заказы» / «Доп. обработки».')}`,
     S.openCompose===o.id, `<span class="num">${o.lines.length} гр.</span>`);
@@ -2993,7 +2996,7 @@ document.addEventListener('change',e=>{
   if(el.dataset.act==='master'){ const o=ORDERS[+el.dataset.o]; o.master=el.value; S.openCompose=o.id; api('orderSet',{order:o.id, col:25, value:el.value}).then(()=>toast('Мастер сохранён')).catch(fail); }
   if(el.dataset.act==='prisBonus'){ const o=ORDERS[+el.dataset.o], l=o.lines.find(x=>x.cat==='korpus'), op=opsOf(o,l).find(x=>x[0]==='pris'), free=opAmount(o,l,op)*(100-P.prisAuto)/100;
     let v=Math.max(0,Math.round(+el.value||0)); if(v>free){ v=Math.floor(free); toast('Больше свободного остатка нельзя: '+fmt0(free)+' ₾'); }
-    o.prisBonus=v; S.openCompose=o.id; api('orderSet',{order:o.id, col:24, value:v||''}).then(()=>toast(v?'Бонус '+fmt0(v)+' ₾ сохранён':'Бонус снят')).catch(fail); }
+    o.prisBonus=v; api('orderSet',{order:o.id, col:24, value:v||''}).then(()=>toast(v?'Бонус '+fmt0(v)+' ₾ сохранён':'Бонус снят')).catch(fail); }
   render();
 });
 document.addEventListener('toggle',e=>{ const d=e.target; if(!d.matches) return;
@@ -3060,7 +3063,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796082928';
+const BUILD='1796084036';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
