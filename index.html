@@ -2889,7 +2889,8 @@ document.addEventListener('click',e=>{
   if(a==='shiftExt'){ if(S.closeBusy) return; S.closeBusy=true; b.disabled=true; api('shiftExt',{h:+b.dataset.h}).then(r=>{ S.closeBusy=false; S.ext=r.until; toast('✅ Смена до '+r.until+' — потом закроет робот'); render(); }).catch(e=>{ S.closeBusy=false; fail(e); }); return; }
   if(a==='closePast'){ if(S.closeBusy) return; b.disabled=true; S.closeBusy=true; b.textContent='⏳ Закрываю…'; const dl=dLabel(S.pastOpen.date);
     const ok=m=>{ S.closeBusy=false; toast(m); S.pastOpen=null; render(); };
-    api('shiftEnd',{date:S.pastOpen.date}).then(r=>ok('✅ Смена '+dl+' закрыта, уход '+r.at))
+    const st=S.pastOpen.start, fb=st<'20:00'?'21:00':'23:59';   // SHIFT21: пока сервер старый (ждёт время) — повтор со временем по правилу робота
+    api('shiftEnd',{date:S.pastOpen.date}).catch(e=>{ if(/Укажи, во сколько/.test(String(e&&e.message||e))) return api('shiftEnd',{date:S.pastOpen.date, at:fb}); throw e; }).then(r=>ok('✅ Смена '+dl+' закрыта, уход '+((r&&r.at)||fb)))
       .catch(e=>{ if(/Открытой смены нет/.test(String(e&&e.message||e))) return ok('✅ Смена '+dl+' уже закрыта'); S.closeBusy=false; b.disabled=false; b.textContent='⏹ Закрыть смену'; toast('❌ Не закрыто — нажми ещё раз'); fail(e); }); return; }
   if(a==='exadd'){ const o=ORDERS[+b.dataset.o], l=o.lines[+b.dataset.li], n=document.getElementById(`ex-n-${b.dataset.o}-${b.dataset.li}`).value.trim(), pv=document.getElementById(`ex-p-${b.dataset.o}-${b.dataset.li}`).value;
     if(!n){ toast('Выбери или впиши обработку'); return; } const x={id:'x'+Date.now().toString(36), name:n, pct:pv===''?null:Math.max(0,+pv)}; l.extra.push(x); S.openCompose=o.id;
