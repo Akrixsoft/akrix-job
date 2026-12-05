@@ -92,6 +92,12 @@ public final class Shade {
             for (int i = 0; i < tasks.length() && A.size() < 2; i++) { JSONObject t = tasks.getJSONObject(i); A.add(action(c, "▶ " + shortOp(t.optString("label")), "workStart", t)); }
             A.add(new Notification.Action.Builder(null, "🏁 Смена", open(c, "close")).build());
         }
+        String until = m.optString("until", "");   // SHIFT21: после 20:00 — «робот закроет в …» и продление прямо из шторки
+        if (on && !until.isEmpty() && java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) >= 20) {
+            b.setSubText("робот закроет в " + until); A.clear();
+            for (int h = 1; h <= 2; h++) { JSONObject t = new JSONObject(); t.put("op", String.valueOf(h)); A.add(action(c, "+" + h + " ч", "shiftExt", t)); }
+            A.add(new Notification.Action.Builder(null, "⏹ Закрыть", open(c, "close")).build());
+        }
         for (int i = 0; i < tasks.length(); i++) big.append(i > 0 ? "\n" : "").append("• ").append(tasks.getJSONObject(i).optString("label"));
         if (on && big.length() > 0) b.setStyle(new Notification.BigTextStyle().bigText((act != null ? head(act.optString("label")) + "\n\n" : "") + "Мои задачи:\n" + big));
         if (note != null) b.setSubText(note);

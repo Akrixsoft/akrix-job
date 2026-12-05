@@ -171,14 +171,18 @@ const API = {
     const other = by !== me;
     const t = b.date || today_(), rows = read_(SH.shifts, 2, 12), r = rows.reverse().find(x => String(x[0]).slice(0, 10) === t && String(x[1]) === me.id && !x[3]);
     if (!r) throw new Error('Открытой смены нет');
-    if (t !== today_() && !/^\d\d:\d\d$/.test(String(b.at || ''))) throw new Error('Укажи, во сколько ушёл');
-    let at = t !== today_() ? b.at : hm_();
+    /* SHIFT21 05.12: время не вводится — сегодня «сейчас»; прошлый день: вчерашняя до 02:00 — «сейчас» (через полночь), иначе по правилу робота (продлено до … / 21:00 / 02:00) */
+    let at = hm_();
+    if (t !== today_()) at = /^\d\d:\d\d$/.test(String(b.at || '')) ? b.at : (t === addDays_(today_(), -1) && at <= '02:00') ? at : autoEnd_(r);
+    if (b.robot && t === today_()) at = b.at;
     if (other && t === today_() && /^\d\d:\d\d$/.test(String(b.at || '')) && b.at < at) at = b.at;   // руководитель указал время ухода раньше «сейчас»
-    const g = segs_(r); if (at < g[g.length - 1].s) throw new Error('Время ухода раньше начала отрезка ' + g[g.length - 1].s); g[g.length - 1].e = at;
+    const g = segs_(r); if (t === today_() && at < g[g.length - 1].s) throw new Error('Время ухода раньше начала отрезка ' + g[g.length - 1].s); g[g.length - 1].e = at;
     const h = Math.round(segMin_(g) / 60 * 100) / 100;   // сумма отрезков, перерывы не считаются
-    stopWork_(me.id, t === today_() ? at : null); const s = sh_(SH.shifts); s.getRange(r[12], 4, 1, 2).setValues([["'" + at, h]]); s.getRange(r[12], 9, 1, 2).setValues([[b.geo || '', (b.misc || '') + (other ? (b.misc ? ' · ' : '') + 'закрыл ' + by.name : '')]]);
+    stopWork_(me.id, t === today_() ? at : null); const s = sh_(SH.shifts); s.getRange(r[12], 4, 1, 2).setValues([["'" + at, h]]); s.getRange(r[12], 9, 1, 2).setValues([[b.geo || '', (b.misc || '') + (b.robot ? 'закрыл робот' : other ? (b.misc ? ' · ' : '') + 'закрыл ' + by.name : '')]]);
     s.getRange(r[12], 12).setValue("'" + segStr_(g));
-    if (other) notifyOne_(me.id, '🏁 ' + by.name + ' закрыл твою смену: уход ' + at + ' · на смене ' + String(h).replace('.', ',') + ' ч.');
+    shiftQDrop_(me.id);   // SHIFT21: вопрос «закрыть / продлить» в боте убрать — не висит непрочитанным
+    if (b.robot){ notifyBosses_('leave', '🤖 ' + me.name + ': смену ' + t.slice(8, 10) + '.' + t.slice(5, 7) + ' закрыл робот в ' + at + ' · ' + String(h).replace('.', ',') + ' ч.'); }
+    else if (other) notifyOne_(me.id, '🏁 ' + by.name + ' закрыл твою смену: уход ' + at + ' · на смене ' + String(h).replace('.', ',') + ' ч.');
     else if (!me.boss) notifyBosses_('leave', '🏁 ' + me.name + ' ушёл в ' + at + (t !== today_() ? ' (смена ' + t.slice(8, 10) + '.' + t.slice(5, 7) + ', закрыта задним числом)' : '') + ' · на смене ' + String(h).replace('.', ',') + ' ч.');
     if (t === today_() || !onShift_(me.id)) taskMsgClose_(me.id);
     return { at, hours: h };
@@ -261,7 +265,8 @@ const API = {
     const lbl = (o, op) => { const t = list.find(x => x.order === o && x.op === op); if (t) return t.label; const r = read_(SH.orders, 2, 3).find(x => String(x[0]).trim() === o); return (r ? r[1] + ' · ' + r[2] + ' · ' : '') + opName_(o, op); };
     const active = run ? { order: String(run[2]).trim(), op: String(run[3]).trim(), label: lbl(String(run[2]).trim(), String(run[3]).trim()), startMs: utcMs_(cell_(run[0])) } : null;
     const po = read_(SH.shifts, 2, 10).filter(r => String(r[0]).slice(0, 10) < today_() && String(r[1]) === me.id && !r[3]).pop();   // SYNC1 05.12: незакрытая прошлая смена — в шторке так же, как в приложении
-    return { name: me.name, onShift: onShift_(me.id), pastOpen: po ? { date: String(po[0]).slice(0, 10), start: String(po[2]).replace(/^'/, '') } : null, active, tasks: list.slice(0, 8), day: today_() }; },
+    const tr = read_(SH.shifts, 2, 12).filter(r => String(r[0]).slice(0, 10) === today_() && String(r[1]) === me.id && !r[3]).pop();   // SHIFT21: когда закроет робот
+    return { name: me.name, onShift: onShift_(me.id), until: tr ? autoEnd_(tr) : '', pastOpen: po ? { date: String(po[0]).slice(0, 10), start: String(po[2]).replace(/^'/, '') } : null, active, tasks: list.slice(0, 8), day: today_() }; },
   /* время вручную: любой день (тестовый режим — без ограничений, с пометкой); за себя — каждый, за других — взявший задачу или руководитель; минус — поправка */
   timeAdd(me, b){ const m = Math.round(+b.minutes || 0); if (!m) throw new Error('Впиши время');
     const who = String(b.who || me.id), day = /^\d{4}-\d\d-\d\d$/.test(String(b.date || '')) ? b.date : today_();
@@ -286,6 +291,7 @@ const API = {
     if (!G.length){ sh.getRange(day[12], 1, 1, 12).clearContent(); return { hours: 0 }; }
     const h = Math.round(segMin_(G.filter(x => x.e)) / 60 * 100) / 100, last = G[G.length - 1];
     sh.getRange(day[12], 3, 1, 3).setValues([["'" + G[0].s, last.e ? "'" + last.e : '', last.e ? h : '']]); sh.getRange(day[12], 12).setValue("'" + segStr_(G)); return { hours: h }; }),
+  shiftExt(me, b){ return shiftExt_(me.id, +b.h); },   // SHIFT21: продлить на +1…+6 ч (не позже 02:00)
   shiftLate(me){ // «работаю дальше» — вечерняя смена, больше не напоминать
     const t = today_(), r = read_(SH.shifts, 2, 11).reverse().find(x => String(x[0]).slice(0, 10) === t && String(x[1]) === me.id && !x[3]);
     if (r) sh_(SH.shifts).getRange(r[11], 11).setValue('да'); return {};
@@ -544,7 +550,7 @@ function ensureTriggers_(){ const pr = PropertiesService.getScriptProperties(); 
     if (!has('checkTimers')) ScriptApp.newTrigger('checkTimers').timeBased().everyMinutes(15).create();
     pr.setProperty('TRG', 'v3'); } catch (e) {} }
 /* свой таймер: время вышло — один вопрос в бот (Время: H — план, мин; I — когда спросили) */
-function checkTimers(){ const s = sh_(SH.time); if (!s) return; const now = Date.now();
+function checkTimers(){ try { autoCloseShifts_(); } catch (e) {} const s = sh_(SH.time); if (!s) return; const now = Date.now();   // SHIFT21: робот закрывает смены
   read_(SH.time, 2, 9).forEach(r => { const pl = +r[7] || 0; if (r[4] || !pl || r[8]) return; const el = (now - utcMs_(r[0])) / 6e4; if (el < pl) return;
     const st = staffById_(r[1]); s.getRange(r[9], 9).setValue(now_()); if (!st || !st[3]) return;
     const o = read_(SH.orders, 2, 3).find(x => String(x[0]).trim() === String(r[2]).trim()), lbl = (o ? o[1] + ' · ' + o[2] + ' · ' : '') + opName_(r[2], r[3]);
@@ -638,6 +644,7 @@ function buyRowsFromKb_(kb){ const all = read_(SH.buy, 2, 8);
   return [].concat.apply([], kb).map(b => { const mm = String(b.callback_data || '').match(/^b:(\d+):/); return mm ? all.find(x => x[8] === +mm[1]) : null; }).filter(Boolean); }
 function handleTg_(u){
   if (u.callback_query && /^(w:|p$|t$)/.test(String(u.callback_query.data || ''))){ taskTap_(u.callback_query); return; }
+  if (u.callback_query && /^(sc$|sx:[1-6]$)/.test(String(u.callback_query.data || ''))){ shiftTap_(u.callback_query); return; }   // SHIFT21
   if (u.callback_query && /^tx:/.test(String(u.callback_query.data || ''))){ const q = u.callback_query, m = String(q.data).match(/^tx:(\d+):(\d+)$/), s = sh_(SH.time);
     const r = m ? s.getRange(+m[2], 1, 1, 9).getValues()[0] : null, st = read_(SH.staff, 2, 7).find(x => String(x[3]) === String(q.from.id));
     if (!r || !st || String(r[1]) !== String(st[0]) || r[4]){ tg_('answerCallbackQuery', { callback_query_id: q.id, text: 'Счётчик уже остановлен' }); return; }
@@ -748,10 +755,30 @@ function remindPlan(){
 }
 /* напоминание вечером: смена открыта — одно сообщение, «работаю дальше» = вечерняя смена, больше не трогаем */
 function remindClose(){
-  const t = today_(), open = read_(SH.shifts, 2, 11).filter(r => String(r[0]).slice(0, 10) === t && !r[3] && r[10] !== 'да');
+  const t = today_(), open = read_(SH.shifts, 2, 12).filter(r => String(r[0]).slice(0, 10) === t && !r[3] && r[10] !== 'да');
   const tg = {}; staffTg_().forEach(x => tg[x.id] = x.tg);
-  open.forEach(r => { if (tg[r[1]] && empOn_(r[1], 'close_remind')) send_(tg[r[1]], 'Смена открыта с ' + r[2] + '. Ушёл — закрой смену. Задерживаешься — нажми «Работаю дальше».', [['Закрыть смену', 'close'], ['Работаю дальше', 'late']]); });
+  open.forEach(r => { const g = segs_(r), s0 = g[g.length - 1].s; if (!tg[r[1]] || !empOn_(r[1], 'close_remind') || s0 >= '20:00' || /^\d\d:\d\d$/.test(String(r[10]))) return;   // SHIFT21: без звука; ответ/закрытие — сообщение удаляется
+    const q = tg_('sendMessage', { chat_id: String(tg[r[1]]), disable_notification: true, text: '🏁 Смена открыта с ' + s0 + '. Закрыть сейчас или продлить? Без ответа в 21:00 смену закроет робот.',
+      reply_markup: { inline_keyboard: [[{ text: '⏹ Закрыть сейчас', callback_data: 'sc' }], [1, 2, 3].map(h => ({ text: '+' + h + ' ч', callback_data: 'sx:' + h })), [4, 5, 6].map(h => ({ text: '+' + h + ' ч', callback_data: 'sx:' + h }))] } });
+    if (q && q.ok) PropertiesService.getScriptProperties().setProperty('SQ_' + r[1], JSON.stringify({ c: String(tg[r[1]]), id: q.result.message_id })); });
 }
+/* ===== BLOCK: SHIFT21 (05.12) — смена закрывается без ввода времени; 20:00 вопрос «закрыть / +1…+6 ч»; робот: продлено до … · иначе 21:00 · начата после 20:00 — 02:00 ===== */
+function autoEnd_(r){ const x = String(r[10] || '').trim(); if (/^\d\d:\d\d$/.test(x)) return x; const g = segs_(r); return g[g.length - 1].s < '20:00' ? '21:00' : '02:00'; }
+function shiftExt_(id, h){ if (!(h >= 1 && h <= 6)) throw new Error('Продлить можно на 1–6 ч');
+  const t = today_(), r = read_(SH.shifts, 2, 11).reverse().find(x => String(x[0]).slice(0, 10) === t && String(x[1]) === id && !x[3]); if (!r) throw new Error('Открытой смены нет');
+  const base = Math.max(toMin_(hm_()), toMin_(params_().remindClose)), m = Math.min(base + h * 60, 26 * 60) % 1440, at = ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2);
+  sh_(SH.shifts).getRange(r[11], 11).setValue("'" + at); shiftQDrop_(id); return { until: at }; }
+function shiftQDrop_(id){ try { const pr = PropertiesService.getScriptProperties(), v = pr.getProperty('SQ_' + id); if (!v) return; pr.deleteProperty('SQ_' + id); const m = JSON.parse(v); tg_('deleteMessage', { chat_id: m.c, message_id: m.id }); } catch (e) {} }
+function autoCloseShifts_(){ const nowS = now_();   // из checkTimers (каждые 15 мин)
+  read_(SH.shifts, 2, 12).filter(r => r[0] && !r[3]).forEach(r => { const d = String(r[0]).slice(0, 10), g = segs_(r), e = autoEnd_(r), due = (e < g[g.length - 1].s ? addDays_(d, 1) : d) + ' ' + e;
+    if (nowS < due) return; const st = staffById_(r[1]); if (!st) return;
+    try { API.shiftEnd({ id: String(st[0]), name: String(st[1]), boss: false }, { date: d, at: e, robot: true }); } catch (x) { logPut_('autoClose ' + r[1] + ' ' + x); } }); }
+function shiftTap_(q){ const st = read_(SH.staff, 2, 7).find(r => String(r[3]) === String(q.from.id) && String(r[6]).trim() !== 'нет'); if (!st){ tg_('answerCallbackQuery', { callback_query_id: q.id, text: 'Нет доступа' }); return; }
+  const id = String(st[0]), d = String(q.data);
+  try { if (d === 'sc'){ const r = API.shiftEnd({ id, name: String(st[1]), boss: String(st[4]).trim() === 'руководитель' }, {}); tg_('answerCallbackQuery', { callback_query_id: q.id, text: '✅ Смена закрыта в ' + r.at }); }
+    else { const r = shiftExt_(id, +d.slice(3)); tg_('answerCallbackQuery', { callback_query_id: q.id, text: 'Ок, смена до ' + r.until + ' — потом закроет робот' }); } }
+  catch (e) { shiftQDrop_(id); tg_('answerCallbackQuery', { callback_query_id: q.id, text: String(e.message || e) }); } }
+/* ===== END BLOCK: SHIFT21 ===== */
 /* напоминание утром: вчерашняя (или более ранняя) смена так и не закрыта */
 function remindMorning(){
   const t = today_(), tg = {}; staffTg_().forEach(x => tg[x.id] = x.tg);
