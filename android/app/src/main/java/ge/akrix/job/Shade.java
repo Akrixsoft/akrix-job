@@ -37,11 +37,12 @@ public final class Shade {
     /** force=false — сначала дешёвый опрос счётчика: ничего не менялось — карточку не трогаем */
     static void refresh(Context c, boolean force) {
         if (Api.key(c).isEmpty()) { c.getSystemService(NotificationManager.class).cancel(ID); return; }
-        if (!force) { long v = Api.ver(c); if (v >= 0 && v == Api.prefs(c).getLong("ver", -2)) { next(c); return; } }
+        String day = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());   // SYNC1 05.12: новый день — перечитать всегда (VER за ночь не меняется, а «на смене» считается по дате)
+        if (!force && day.equals(Api.prefs(c).getString("day", ""))) { long v = Api.ver(c); if (v >= 0 && v == Api.prefs(c).getLong("ver", -2)) { next(c); return; } }
         try {
             long v0 = Api.ver(c);
             JSONObject m = Api.call(c, "mini", null);
-            Api.prefs(c).edit().putString("mini", m.toString()).putLong("ver", v0).apply();
+            Api.prefs(c).edit().putString("mini", m.toString()).putLong("ver", v0).putString("day", day).apply();
             next(c);
             post(c, m, null);
         } catch (Api.ApiError e) {
@@ -67,7 +68,12 @@ public final class Shade {
                 .setColor(0xFFE3AE0B).setCategory(Notification.CATEGORY_STATUS).setContentIntent(open(c, null));
         java.util.List<Notification.Action> A = new java.util.ArrayList<>();
         StringBuilder big = new StringBuilder();
-        if (!on) {
+        JSONObject po = m.optJSONObject("pastOpen");
+        if (!on && po != null) {   // SYNC1: как в приложении — «Смена … не закрыта», новую не предлагаем
+            String d = po.optString("date"); d = d.length() >= 10 ? d.substring(8, 10) + "." + d.substring(5, 7) : d;
+            b.setContentTitle("⚠ Смена " + d + " не закрыта").setContentText("Начата в " + po.optString("start") + ". Укажи, во сколько ушёл");
+            A.add(new Notification.Action.Builder(null, "⏹ Закрыть смену", open(c, null)).build());
+        } else if (!on) {
             b.setContentTitle("Смена не начата").setContentText(m.optString("name"));
             A.add(action(c, "▶ Начать смену", "shiftStart", null));
             A.add(new Notification.Action.Builder(null, "Открыть", open(c, null)).build());
@@ -125,7 +131,7 @@ public final class Shade {
         Intent i = new Intent(c, ActionReceiver.class).setAction("ge.akrix.job.poll").putExtra("act", "poll");
         PendingIntent p = PendingIntent.getBroadcast(c, 8, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         AlarmManager am = c.getSystemService(AlarmManager.class);
-        if (on) am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 180000, p); else am.cancel(p);
+        am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + (on ? 180000 : 900000), p);   // SYNC1 05.12: вне смены тоже проверяем (раз в 15 мин) — смена, начатая в Telegram, появится в шторке
     }
 
     /** обновление раз в 15 минут (на случай, если смену меняли в Telegram) */

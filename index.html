@@ -398,6 +398,7 @@ details.wo.urg-warn>summary{box-shadow:inset 3px 0 0 var(--warn)}
 .tgh.vwh{display:flex;align-items:center;gap:6px} .tgh.vwh .won{flex:1;min-width:0} .tgh .vwbs{flex:none;height:30px;min-height:30px;min-width:44px;padding:0 10px;font-size:16px}
 .runbar{display:flex;align-items:center;gap:8px;padding:4px 0 6px;flex-wrap:wrap}
 .btn.start2{background:var(--ok);color:#fff}
+.btn.stop{background:#b42318;color:#fff}
 .onum{white-space:nowrap}
 /* строка задачи: галка готовности · задача · старт/пауза */
 .trow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -1124,13 +1125,14 @@ function vToday(){
   let html=vHomeShortcut()+vObLost();   // OUTBOX
   if(S.pastOpen) html+=`<div class="tile w" style="box-shadow:inset 0 0 0 1.5px var(--warn)"><div class="th"><h2 style="color:var(--warn)">Смена ${dLabel(S.pastOpen.date)} не закрыта</h2></div>
     <div class="small mute">Начата в ${S.pastOpen.start}. Укажи, во сколько ушёл.</div>
-    <div class="grid2" style="margin-top:6px"><label for="past-at">Ушёл в<input id="past-at" type="time" value="18:00"></label><button class="btn" data-act="closePast" style="align-self:end">Закрыть смену</button></div></div>`;
+    <div class="grid2" style="margin-top:6px"><label for="past-at">Ушёл в<input id="past-at" type="time" value="${S.pastOpen.start<'18:00'?'18:00':''}"></label><button class="btn stop" data-act="closePast" style="align-self:end">⏹ Закрыть смену</button></div></div>`;
   const late=S.arrLate>5?`опоздание ${S.arrLate} мин`:S.arrNote?'вовремя':'';
   /* TODAY3 30.11: смена — одна строка; «Мог» (часы × ставка) убран, справа заработано за день */
   const earnTxt=`<span class="shm num ${eTone==='good'?'good':''}">${fmt0(earned)} ₾</span>`;
   if(S.shiftDone) html+=`<div class="tile w shs"><span class="sd"></span><b>Смена закрыта</b><span class="num mute">${S.segs.length>1?segTxt(S.segs):S.startAt+'–'+S.leftAt}</span>${earnTxt}<button class="btn small" data-act="shift">Вернулся</button></div>`;
   else if(S.onShift) html+=`<div class="tile w shs on"><span class="sd"></span><b>На смене с ${S.segs.length?S.segs[S.segs.length-1].s:S.startAt}</b>${late?`<span class="${S.arrLate>5?'warnt':'mute'}">· ${late}</span>`:''}${S.late?'<span class="mute">· вечерняя</span>':''}${earnTxt}</div>`;
-  else html+=`<div class="tile w shs"><button class="btn small start" data-act="shift">Начать смену</button><span class="mute">план: ${planTxt}</span>${earnTxt}</div>`;
+  else if(S.pastOpen) html+=`<div class="tile w shs"><span class="sd"></span><span class="mute">Новую смену — после закрытия ${dLabel(S.pastOpen.date)}</span>${earnTxt}</div>`;   // SYNC1 05.12: две одинаковые кнопки путали — пока прошлая не закрыта, «Начать» скрыта
+  else html+=`<div class="tile w shs"><button class="btn small start start2" data-act="shift">▶ Начать смену</button><span class="mute">план: ${planTxt}</span>${earnTxt}</div>`;
   html+=vTakeWork();   // TAKEW 30.11: «Взять работу» по операциям; старый список «Все работы» убран (решение Дмитрия 30.11) — заказ целиком в карточке заказа
   const isMountOp=k=>/\.(kompl|mont|sborka_obj)$/.test(k);
   const taskRows=list=>list.length?`<div class="tlist">${list.map(({o,t},ti)=>{ const {line,op}=findOp(o,t.op);
@@ -1336,7 +1338,7 @@ function vClosePanel(){
     ${free>=30||alSum?`<div class="small mute" style="margin:6px 0 2px">Забыл включить счётчик — разнеси время по задачам:</div>${rows}`:''}</div>`;
   return UI.sec('Закрыть смену', sum+`${S.todayLines.length?UI.note(`За день отмечено: ${S.todayLines.length} · ${fmt0(S.todayEarned)} ₾`):`<div class="flag warn">За день ничего не отмечено. Если работал — сначала отметь сделанное.</div>`}
     <label for="c-misc">Хозработы<input id="c-misc" type="text" placeholder="уборка, порядок инструмента…"></label>
-    <div class="grid2"><button class="btn ghost" data-act="cancelClose">Отмена</button><button class="btn" data-act="submitClose">Закрыть смену</button></div>`);
+    <div class="grid2"><button class="btn ghost" data-act="cancelClose">Отмена</button><button class="btn stop" data-act="submitClose">⏹ Закрыть смену</button></div>`);
 }
 // перерисовка без прыжка экрана: элемент, по которому тапнули, остаётся на том же месте
 /* TODAY2: перерисовка без прыжка — якорь на месте экрана; если страница стала короче, внизу временная пустота (до следующей перерисовки), чтобы прокрутку не обрезало */
@@ -2706,9 +2708,10 @@ document.addEventListener('click',e=>{
     else { S.closing=true; }
   }
   if(a==='alloc'){ const k=b.dataset.k, d=+b.dataset.d; S.alloc=S.alloc||{}; S.alloc[k]=Math.max(0,(S.alloc[k]||0)+d); if(!S.alloc[k]) delete S.alloc[k]; renderKeep(`[data-act="alloc"][data-k="${CSS.escape(k)}"][data-d="${d}"]`, b); return; }
-  if(a==='submitClose'){ const misc=(document.getElementById('c-misc')||{}).value||''; b.disabled=true;
+  if(a==='submitClose'){ if(S.closeBusy) return; const misc=(document.getElementById('c-misc')||{}).value||''; b.disabled=true; S.closeBusy=true; b.textContent='⏳ Закрываю…'; toast('Закрываю смену…');   // SYNC1 05.12: сразу видно, что нажатие принято; повторные нажатия не уходят
     Object.entries(S.alloc||{}).forEach(([k,m])=>{ const [oid,op]=k.split('|'); const now=iso(new Date())+' '+hm(nowMin()); TIMEJ.push({start:now, who:ME, order:oid, op, end:now, min:m, manual:true}); api('timeAdd',{order:oid, op, minutes:m}).catch(fail); }); S.alloc=null;
-    stopWork(true); geo().then(g=>api('shiftEnd',{misc, geo:g})).then(r=>{ S.onShift=false; S.shiftDone=true; S.leftAt=r.at; S.closing=false; const g=(S.segs||[])[S.segs.length-1]; if(g) g.e=r.at; toast('Смена закрыта'); render(); }).catch(fail); return; }
+    stopWork(true); geo().then(g=>api('shiftEnd',{misc, geo:g})).then(r=>{ S.closeBusy=false; S.onShift=false; S.shiftDone=true; S.leftAt=r.at; S.closing=false; const g=(S.segs||[])[S.segs.length-1]; if(g) g.e=r.at; toast('✅ Смена закрыта в '+r.at); render(); })
+      .catch(e=>{ S.closeBusy=false; if(/Открытой смены нет/.test(String(e&&e.message||e))){ S.onShift=false; S.shiftDone=true; S.closing=false; toast('✅ Смена уже закрыта'); render(); return; } b.disabled=false; b.textContent='⏹ Закрыть смену'; toast('❌ Не закрыто — нажми ещё раз'); fail(e); }); return; }
   if(a==='cancelClose'){ S.closing=false; }
   if(a==='cfOpen'){ S.cf={p:b.dataset.p, close:!!b.dataset.close, at:hm(nowMin()), alloc:{}}; render(); return; }
   if(a==='cfCancel'){ S.cf=null; render(); return; }
@@ -2878,8 +2881,10 @@ document.addEventListener('click',e=>{
   if(a==='join'){ const o=ORDERS[+b.dataset.o], who=b.dataset.who, k=o.id+'|'+b.dataset.op, set=(PART[k]=PART[k]||new Set()), off=set.has(who), self=who===ME;
     if(off){ set.delete(who); api(self?'untake':'unjoin',{order:o.id, op:b.dataset.op, who}).catch(fail); if(self){ const i=o.tasks.findIndex(t=>t.op===b.dataset.op); if(i>=0) o.tasks.splice(i,1); } }
     else { set.add(who); api(self?'take':'join',{order:o.id, op:b.dataset.op, who}).catch(fail); if(self&&!o.tasks.some(t=>t.op===b.dataset.op)) o.tasks.push({op:b.dataset.op, self:true, due:null}); } }
-  if(a==='closePast'){ const at=document.getElementById('past-at').value; if(!at){ toast('Укажи время'); return; } b.disabled=true;
-    api('shiftEnd',{date:S.pastOpen.date, at}).then(()=>{ toast('Смена '+dLabel(S.pastOpen.date)+' закрыта'); S.pastOpen=null; render(); }).catch(fail); return; }
+  if(a==='closePast'){ const at=document.getElementById('past-at').value; if(!at){ toast('Укажи время'); return; } if(S.closeBusy) return; b.disabled=true; S.closeBusy=true; b.textContent='⏳ Закрываю…'; const dl=dLabel(S.pastOpen.date);
+    const ok=m=>{ S.closeBusy=false; toast(m); S.pastOpen=null; render(); };
+    api('shiftEnd',{date:S.pastOpen.date, at}).then(()=>ok('✅ Смена '+dl+' закрыта, уход '+at))
+      .catch(e=>{ if(/Открытой смены нет/.test(String(e&&e.message||e))) return ok('✅ Смена '+dl+' уже закрыта'); S.closeBusy=false; b.disabled=false; b.textContent='⏹ Закрыть смену'; toast('❌ Не закрыто — нажми ещё раз'); fail(e); }); return; }
   if(a==='exadd'){ const o=ORDERS[+b.dataset.o], l=o.lines[+b.dataset.li], n=document.getElementById(`ex-n-${b.dataset.o}-${b.dataset.li}`).value.trim(), pv=document.getElementById(`ex-p-${b.dataset.o}-${b.dataset.li}`).value;
     if(!n){ toast('Выбери или впиши обработку'); return; } const x={id:'x'+Date.now().toString(36), name:n, pct:pv===''?null:Math.max(0,+pv)}; l.extra.push(x); S.openCompose=o.id;
     api('extraAdd',{order:o.id, grp:l.cat, name:n, pct:x.pct}).then(r=>{ x.row=r.row; x.id='x'+r.row; }).catch(fail); toast('Добавлено: '+n); }

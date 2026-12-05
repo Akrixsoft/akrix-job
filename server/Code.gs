@@ -260,7 +260,8 @@ const API = {
   mini(me){ const run = read_(SH.time, 2, 6).filter(x => String(x[1]) === me.id && !x[4]).pop(), list = myTasks_(me.id);
     const lbl = (o, op) => { const t = list.find(x => x.order === o && x.op === op); if (t) return t.label; const r = read_(SH.orders, 2, 3).find(x => String(x[0]).trim() === o); return (r ? r[1] + ' · ' + r[2] + ' · ' : '') + opName_(o, op); };
     const active = run ? { order: String(run[2]).trim(), op: String(run[3]).trim(), label: lbl(String(run[2]).trim(), String(run[3]).trim()), startMs: utcMs_(cell_(run[0])) } : null;
-    return { name: me.name, onShift: onShift_(me.id), active, tasks: list.slice(0, 8) }; },
+    const po = read_(SH.shifts, 2, 10).filter(r => String(r[0]).slice(0, 10) < today_() && String(r[1]) === me.id && !r[3]).pop();   // SYNC1 05.12: незакрытая прошлая смена — в шторке так же, как в приложении
+    return { name: me.name, onShift: onShift_(me.id), pastOpen: po ? { date: String(po[0]).slice(0, 10), start: String(po[2]).replace(/^'/, '') } : null, active, tasks: list.slice(0, 8), day: today_() }; },
   /* время вручную: любой день (тестовый режим — без ограничений, с пометкой); за себя — каждый, за других — взявший задачу или руководитель; минус — поправка */
   timeAdd(me, b){ const m = Math.round(+b.minutes || 0); if (!m) throw new Error('Впиши время');
     const who = String(b.who || me.id), day = /^\d{4}-\d\d-\d\d$/.test(String(b.date || '')) ? b.date : today_();
