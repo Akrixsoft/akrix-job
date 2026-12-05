@@ -178,10 +178,11 @@ const API = {
     if (other && t === today_() && /^\d\d:\d\d$/.test(String(b.at || '')) && b.at < at) at = b.at;   // руководитель указал время ухода раньше «сейчас»
     const g = segs_(r); if (t === today_() && at < g[g.length - 1].s) throw new Error('Время ухода раньше начала отрезка ' + g[g.length - 1].s); g[g.length - 1].e = at;
     const h = Math.round(segMin_(g) / 60 * 100) / 100;   // сумма отрезков, перерывы не считаются
-    stopWork_(me.id, t === today_() ? at : null); const s = sh_(SH.shifts); s.getRange(r[12], 4, 1, 2).setValues([["'" + at, h]]); s.getRange(r[12], 9, 1, 2).setValues([[b.geo || '', (b.misc || '') + (b.robot ? 'закрыл робот' : other ? (b.misc ? ' · ' : '') + 'закрыл ' + by.name : '')]]);
+    stopWork_(me.id, t === today_() ? at : null); const s = sh_(SH.shifts); s.getRange(r[12], 4, 1, 2).setValues([["'" + at, h]]); s.getRange(r[12], 9, 1, 2).setValues([[b.geo || '', (b.misc || '') + (other && !b.robot ? (b.misc ? ' · ' : '') + 'закрыл ' + by.name : '')]]);
+    if (!s.getRange(1, 13).getValues()[0][0]) s.getRange(1, 13).setValue('Кто закрыл'); s.getRange(r[12], 13).setValue(b.robot ? 'робот' : other ? by.name : 'сам');   // SHIFT21: статистика — столбец M, без сообщений руководителю
     s.getRange(r[12], 12).setValue("'" + segStr_(g));
     shiftQDrop_(me.id);   // SHIFT21: вопрос «закрыть / продлить» в боте убрать — не висит непрочитанным
-    if (b.robot){ notifyBosses_('leave', '🤖 ' + me.name + ': смену ' + t.slice(8, 10) + '.' + t.slice(5, 7) + ' закрыл робот в ' + at + ' · ' + String(h).replace('.', ',') + ' ч.'); }
+    if (b.robot){}
     else if (other) notifyOne_(me.id, '🏁 ' + by.name + ' закрыл твою смену: уход ' + at + ' · на смене ' + String(h).replace('.', ',') + ' ч.');
     else if (!me.boss) notifyBosses_('leave', '🏁 ' + me.name + ' ушёл в ' + at + (t !== today_() ? ' (смена ' + t.slice(8, 10) + '.' + t.slice(5, 7) + ', закрыта задним числом)' : '') + ' · на смене ' + String(h).replace('.', ',') + ' ч.');
     if (t === today_() || !onShift_(me.id)) taskMsgClose_(me.id);

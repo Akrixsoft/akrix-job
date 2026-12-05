@@ -21,12 +21,13 @@ const env = { Date: FD, SpreadsheetApp: { getActiveSpreadsheet: () => BOOK }, Pr
     getUuid: () => 'x', computeHmacSha256Signature: () => [], newBlob: () => ({ getBytes: () => [] }), sleep(){} },
   ScriptApp: { getProjectTriggers: () => [] }, Logger: { log(){} },
   UrlFetchApp: { fetch: (u, o) => { const m = u.split('/').pop(), p = JSON.parse(o.payload); TG.push({ m, p }); return { getContentText: () => JSON.stringify({ ok: true, result: { message_id: 100 + TG.length } }) }; } } };
+const BOSSMSG = () => TG.filter(x => x.m === 'sendMessage' && x.p.chat_id === '901' && /робот/.test(x.p.text)).length;
 const S = new Function(...Object.keys(env), GS + '\n;return { doPost, SH, remindClose, checkTimers, handleTg_ };')(...Object.values(env));
 Object.values(S.SH).forEach(n => { if (!BOOK.s[n]) BOOK.insertSheet(n).appendRow(['h']); });
 BOOK.s['Сотрудники'].d = [['id', 'имя', 'tg', 'tgid', 'роль', '', 'доступ', 'увед'], ['s1', 'Дмитрий', '', '901', 'руководитель', '', 'да', ''], ['s2', 'Гия', '', '902', 'сборщик', '', 'да', ''], ['s3', 'Ника', '', '903', 'сборщик', '', 'да', '']];
 props['BOT_TOKEN'] = 'x'; props['WEBAPP_URL'] = 'https://x/exec'; [1, 2, 3].forEach(n => props['AK_' + String(n).repeat(48)] = 's' + n);
 const api = (who, b) => JSON.parse(S.doPost({ postData: { contents: JSON.stringify(Object.assign({ key: String(who).repeat(48) }, b)) }, parameter: {} }).t);
-const SH = () => BOOK.s['Смены'].d.slice(1).map(r => ({ d: String(r[0]).slice(0, 10), who: r[1], s: String(r[2]).replace(/^'/, ''), e: String(r[3] || '').replace(/^'/, ''), k: String(r[10] || '').replace(/^'/, ''), note: String(r[9] || '') }));
+const SH = () => BOOK.s['Смены'].d.slice(1).map(r => ({ d: String(r[0]).slice(0, 10), who: r[1], s: String(r[2]).replace(/^'/, ''), e: String(r[3] || '').replace(/^'/, ''), k: String(r[10] || '').replace(/^'/, ''), note: String(r[12] || '') }));
 const row = (d, who, s) => BOOK.s['Смены'].d.push([d, who, "'" + s, '', '', 'не указан', '', '', '', '', '', "'" + s + '–']);
 const at = (d, h, m) => { NOW = new Date(2026, 11, d, h, m); };
 // старая незакрытая смена Чт 3 дек с 22:32 (Ника) и Гия на смене с 09:00 сегодня
@@ -66,4 +67,6 @@ at(9, 2, 5); S.checkTimers(); n = SH().filter(x => x.who === 's3').pop(); ck('02
 at(10, 21, 30); api(2, { action: 'shiftStart', geo: '' }); api(2, { action: 'shiftExt', h: 4 }); at(11, 0, 40);
 r = api(2, { action: 'shiftEnd', date: '2026-12-10' }); ck('вчерашняя (продлена) закрыта в 00:40 — текущим временем, через полночь', r.ok && r.data.at === '00:40', r);
 r = api(2, { action: 'shiftExt', h: 9 }); ck('продление >6 ч — отказ', !r.ok);
+ck('руководителю сообщений о роботе нет', BOSSMSG() === 0);
+ck('столбец M «Кто закрыл»: заголовок и «сам» у закрытых человеком', BOOK.s['Смены'].d[0][12] === 'Кто закрыл' && SH().some(x => x.note === 'сам'), BOOK.s['Смены'].d[0]);
 console.log('ИТОГ', res.filter(Boolean).length, '/', res.length); process.exit(res.every(Boolean) ? 0 : 1);

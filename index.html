@@ -3089,6 +3089,9 @@ function start(){
     window.addEventListener('storage', e=>{ if(e.key===KEY) other(e.newValue); });
     setInterval(()=>{ try{ other(localStorage.getItem(KEY)); }catch(e){} }, 2000);   // Android: storage-событие в свёрнутую копию может не прийти
     TG.onEvent&&TG.onEvent('activated', ()=>{ claim(); if(bc) bc.postMessage(IID); });   // развернули старую копию — она главная, остальные закрываются
+    /* MINCLOSE 05.12 (решение Дмитрия): свернули — копия закрывается полностью (свёрнутые не копятся); выбор фото/файла — не считается */
+    let pick=0; document.addEventListener('click', e=>{ if(e.target.closest&&e.target.closest('input[type=file],label[for]')) pick=Date.now(); }, true);
+    TG.onEvent&&TG.onEvent('deactivated', ()=>{ if(Date.now()-pick<120000) return; try{ TG.close(); }catch(e){} });
   }catch(e){} }
   /* ===== END BLOCK: ОДНА КОПИЯ ===== */
   if(!window.MOCK_API&&(!API_URL||(!(TG&&TG.initData) && !window.DEV_INIT && !KEY))){ document.getElementById('view').innerHTML=UI.sec('Akrix Job', UI.note(`Откройте приложение через бота <b>@${BOT}</b> в Telegram — кнопка «Akrix Job» внизу чата.`)); return; }
