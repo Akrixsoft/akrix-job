@@ -43,7 +43,7 @@ with sync_playwright() as p:
     ck('в задаче «Присадка» — кнопка 🧩 0/3', pg.locator('.tmod[data-k="К 2111|korpus.pris"]').count() == 1 and '0/3' in pg.inner_text('.tmod[data-k="К 2111|korpus.pris"]'))
     pg.click('.tmod[data-k="К 2111|korpus.pris"]'); pg.wait_for_timeout(200)
     t = pg.inner_text('.mods')
-    ck('сотрудник: выбора «Со мной делали» нет — модуль только на себя', 'Со мной' not in t and pg.locator('.mods [data-act=modWho]').count() == 0, t)
+    ck('сотрудник: выбор исполнителя модуля — по умолчанию «я» (доработка 11.12)', 'Со мной' not in t and pg.locator('.mods [data-act=modWho][data-who=s1][aria-pressed=true]').count() == 1, t)
     pg.check('.mchk[data-op="korpus.pris"][data-u="0"]'); pg.wait_for_timeout(300)
     pg.check('.mchk[data-op="korpus.pris"][data-u="1"]'); pg.wait_for_timeout(300)
     pg.screenshot(path=str(SHOTS / 't13_phone_pris.png'), full_page=False); pg.locator('.mods').screenshot(path=str(SHOTS / 't13_phone_pris_list.png'))

@@ -439,6 +439,10 @@ label.mrow,.mrow{display:flex;flex-direction:row;align-items:center;gap:10px;min
 .mrow .mv{flex:none;text-align:right;font-size:14px;font-weight:600}
 .mrow .mv span{display:block;font-size:11.5px;font-weight:400;color:var(--mute)}
 .mrow.dn{background:var(--ok-soft)}
+.mrow.pk{box-shadow:inset 0 0 0 2px var(--acc)}
+.mv .mt{display:block;font-size:12px;color:var(--mute);white-space:nowrap}
+.mrow input.mpick{flex:none;width:28px;height:28px;margin:0}
+.mgrp{display:flex;gap:6px;flex-wrap:wrap;padding:0 0 6px} .mgrp .btn{min-height:40px}
 .mrow.oth{opacity:.55}
 .mrow .mic{font-size:22px;line-height:1;flex:none}
 .cehu{display:flex;flex-direction:column;gap:4px;padding:6px 0 2px;width:100%} label.cehur{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink,#1c2329);min-height:44px} .cehur span:first-child{flex:1;min-width:0} .cehur select{flex:none;width:46%;min-height:40px;font-size:14px} .cehur span.num{flex:none;white-space:nowrap}
@@ -931,7 +935,8 @@ function build(D){
   ORDERS.forEach(o=>{ o.project=String((D.prj||{})[o.id]||''); });   /* VIEW 22.11: заказ ↔ проект конструктора (чертёж) */
   const ord=id=>ORDERS.find(o=>o.id===String(id).trim()), lineOf=(o,g)=>o&&o.lines.find(l=>l.cat===g);
   D.extras.forEach(r=>{ const l=lineOf(ord(r[0]),r[1]); if(l&&r[2]) l.extra.push({id:'x'+r[5], name:String(r[2]), pct:r[3]===''?null:num(r[3]), row:r[5]}); });
-  const units={}; D.modules.forEach(r=>{ const k=String(r[0]).trim()+'|'+r[1]; (units[k]=units[k]||[]).push([String(r[2]), num(r[3])||1]); });
+  const units={}; D.modules.forEach(r=>{ if(String(r[4]||'').trim()==='нет в проекте') return;   // конструктор v1496: строки, которых больше нет в проекте, — не показываем и не взвешиваем
+    const k=String(r[0]).trim()+'|'+r[1]; (units[k]=units[k]||[]).push([String(r[2]), num(r[3])||1]); });
   ORDERS.forEach(o=>o.lines.forEach(l=>{ const list=units[o.id+'|'+l.cat];
     l.units=(list||[['Весь объём'+(l.qty?` (${fmt(l.qty)} м²)`:''),1]]).map(([name,a])=>({name,a,done:{}})); }));
   sbBuild(D);   // T-13: сборка в цеху / на объекте — по отмеченным модулям
@@ -1021,7 +1026,7 @@ function shares(oid, key, marker, partner, mode, m){
   const ex=SHARE[oid+'|'+key]; if(ex){ const t=Object.values(ex).reduce((a,b)=>a+b,0), r={}; Object.entries(ex).forEach(([p,v])=>r[p]=v/t); return r; }
   // доли не зависят от таймера: участники делят поровну, ученик (ур. 1) — 20% по умолчанию; руками — до 40%
   const tot=0; let r={};
-  { const ppl=new Set(PART[oid+'|'+key]||[]); if(marker&&mode!=='boss') ppl.add(marker); if(partner) ppl.add(partner); if(!ppl.size&&marker) ppl.add(marker); [...ppl].forEach(p=>r[p]=1/ppl.size); }
+  { const ppl=new Set(PART[oid+'|'+key]||[]); if(marker&&mode!=='boss') ppl.add(marker); partList(partner).forEach(x=>ppl.add(x)); if(!ppl.size&&marker) ppl.add(marker); [...ppl].forEach(p=>r[p]=1/ppl.size); }
   const ps=Object.keys(r), low=ps.filter(p=>{ const l=skillLv(p,key); return l!=null&&l<=1; }), hi=ps.filter(p=>!low.includes(p));
   if(!low.length||!hi.length) return r;   // все одного уровня — без поправки
   const nr={}; let lowSum=0; low.forEach(p=>{ nr[p]=tot>0?Math.min(r[p],LOW_CAP):LOW_DEF; lowSum+=nr[p]; });
@@ -1071,7 +1076,10 @@ const modOn=(l,op)=>MOD_OPS(op[0])&&hasMods(l)&&iso(TODAY)>=modFrom()&&payOf(l.o
 const unitsOf=(l,c)=>l.sbAuto&&isSb(c)?l.sbUnits:l.units;
 const DW_RE=/:dw(\d+r?|c[^:#]*)(#\d+)?$/;   // детали ящика (ключ детали конструктора: …:dw2, …:dw2r, …:dwc…)
 function modExec(m){ const opc=String(m[4]); if(!MOD_OPS(opc)||isWhole(m[5])||d10(m[0])<modFrom()||payOf(m[2],String(m[3]),opc)!=='модули') return null;   // исполнители модуля по отметке; null — старое правило (доли участников)
-  const part=String(m[9]||'').split(',').map(x=>x.trim()).filter(Boolean), ex=String(m[10]||'')==='boss'?part[0]:String(m[1]).trim(); return ex?[ex]:null; }   // Дмитрий 10.12: модуль собирает один человек — не делится
+  const ex=modExOf(opc,String(m[1]).trim(),String(m[9]||''),String(m[10]||'')); return ex.length?ex:null; }
+const MOD_MAX=c=>c==='pris'?2:1;   // исполнителей модуля: присадка — 1 или 2 (поровну), сборка и монтаж — 1 (Дмитрий 10.12, 11.12)
+const partList=v=>String(v||'').replace(/^=/,'').split(',').map(x=>x.trim()).filter(Boolean);
+function modExOf(opc,who,partner,mode){ const exp=String(partner||'')[0]==='='||mode==='boss'; return (exp?partList(partner):[who]).slice(0,MOD_MAX(opc)); }   // «=s1,s2» — исполнители выбраны явно (отметивший может быть не среди них)
 function sbBuild(D){ const PA={}; (D.parts||[]).forEach(r=>{ const a=num(r[4]); if(!(a>0)) return; const k=r[0]+'|'+r[3]+'|'+r[1], x=PA[k]||(PA[k]={all:0, dw:0}); x.all+=a; if(DW_RE.test(String(r[2]))) x.dw+=a; });   // площадь деталей — с сервера, где он отдаёт её (Code.gs T-13)
   const from=modFrom(), old={}; (D.marks||[]).forEach(r=>{ if(isSb(String(r[4]))&&d10(r[0])<from) old[String(r[2]).trim()+'|'+r[3]]=1; });
   ORDERS.forEach(o=>o.lines.forEach(l=>{ l.sbAuto=false; const sb=(catL(l)[l.cat].ops||[]).some(x=>x[0]==='sborka')&&(!l.only||l.only.includes('sborka'));
@@ -1239,44 +1247,64 @@ function taskRow(o,line,op,t,boss){
   const ppl=[...(PART[o.id+'|'+k]||[])].filter(p=>boss||p!==ME), open=S.joinOpen===o.id+'|'+k+(boss?'|b':'');
   return `<div class="trow ${run?'run':''} ${done?'tdone':''}">
       <input type="checkbox" class="ochk tchk" aria-label="Готово" data-o="${oi}" data-op="${k}" ${boss?'data-boss="1"':''} ${done?'checked':''} ${lock?'disabled':''}>
-      <div class="tmain"><span class="tn">${op[1]}</span><span class="ts"><span class="onum num"><b>${fmt0(payParts(opAmount(o,line,op),op,prisPct(o,line,op)).fix)} ₾</b></span>${boss&&pr>0&&pr<100?` <span class="mute num">${Math.round(pr)}%</span>`:''}</span></div>
+      <div class="tmain"><span class="tn">${op[1]}</span><span class="ts"><span class="onum num"><b>${fmt0(payParts(opAmount(o,line,op),op,prisPct(o,line,op)).fix)} ₾</b></span> <span class="mute num tnorm">⏱ ${fmtHM(payParts(opAmount(o,line,op),op,prisPct(o,line,op)).fix/opRate(op[0]))}</span>${boss&&pr>0&&pr<100?` <span class="mute num">${Math.round(pr)}%</span>`:''}</span></div>
       ${modBtn(o,line,op,boss)}
       ${(c=>`<button type="button" class="tppl-btn ${c.empty?'mkadd':'mks'} ${open?'open':''}" data-act="joinOpen" data-k="${esc(o.id+'|'+k+(boss?'|b':''))}" aria-label="Участники задачи">${c.html}</button>`)(mkCell(o.id,k))}
       <button type="button" class="tplay ${run?'on':''}" data-act="${run?'workStop':'workStart'}" data-o="${oi}" data-op="${k}" ${run||(S.onShift&&!done)?'':'disabled'} aria-label="${run?'Пауза':'Приступить'}">${run?'⏸':'▶'}</button>
       ${open?vJoin(o,oi,k,Object.assign({},t,{boss})):''}</div>${S.modOpen===o.id+'|'+k+(boss?'|b':'')&&modOn(line,op)?vMods(o,oi,line,op,boss):''}`; }
 /* ===== BLOCK: T-13 МОДУЛИ ОПЕРАЦИИ — список модулей изделия: отметка «сделано», кто делал, сумма модуля; итог по людям и не распределённый остаток ===== */
-function modWith(o,key){ return ((S.modWith||{})[o.id+'|'+key]||[]).slice(); }
-const modExD=d=>{ const part=String(d.partner||'').split(',').map(x=>x.trim()).filter(Boolean); return d.mode==='boss'?part.slice(0,1):[d.who]; };
+function modWith(o,key,boss){ const v=(S.modWith||{})[o.id+'|'+key]; return v?v.slice():boss?[]:[ME]; }   // выбранные исполнители (сотрудник — по умолчанию сам)
+const modExD=(c,d)=>modExOf(c,String(d.who),String(d.partner||''),String(d.mode||''));
+const modCan=(o,l,op,i,boss)=>{ const UL=unitsOf(l,op[0]), u=UL[i], d=u.done[op[0]]; if(!d) return sbFree(l,op[0],u)&&(boss||S.onShift); return boss||(S.onShift&&String(d.who)===ME&&d.mode!=='boss'&&d10(d.at||nowStamp())===iso(TODAY)); };   // отметить свободный / изменить свою сегодняшнюю (руководитель — любую)
 function doneShares(o,l,op,u,d){ const k=l.cat+'.'+op[0]; return shares(o.id,k,String(d.who),String(d.partner||''),String(d.mode||''),[d.at||nowStamp(),d.who,o.id,l.cat,op[0],u.name,0,0,0,d.partner||'',d.mode||'']); }
 function modBy(o,l,op){ const by={}; let done=0; unitsOf(l,op[0]).forEach(u=>{ const d=u.done[op[0]]; if(!d) return; if(op[0]==='sborka_obj'&&l.sbAuto&&u.done.sborka) return;   // модуль, собранный и в цеху, и на объекте, — один раз (в цеху)
     const v=modPay(o,l,op,u); done+=v; Object.entries(doneShares(o,l,op,u,d)).forEach(([p,k])=>{ by[p]=(by[p]||0)+v*k; }); }); return {by, done}; }
 function modBtn(o,l,op,boss){ if(!modOn(l,op)) return ''; const UL=unitsOf(l,op[0]), n=UL.filter(u=>u.done[op[0]]).length, k=o.id+'|'+l.cat+'.'+op[0]+(boss?'|b':'');
   return `<button type="button" class="tmod ${S.modOpen===k?'open':''} ${n===UL.length?'full':''}" data-act="modOpen" data-k="${esc(k)}" title="Модули: отметить, что сделано" aria-label="Модули: отмечено ${n} из ${UL.length}"><i>🧩</i><span class="num">${n}/${UL.length}</span></button>`; }
-function vMods(o,oi,l,op,boss){ const key=l.cat+'.'+op[0], UL=unitsOf(l,op[0]), wk=o.id+'|'+key, wl=modWith(o,key), sbA=l.sbAuto&&isSb(op[0]);
-  const nm=p=>esc(NAME[p]||p), who=WORKERS;
-  const rows=UL.map((u,i)=>{ const d=u.done[op[0]], oth=sbA?u.done[op[0]==='sborka'?'sborka_obj':'sborka']:null, free=sbFree(l,op[0],u);
-    const mine=!!d&&S.todayLines.some(x=>x.own&&x.o===o&&x.line===l&&x.op[0]===op[0]&&x.ui===i), can=boss?(!!d||free):(S.onShift&&(d?mine:free));
-    const st=d?`✅ ${modExD(d).map(nm).join(', ')||'—'}${d.mode==='станок'?' · 🤖 станок':''}`:oth?(op[0]==='sborka'?'🚚 собран на объекте':'🏭 собран в цеху'):u.dw&&op[0]==='sborka_obj'?'🏭 ящики — только в цеху':'';
-    const ar=l.sys==='m2'?fmt(u.a/(UL.reduce((s,x)=>s+x.a,0)||1)*l.qty)+' м²':'';
-    return `<label class="mrow ${d?'dn':''} ${!d&&!free?'oth':''}" for="m-${oi}-${esc(key)}-${i}"><input type="checkbox" class="mchk" id="m-${oi}-${esc(key)}-${i}" data-o="${oi}" data-op="${key}" data-u="${i}" ${boss?'data-boss="1"':''} ${d?'checked':''} ${can?'':'disabled'}>
-      <span class="mic">${u.dw?'🗄':'🧩'}</span><span class="mn"><b>${esc(u.name)}</b><span>${st}</span></span><span class="mv num">${fmt0(modPay(o,l,op,u))} ₾${ar?`<span>${ar}</span>`:''}</span></label>`; }).join('');
-  const chips=boss?`<div class="mwho"><span>Кто делал:</span>${who.map(p=>`<button class="skchip sm" data-act="modWho" data-k="${esc(wk)}" data-who="${esc(p)}" aria-pressed="${wl.includes(p)}">${nm(p)}</button>`).join('')}</div>`:'';   // Дмитрий 10.12: модуль собирает один человек
+function vMods(o,oi,l,op,boss){ const key=l.cat+'.'+op[0], UL=unitsOf(l,op[0]), wk=o.id+'|'+key, wl=modWith(o,key,boss), sbA=l.sbAuto&&isSb(op[0]), mx=MOD_MAX(op[0]);
+  const nm=p=>esc(NAME[p]||p), who=boss?WORKERS:[ME,...[...(PART[o.id+'|'+key]||[])].filter(p=>p!==ME&&WORKERS.includes(p))];   // сотрудник — из участников операции
+  const multi=!!(S.modMulti||{})[wk], pick=(S.modPick||{})[wk]||[];
+  const rows=UL.map((u,i)=>{ const d=u.done[op[0]], oth=sbA?u.done[op[0]==='sborka'?'sborka_obj':'sborka']:null, free=sbFree(l,op[0],u), can=modCan(o,l,op,i,boss);
+    const st=d?`✅ ${modExD(op[0],d).map(nm).join(' + ')||'—'}${d.mode==='станок'?' · 🤖 станок':''}`:oth?(op[0]==='sborka'?'🚚 собран на объекте':'🏭 собран в цеху'):u.dw&&op[0]==='sborka_obj'?'🏭 ящики — только в цеху':'';
+    const ar=l.sys==='m2'?fmt(u.a/(UL.reduce((s,x)=>s+x.a,0)||1)*l.qty)+' м²':'', id=`m-${oi}-${esc(key)}-${i}`;
+    const th=modPay(o,l,op,u)/opRate(op[0]), nx=d?modExD(op[0],d).length:Math.min(wl.length,mx), tm=`<span class="mt">⏱ ${fmtHM(th)}${nx>1?` · по ${fmtHM(th/nx)}`:''}</span>`;   // норма времени: ₾ модуля ÷ ставка операции; вдвоём — на человека
+    const cb=multi?`<input type="checkbox" class="mpick" id="${id}" data-o="${oi}" data-op="${key}" data-u="${i}" ${boss?'data-boss="1"':''} ${pick.includes(i)?'checked':''} ${can?'':'disabled'}>`
+      :`<input type="checkbox" class="mchk" id="${id}" data-o="${oi}" data-op="${key}" data-u="${i}" ${boss?'data-boss="1"':''} ${d?'checked':''} ${can?'':'disabled'}>`;
+    return `<label class="mrow ${d?'dn':''} ${!d&&!free?'oth':''} ${multi&&pick.includes(i)?'pk':''}" for="${id}">${cb}
+      <span class="mic">${u.dw?'🗄':'🧩'}</span><span class="mn"><b>${esc(u.name)}</b><span>${st}</span></span><span class="mv num">${fmt0(modPay(o,l,op,u))} ₾${ar?`<span>${ar}</span>`:''}${tm}</span></label>`; }).join('');
+  const chips=`<div class="mwho"><span>${mx>1?'Исполнители (1–2):':'Исполнитель:'}</span>${who.map(p=>`<button class="skchip sm" data-act="modWho" data-k="${esc(wk)}" data-who="${esc(p)}" data-max="${mx}" ${boss?'data-boss="1"':''} aria-pressed="${wl.includes(p)}">${nm(p)}${p===ME?' (я)':''}</button>`).join('')}</div>`;
+  const grp=multi?`<div class="mgrp"><button class="btn small" data-act="modAssign" data-o="${oi}" data-op="${key}" ${boss?'data-boss="1"':''} ${pick.length&&wl.length?'':'disabled'}>✅ Отметить выбранные (${pick.length}) → ${wl.map(nm).join(' + ')||'?'}</button><button class="btn small ghost" data-act="modMulti" data-k="${esc(wk)}">Отмена</button></div>`
+    :`<div class="mgrp"><button class="btn small ghost" data-act="modMulti" data-k="${esc(wk)}">☑ Выбрать несколько модулей</button></div>`;
   const M=modBy(o,l,op), pool=sbA?sbPool(o,l):payParts(opAmount(o,l,op),op,prisPct(o,l,op)).fix;
-  let sum; if(sbA){ const s=sbSplit(l), oo=findOp(o,l.cat+'.'+(op[0]==='sborka'?'sborka_obj':'sborka')).op, M2=oo?modBy(o,l,oo):{by:{},done:0}, by={}; [M,M2].forEach(x=>Object.entries(x.by).forEach(([p,v])=>by[p]=(by[p]||0)+v));
+  let sum, left=pool-M.done; if(sbA){ const s=sbSplit(l), oo=findOp(o,l.cat+'.'+(op[0]==='sborka'?'sborka_obj':'sborka')).op, M2=oo?modBy(o,l,oo):{by:{},done:0}, by={}; [M,M2].forEach(x=>Object.entries(x.by).forEach(([p,v])=>by[p]=(by[p]||0)+v));
     const pc=v=>s.tot?Math.round(v/s.tot*1000)/10:0;
     sum=`<div><span>Пул сборки (цех + объект)</span><b class="num">${fmt0(pool)} ₾</b></div><div><span>Собрано в цеху</span><span class="num">${fmt(pc(s.shop))}% · ${fmt0(op[0]==='sborka'?M.done:M2.done)} ₾</span></div><div><span>Собрано на объекте</span><span class="num">${fmt(pc(s.site))}% · ${fmt0(op[0]==='sborka'?M2.done:M.done)} ₾</span></div>${s.dwp>0?`<div><span>Ящики, ещё не отмечены (цех)</span><span class="num">${fmt(pc(s.dwp))}%</span></div>`:''}
-      ${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([p,v])=>`<div><span>${nm(p)}</span><b class="num">${fmt0(v)} ₾</b></div>`).join('')}<div><span>Не распределено</span><b class="num">${fmt0(pool-M.done-M2.done)} ₾</b></div>`; }
+      ${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([p,v])=>`<div><span>${nm(p)}</span><b class="num">${fmt0(v)} ₾</b></div>`).join('')}<div><span>Не распределено</span><b class="num">${fmt0(pool-M.done-M2.done)} ₾</b></div>`; left=pool-M.done-M2.done; }
   else sum=`<div><span>Пул операции${isPris(op)?' (сотрудникам)':''}</span><b class="num">${fmt0(pool)} ₾</b></div>${Object.entries(M.by).sort((a,b)=>b[1]-a[1]).map(([p,v])=>`<div><span>${nm(p)}</span><b class="num">${fmt0(v)} ₾</b></div>`).join('')}<div><span>Не распределено</span><b class="num">${fmt0(pool-M.done)} ₾</b></div>`;
-  const n=UL.filter(u=>u.done[op[0]]).length;
+  const n=UL.filter(u=>u.done[op[0]]).length, rt=opRate(op[0]), tmo=`<div><span>⏱ Норма времени${sbA?' сборки':''} · ${fmt(rt)} ₾/ч</span><b class="num">${fmtHM(pool/rt)}</b></div><div><span>⏱ Осталось по норме</span><b class="num">${fmtHM(Math.max(0,left)/rt)}</b></div>`;   // ₾ операции ÷ ставка операции
   return `<div class="mods" data-mods="${esc(wk)}"><div class="mhd"><b>Модули · отмечено ${n} из ${UL.length}</b><span class="small mute">сумма модуля — по площади его деталей</span></div>
-    ${!boss&&!S.onShift?'<div class="flag warn">Начни смену, чтобы отмечать</div>':''}${chips}${rows}<div class="msum">${sum}</div>
-    <div class="small mute" style="padding-top:4px">Модуль собирает один человек — вся сумма модуля ему. Снять отметку может отметивший или руководитель.${sbA?' Ящики всегда собираются в цеху.':''}</div></div>`; }
-function bossModTick(oi,key,ui,on){ const o=ORDERS[oi], {line,op}=findOp(o,key), UL=unitsOf(line,op[0]), u=UL[ui], tot=UL.reduce((s,x)=>s+x.a,0);
-  if(on){ const wl=modWith(o,key); if(!wl.length){ toast('Сначала выбери, кто делал'); return false; } if(u.done[op[0]]||!sbFree(line,op[0],u)) return false;
-    const d=u.done[op[0]]={who:ME, mode:'boss', partner:wl.join(','), at:nowStamp()};
-    d.rowP=markQ({order:o.id, grp:line.cat, op:op[0], unit:u.name, pct:Math.round(u.a/tot*10000)/100, amount:Math.round(modPay(o,line,op,u)*100)/100, partner:wl.join(','), mode:'boss'}).then(r=>(d.row=r.row)); d.rowP.catch(fail); }
-  else { const d=u.done[op[0]]; if(!d) return true; delete u.done[op[0]]; (d.row?Promise.resolve(d.row):d.rowP||Promise.resolve(null)).then(row=>row&&api('unmark',{row})).catch(fail); }
-  syncProg(line); return true; }
+    ${!boss&&!S.onShift?'<div class="flag warn">Начни смену, чтобы отмечать</div>':''}${chips}${grp}${rows}<div class="msum">${sum}${tmo}</div>
+    <div class="small mute" style="padding-top:4px">${mx>1?'Модуль присаживает один или двое — вдвоём сумма модуля пополам.':'Модуль собирает один человек — вся сумма модуля ему.'} Выбери исполнителя и отмечай модули; изменить — отметивший (сегодня) или руководитель.${sbA?' Ящики всегда собираются в цеху.':''}</div></div>`; }
+function modMark(o,line,op,ui,list,boss){ const UL=unitsOf(line,op[0]), u=UL[ui], tot=UL.reduce((s,x)=>s+x.a,0); if(u.done[op[0]]||!sbFree(line,op[0],u)) return false;   // отметка модуля на выбранных исполнителей
+  const ex=list.slice(0,MOD_MAX(op[0])); if(!ex.length){ toast('Сначала выбери исполнителя'); return false; }
+  const self=!boss&&ex.length===1&&ex[0]===ME, partner=boss?ex.join(','):self?'':'='+ex.join(','), amount=modPay(o,line,op,u), key=line.cat+'.'+op[0];
+  const ppct=prisPct(o,line,op), mode=boss?'boss':isPris(op)?(ppct>P.prisAuto+0.01?'bonus':'auto'):'';
+  const d=u.done[op[0]]={who:ME, mode, partner, at:nowStamp()}; syncProg(line);
+  if(!boss){ const k=ex.includes(ME)?1/ex.length:0, t={o,line,op,ui,pct:u.a/tot*100,units:[u.name],with:'',mine:amount*k,minePrem:0,at:hm(nowMin()),order:o.id,own:true,opName:op[1]}; S.todayLines.push(t); S.todayEarned+=t.mine; t.rowP=null; d.t=t;
+    if((line.prog[op[0]]||0)>=100&&S.active&&S.active.order===o.id&&S.active.op===key) stopWork(); }
+  d.rowP=markQ({order:o.id, grp:line.cat, op:op[0], unit:u.name, pct:Math.round(u.a/tot*10000)/100, amount:Math.round(amount*100)/100, partner, mode}).then(r=>{ d.row=r.row; if(d.t){ d.t.row=r.row; } return r.row; }); if(d.t) d.t.rowP=d.rowP; d.rowP.catch(fail); return true; }
+function modUnmark(o,line,op,ui){ const u=unitsOf(line,op[0])[ui], d=u.done[op[0]]; if(!d) return Promise.resolve(); delete u.done[op[0]];   // снять отметку модуля → promise (сервер снял)
+  const i=S.todayLines.findIndex(x=>x.own&&x.o===o&&x.line===line&&x.op[0]===op[0]&&x.ui===ui); let rp=d.row?Promise.resolve(d.row):d.rowP||Promise.resolve(null);
+  if(i>=0){ const t=S.todayLines.splice(i,1)[0]; S.todayEarned-=t.mine; rp=t.row?Promise.resolve(t.row):t.rowP||rp; }
+  syncProg(line); return rp.then(row=>row&&api('unmark',{row})).catch(fail); }
+function bossModTick(oi,key,ui,on){ const o=ORDERS[oi], {line,op}=findOp(o,key);
+  if(on) return modMark(o,line,op,ui,modWith(o,key,true),true); modUnmark(o,line,op,ui); return true; }
+function modAssign(oi,key,boss){ const o=ORDERS[oi], {line,op}=findOp(o,key), wk=o.id+'|'+key, list=modWith(o,key,boss), pick=((S.modPick||{})[wk]||[]).filter(i=>modCan(o,line,op,i,boss));   // групповое назначение
+  if(!list.length){ toast('Сначала выбери исполнителя'); return; }
+  const re=pick.filter(i=>unitsOf(line,op[0])[i].done[op[0]]), fresh=pick.filter(i=>!unitsOf(line,op[0])[i].done[op[0]]);
+  fresh.forEach(i=>modMark(o,line,op,i,list,boss));
+  Promise.all(re.map(i=>modUnmark(o,line,op,i))).then(()=>{ re.forEach(i=>modMark(o,line,op,i,list,boss)); render(); });   // переназначить: сначала снять на сервере, потом записать
+  S.modPick[wk]=[]; S.modMulti[wk]=false; toast(`Отмечено модулей: ${pick.length} → ${list.map(p=>NAME[p]||p).join(' + ')}`); }
 /* ===== END BLOCK: T-13 МОДУЛИ ОПЕРАЦИИ ===== */
 function vJoin(o,oi,k,t){ // всплывающий список: время и доля суммы каждого; жёлтым — кто в задаче; тап по другому — подключить / отключить
   const ppl=PART[o.id+'|'+k]||new Set(), {line,op}=findOp(o,k), sum=payParts(opAmount(o,line,op),op,prisPct(o,line,op)).fix;
@@ -1483,6 +1511,8 @@ function bindUnits(){
   document.querySelectorAll('.kchk').forEach(cb=>cb.onchange=()=>{ const it=ORDERS[+cb.dataset.o].kit[cb.dataset.sec][+cb.dataset.i]; it.packed=cb.checked;
     whenRow(it).then(row=>api('kitSet',{row, packed:cb.checked})).catch(fail);
     renderKeep(`.kchk[data-o="${cb.dataset.o}"][data-sec="${cb.dataset.sec}"][data-i="${cb.dataset.i}"]`, cb); });
+  document.querySelectorAll('.mpick').forEach(cb=>cb.onchange=()=>{ const o=ORDERS[+cb.dataset.o], wk=o.id+'|'+cb.dataset.op, P0=(S.modPick=S.modPick||{}), L=P0[wk]||(P0[wk]=[]), i=+cb.dataset.u;   // T-13: выбор модулей для группового назначения
+    if(cb.checked){ if(!L.includes(i)) L.push(i); } else P0[wk]=L.filter(x=>x!==i); renderKeep(`.mpick[data-o="${cb.dataset.o}"][data-op="${cb.dataset.op}"][data-u="${cb.dataset.u}"]`, cb); });
   document.querySelectorAll('.mchk').forEach(cb=>cb.onchange=()=>{ if(!twoTap(cb, 'm|'+cb.dataset.o+'|'+cb.dataset.op+'|'+cb.dataset.u)) return;   // T-13: модуль
     if(cb.dataset.boss){ if(!bossModTick(+cb.dataset.o, cb.dataset.op, +cb.dataset.u, cb.checked)) cb.checked=!cb.checked; } else tickUnit(+cb.dataset.o, cb.dataset.op, +cb.dataset.u, cb.checked);
     renderKeep(`.mchk[data-o="${cb.dataset.o}"][data-op="${cb.dataset.op}"][data-u="${cb.dataset.u}"]`, cb); });
@@ -1528,7 +1558,8 @@ function autoDrill(){ if(autoBusy||!ME) return; const jobs=[];
 function tickUnit(oi, key, ui, on, quiet){
   const o=ORDERS[oi], {line,op}=findOp(o,key), UL=unitsOf(line,op[0]), u=UL[ui], tot=UL.reduce((s,x)=>s+x.a,0);
   if(on){ if(u.done[op[0]]||!sbFree(line,op[0],u)) return;
-    const mo=modOn(line,op), wl=[];   // T-13: модуль собирает один человек — вся сумма модуля отметившему
+    if(modOn(line,op)){ modMark(o,line,op,ui,modWith(o,key,false),false); if(!quiet) toast('Записано'); return; }   // T-13: на выбранных исполнителей
+    const mo=false, wl=[];
     const ppct=prisPct(o,line,op), mode=isPris(op)?(ppct>P.prisAuto+0.01?'bonus':'auto'):'', w=wl.join(','), pp={fix:mo?modPay(o,line,op,u):payParts(opAmount(o,line,op)*u.a/tot,op,ppct).fix}, k=mo?1/(1+wl.length):(shares(o.id,key,ME,'')[ME])||0;
     const d={o,line,op,ui,pct:u.a/tot*100,units:[u.name],with:w,mine:pp.fix*k,minePrem:0,at:hm(nowMin()),order:o.id,own:true,
       opName:op[1]};
@@ -1536,7 +1567,8 @@ function tickUnit(oi, key, ui, on, quiet){
     d.rowP=markQ({order:o.id, grp:line.cat, op:op[0], unit:u.name, pct:Math.round(d.pct*100)/100, amount:Math.round(pp.fix*100)/100, partner:w, mode})
       .then(r=>{ d.row=r.row; u.done[op[0]].row=r.row; return r.row; });
     d.rowP.catch(fail);
-  } else { const i=S.todayLines.findIndex(d=>d.own&&d.o===o&&d.line===line&&d.op[0]===op[0]&&d.ui===ui); if(i<0) return;
+  } else { if(modOn(line,op)){ const d=u.done[op[0]]; if(d&&String(d.who)===ME&&d.mode!=='boss'){ modUnmark(o,line,op,ui); if(!quiet) toast('Снято'); } return; }   // T-13: своя отметка модуля (в т.ч. на других исполнителей)
+    const i=S.todayLines.findIndex(d=>d.own&&d.o===o&&d.line===line&&d.op[0]===op[0]&&d.ui===ui); if(i<0) return;
     const d=S.todayLines.splice(i,1)[0]; delete u.done[op[0]]; syncProg(line); S.todayEarned-=d.mine; if(!quiet) toast(`Снято · −${fmt0(d.mine)} ₾`);
     (d.row?Promise.resolve(d.row):d.rowP).then(row=>api('unmark',{row})).catch(fail); }
 }
@@ -1778,7 +1810,9 @@ function planParts(){
   return {t, mine, open, we, chipCls, chipTxt, big, body, tasks, needsInput: !mine && open && !we, editing: !!S.planEdit, bigMid: !mine};
 }
 /* ---- задачи на день плана: выбор из работ по срочности, загрузка в часах ---- */
-function opLeftH(o,k){ const f=findOp(o,k); if(!f||!f.op) return 0; const p=f.line.prog[f.op[0]]||0; return payParts(opAmount(o,f.line,f.op)*(1-p/100),f.op,prisPct(o,f.line,f.op)).fix/RATE_H; }
+const opRate=c=>{ const R=P.rateOp||{}; return +R[c==='sborka_obj'?'sborka':c]||RATE_H; };   // норма ₾/ч операции (Параметры «Ставка присадки…»), пусто — общая «Ставка нормо-часа»
+const fmtHM=h=>{ const m=Math.max(0,Math.round((h||0)*60)); return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };   // ⏱ 00:15
+function opLeftH(o,k){ const f=findOp(o,k); if(!f||!f.op) return 0; const p=f.line.prog[f.op[0]]||0; return payParts(opAmount(o,f.line,f.op)*(1-p/100),f.op,prisPct(o,f.line,f.op)).fix/opRate(f.op[0]); }
 // переходящие: уже в работе у человека (назначено, взял, подключён), не закончено — сами идут в план следующего дня
 function carryOf(who,date){ const r=[]; ORDERS.forEach(o=>o.lines.forEach(l=>opsOf(o,l).forEach(op=>{ const k=l.cat+'.'+op[0];
     if((l.prog[op[0]]||0)>=100||!(PART[o.id+'|'+k]||new Set()).has(who)) return;
@@ -2993,7 +3027,10 @@ document.addEventListener('click',e=>{
     o.offRaw=(o.offRaw||[]).filter(x=>x.split('=')[0]!==k); if(v!==def) o.offRaw.push(k+'='+v); (PAYM[o.id]=PAYM[o.id]||{})[k]=v; S.openCompose=o.id; render();
     api('orderSet',{order:o.id, col:22, value:o.offRaw.join(', ')}).then(()=>{ toast(v==='модули'?'Оплата — по модулям':'Оплата — общая'); reload(); }).catch(fail); return; }
   if(a==='modOpen'){ S.modOpen = S.modOpen===b.dataset.k ? null : b.dataset.k; renderKeep(`[data-act="modOpen"][data-k="${CSS.escape(b.dataset.k)}"]`, b); return; }   // T-13
-  if(a==='modWho'){ const W=(S.modWith=S.modWith||{}); W[b.dataset.k]=(W[b.dataset.k]||[])[0]===b.dataset.who?[]:[b.dataset.who]; renderKeep(`[data-act="modWho"][data-k="${CSS.escape(b.dataset.k)}"][data-who="${CSS.escape(b.dataset.who)}"]`, b); return; }
+  if(a==='modMulti'){ const M=(S.modMulti=S.modMulti||{}); M[b.dataset.k]=!M[b.dataset.k]; (S.modPick=S.modPick||{})[b.dataset.k]=[]; renderKeep(`[data-mods="${CSS.escape(b.dataset.k)}"]`, b.closest('.mods')); return; }
+  if(a==='modAssign'){ modAssign(+b.dataset.o, b.dataset.op, !!b.dataset.boss); render(); return; }
+  if(a==='modWho'){ const W=(S.modWith=S.modWith||{}), k=b.dataset.k, mx=+b.dataset.max||1, w=b.dataset.who, boss=!!b.dataset.boss; let L=W[k]?W[k].slice():boss?[]:[ME];   // присадка — до 2, иначе 1
+    if(L.includes(w)) L=L.filter(x=>x!==w); else { L.push(w); while(L.length>mx) L.shift(); } W[k]=L; renderKeep(`[data-act="modWho"][data-k="${CSS.escape(b.dataset.k)}"][data-who="${CSS.escape(b.dataset.who)}"]`, b); return; }
   if(a==='shPreset'||a==='shStep'){ const o=ORDERS[+b.dataset.o], k=b.dataset.op, mem=shMembers(o,k), cur=shares(o.id,k,ME,'',S.role==='boss'?'boss':''), m={};
     mem.forEach(p=>m[p]=Math.round((cur[p]||0)*100/5)*5);
     if(a==='shPreset'){ const v=+b.dataset.v, l0=skillLv(mem[0],k), l1=skillLv(mem[1],k), swap=(l0!=null&&l1!=null&&l0<l1)||(l0!=null&&l0<=1&&l1==null);   // большая доля — у старшего по навыку

@@ -58,7 +58,8 @@ function params_(){
     planTo: String(g('Крайний срок плана', '18:00')), remindPlan: String(g('Напоминания бота о плане', '16:00, 17:30')),
     remindClose: String(g('Напоминание закрыть', '20:00')), remindMorning: String(g('Напоминание о незакрытой', '08:00')), remindBuy: String(g('Напоминание о закупке', '09:30')), lagMaster: String(g('Отставание заказа — писать мастеру', 'нет')), hoursDay: +g('Часов в рабочем дне', 8), dayOff: String(g('Выходной день', 'воскресенье')),
     helperRate: +g('Ставка помощника', 9), korpusOther: +g('Ставка корпуса «Прочее»', 25), shopDefault: +g('Сборка в цеху по умолчанию', 50), botName: String(g('Имя бота', '')),
-    modPayFrom: String(g('Оплата по модулям с', '')).slice(0, 10) };   // T-13 09.12: с этой даты деньги присадки и сборки — по отмеченным модулям (пусто — в Job 10.12.2026)
+    modPayFrom: String(g('Оплата по модулям с', '')).slice(0, 10),
+    rateOp: { pris: +g('Ставка присадки', 0) || 0, sborka: +g('Ставка сборки', 0) || 0, mont: +g('Ставка монтажа', 0) || 0, pogr: +g('Ставка погрузки и доставки', 0) || 0 } };   // норма ₾/ч по операциям (11.12), пусто — «Ставка нормо-часа»   // T-13 09.12: с этой даты деньги присадки и сборки — по отмеченным модулям (пусто — в Job 10.12.2026)
 }
 
 /* ============ BLOCK: AUTH (подпись Telegram initData) ============ */
@@ -228,10 +229,14 @@ const API = {
       so.getRange(row, 27).setValue(pid);
       const mr = read_(SH.modules, 2, 7).filter(m => String(m[0]).trim() === oid), byName = {}; mr.forEach(m => byName[String(m[2]).trim().toLowerCase()] = m);
       const byId = {}; mr.forEach(m => { if (m[6]) byId[String(m[6])] = m; });
+      const fromPrj = ex => /^(из проекта|нет в проекте)/.test(String(ex[4] || '').trim());   // строки, созданные проектом: площадь ведёт конструктор
+      const areaG = (m, g) => { const ps = (m.parts || []).filter(p => String(p.group || m.group || 'korpus') === g); return ps.length ? Math.round(ps.reduce((s, p) => s + (+p.area || 0), 0) * 1000) / 1000 : +m.area || 0; };
       (o.modules || []).forEach(m => { const ex = (m.jobName && byName[String(m.jobName).trim().toLowerCase()]) || byId[String(m.id)];
-        if (ex){ sm.getRange(ex[7], 6, 1, 2).setValues([[String(m.code || ''), String(m.id || '')]]); linked++; }
+        if (ex){ sm.getRange(ex[7], 6, 1, 2).setValues([[String(m.code || ''), String(m.id || '')]]); linked++;
+          if (fromPrj(ex)){ const g0 = String(m.group || 'korpus'), a = areaG(m, g0) || 1; sm.getRange(ex[7], 4).setValue(a);   // v1496: отдельные детали (планки, цоколь) вошли в модуль — площадь обновляется
+            if (String(ex[4]).trim() === 'нет в проекте') sm.getRange(ex[7], 5).setValue('из проекта'); } }
         else if (m.jobName){ unmatched.push({ name: String(m.jobName), side: 'job', reason: 'нет такого модуля в Job' }); }
-        else { sm.appendRow(["'" + oid, String(m.group || 'korpus'), String(m.name || m.code || 'модуль'), +m.area || 1, 'из проекта', String(m.code || ''), String(m.id || '')]); added++; } });
+        else { sm.appendRow(["'" + oid, String(m.group || 'korpus'), String(m.name || m.code || 'модуль'), areaG(m, String(m.group || 'korpus')) || 1, 'из проекта', String(m.code || ''), String(m.id || '')]); added++; } });
       // группы, которых нет в составе заказа: детали не учитываются, пока группу не добавят в «Составе заказа»
       const hdr = so.getRange(1, ORD.mat0 + 1, 1, 9).getDisplayValues()[0], vals = so.getRange(row, ORD.mat0 + 1, 1, 9).getValues()[0], has = {};
       hdr.forEach((h, i) => { const c = String(h).split('·').pop().trim(); if (c && +String(vals[i]).replace(',', '.') > 0) has[c] = 1; });
@@ -241,7 +246,8 @@ const API = {
       const nowM = read_(SH.modules, 2, 7).filter(x => String(x[0]).trim() === oid);
       (o.modules || []).forEach(m => { const g0 = String(m.group || 'korpus'), nm = String(m.jobName || m.name || m.code || 'модуль'), byG = {};
         (m.parts || []).forEach(p => { const g = String(p.group || g0); if (g !== g0) byG[g] = (byG[g] || 0) + (+p.area || 0); });
-        Object.keys(byG).forEach(g => { if (nowM.some(x => String(x[1]).trim() === g && (String(x[6]) === String(m.id) || String(x[2]).trim() === nm))) return;
+        Object.keys(byG).forEach(g => { const was = nowM.find(x => String(x[1]).trim() === g && (String(x[6]) === String(m.id) || String(x[2]).trim() === nm));
+          if (was){ if (fromPrj(was)) sm.getRange(was[7], 4, 1, 2).setValues([[Math.round(byG[g] * 1000) / 1000 || 1, 'из проекта · детали ' + g]]); return; }
           sm.appendRow(["'" + oid, g, nm, Math.round(byG[g] * 1000) / 1000 || 1, 'из проекта · детали ' + g, String(m.code || ''), String(m.id || '')]); added++; }); });
       (o.unmatchedJob || []).forEach(n => { const ex = byName[String(n).trim().toLowerCase()]; if (ex){ sm.getRange(ex[7], 5).setValue('нет в проекте'); unmatched.push({ name: String(n), side: 'job' }); } });
       // детали заказа — перезаписываются целиком
