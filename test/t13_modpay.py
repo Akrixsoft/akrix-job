@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# t13_modpay: Akrix Job — T-13 (09.12.2026): отметка модулей (присадка, сборка в цеху / на объекте), пул операции делится по отмеченному.
+# t13_modpay: Akrix Job — T-13 (09.12.2026, ответы Дмитрия 10.12: модуль — один человек, ящики — только цех, переключатель «по модулям / общий», монтаж — по выбору): отметка модулей (присадка, сборка в цеху / на объекте), пул операции делится по отмеченному.
 #  Телефон (iPhone, 390) — сотрудник; ПК (1280) — руководитель. Снимки — shots_t13/. python3 test/t13_modpay.py [index.html] [server/Code.gs]
 import sys, pathlib, json, re
 from playwright.sync_api import sync_playwright
@@ -22,70 +22,94 @@ INIT = INIT.replace("REQ.length = 0; })();", """const Z = BOOK.s['Заказы']
   BOOK.s['Детали'].d = [['h'], ["'К 2111", 'm1', 'М1', 'm1:L#0', '', 'ЛДСП 16', 'korpus', 3, 'PRJ1'], ["'К 2111", 'm2', 'М2', 'm2:L#0', '', 'ЛДСП 16', 'korpus', 2, 'PRJ1'],
     ["'К 2111", 'm3', 'М3', 'm3:L#0', '', 'ЛДСП 16', 'korpus', 3, 'PRJ1'], ["'К 2111", 'm3', 'М3', 'm3:dw0#0', '', 'ЛДСП 16', 'korpus', 1, 'PRJ1'], ["'К 2111", 'm3', 'М3', 'm3:dw0r#0', '', 'ЛДСП 16', 'korpus', 1, 'PRJ1']];
   BOOK.s['Взятые задачи'].appendRow(['2026-12-09 09:00', 's1', "'К 2111", 'korpus.pris', 'взял']); BOOK.s['Взятые задачи'].appendRow(['2026-12-09 09:00', 's1', "'К 2111", 'korpus.sborka', 'взял']);
+  BOOK.s['Взятые задачи'].appendRow(['2026-12-09 09:05', 's3', "'К 2111", 'korpus.pris', 'подключён s1']); BOOK.s['Взятые задачи'].appendRow(['2026-12-09 09:05', 's2', "'К 2111", 'korpus.pris', 'взял']); props['AK_' + 'b'.repeat(48)] = 's2';
   REQ.length = 0; })();""")
 with sync_playwright() as p:
     b = p.chromium.launch(); errs = []
-    def page(w, h, mobile):
-        c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, is_mobile=mobile, has_touch=mobile); c.add_init_script(INIT); pg = c.new_page()
-        pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(PAGE.as_uri() + '?key=' + 'a' * 48); pg.wait_for_timeout(1500); return pg
-    pg = page(390, 844, True); E = pg.evaluate   # iPhone 12/13/14
-    r = E("() => { const o = ORDERS[0], l = o.lines[0]; return [l.sbAuto, l.sbUnits.map(u => u.name + ':' + u.a), opsOf(o, l).map(x => x[0] + ':' + Math.round(x[2] * 100) / 100)]; }")
-    ck('модули из листа; М3 → корпус 3 + ящики 2 (по площади деталей); сборка — по модулям: цех 20% (ящики), объект 80%', r[0] and r[1] == ['М1:3', 'М2:2', 'М3 · корпус:3', 'М3 · ящики:2'] and 'sborka:6' in r[2] and 'sborka_obj:24' in r[2], r)
+    def page(w, h, mobile, init, key='a'):
+        c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, is_mobile=mobile, has_touch=mobile); c.add_init_script(init); pg = c.new_page()
+        pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(PAGE.as_uri() + '?key=' + key * 48); pg.wait_for_timeout(1500); return pg
+    def snap(pg):   # листы «сервера» этой страницы → init для следующей (тот же сервер)
+        book = pg.evaluate("() => JSON.stringify(Object.fromEntries(Object.entries(BOOK.s).map(([k, s]) => [k, s.d])))")
+        return INIT.replace("REQ.length = 0; })();", "Object.entries(JSON.parse(%s)).forEach(([k, d]) => { if (BOOK.s[k]) BOOK.s[k].d = d; }); REQ.length = 0; })();" % json.dumps(book), 1)
+    FUND = """() => { render(); const o = ORDERS[0], l = o.lines[0], R = x => Math.round(x * 100) / 100; const by = orderFund(o.id);
+      return { by: Object.fromEntries(Object.entries(by).filter(([p, v]) => v > 0.004).map(([p, v]) => [p, R(v)])), ops: opsOf(o, l).map(x => x[0] + ':' + R(opAmount(o, l, x))),
+        dn: Object.fromEntries(opsOf(o, l).map(x => [x[0], R(opDone(o, l, x))])), sbA: l.sbAuto }; }"""
+    # ---------- 1. телефон, сотрудник s1
+    pg = page(390, 844, True, INIT); E = pg.evaluate
+    r = E("() => { const o = ORDERS[0], l = o.lines[0]; return [l.sbAuto, l.sbUnits.map(u => u.name + ':' + u.a), opsOf(o, l).map(x => x[0] + ':' + Math.round(x[2] * 100) / 100), ['pris','sborka','sborka_obj','mont'].map(c => payOf(o.id, 'korpus', c))]; }")
+    ck('по умолчанию: присадка и сборка — по модулям, монтаж — общий; М3 → корпус 3 + ящики 2; цех 20% (ящики), объект 80%', r[0] and r[1] == ['М1:3', 'М2:2', 'М3 · корпус:3', 'М3 · ящики:2'] and 'sborka:6' in r[2] and 'sborka_obj:24' in r[2] and r[3] == ['модули', 'модули', 'модули', 'общий'], r)
     E("() => { S.role = 'emp'; S.tab = 'today'; S.onShift = true; S.tasksOpen = true; render(); }"); pg.wait_for_timeout(300)
     ck('в задаче «Присадка» — кнопка 🧩 0/3', pg.locator('.tmod[data-k="К 2111|korpus.pris"]').count() == 1 and '0/3' in pg.inner_text('.tmod[data-k="К 2111|korpus.pris"]'))
     pg.click('.tmod[data-k="К 2111|korpus.pris"]'); pg.wait_for_timeout(200)
     t = pg.inner_text('.mods')
-    ck('список модулей присадки: М1 12,6 ₾ (42 × 3/10), пул 42 ₾, не распределено 42', 'М1' in t and '13 ₾' in t and 'Пул операции' in t and '42 ₾' in t, t)
-    pg.click('.mods [data-act=modWho][data-who=s2]'); pg.wait_for_timeout(150)
-    pg.check('.mchk[data-op="korpus.pris"][data-u="0"]'); pg.wait_for_timeout(300)   # М1 — я + Гия
-    pg.click('.mods [data-act=modWho][data-who=s2]'); pg.wait_for_timeout(150)
-    pg.check('.mchk[data-op="korpus.pris"][data-u="1"]'); pg.wait_for_timeout(300)   # М2 — один
-    pg.screenshot(path=str(SHOTS / 't13_phone_pris.png'), full_page=False)
-    pg.locator('.mods').screenshot(path=str(SHOTS / 't13_phone_pris_list.png'))
+    ck('сотрудник: выбора «Со мной делали» нет — модуль только на себя', 'Со мной' not in t and pg.locator('.mods [data-act=modWho]').count() == 0, t)
+    pg.check('.mchk[data-op="korpus.pris"][data-u="0"]'); pg.wait_for_timeout(300)
+    pg.check('.mchk[data-op="korpus.pris"][data-u="1"]'); pg.wait_for_timeout(300)
+    pg.screenshot(path=str(SHOTS / 't13_phone_pris.png'), full_page=False); pg.locator('.mods').screenshot(path=str(SHOTS / 't13_phone_pris_list.png'))
     M = E("() => REQ.filter(q => q.action === 'markMany' || q.action === 'mark').flatMap(q => q.items || [q]).map(x => [x.op, x.unit, x.partner, x.amount])")
-    ck('записано: М1 с напарником s2 (12,6 ₾), М2 один (8,4 ₾)', ['pris', 'М1', 's2', 12.6] in M and ['pris', 'М2', '', 8.4] in M, M)
+    ck('записано на одного: М1 12,6 ₾, М2 8,4 ₾, без напарников', ['pris', 'М1', '', 12.6] in M and ['pris', 'М2', '', 8.4] in M, M)
     E("() => { S.modOpen = 'К 2111|korpus.sborka'; render(); }"); pg.wait_for_timeout(200)
-    pg.check('.mchk[data-op="korpus.sborka"][data-u="0"]'); pg.wait_for_timeout(300)   # М1 в цеху
-    pg.check('.mchk[data-op="korpus.sborka"][data-u="3"]'); pg.wait_for_timeout(300)   # М3 · ящики в цеху
+    pg.check('.mchk[data-op="korpus.sborka"][data-u="0"]'); pg.wait_for_timeout(300)
+    pg.check('.mchk[data-op="korpus.sborka"][data-u="3"]'); pg.wait_for_timeout(300)
     t = pg.inner_text('.mods')
-    ck('сборка в цеху: пул 90 ₾, в цеху 50% · 45 ₾, не распределено 45', 'Пул сборки' in t and '90 ₾' in t and '50% · 45 ₾' in t, t)
-    pg.locator('.mods').screenshot(path=str(SHOTS / 't13_phone_sborka_list.png'))
-    pg.screenshot(path=str(SHOTS / 't13_phone_sborka.png'), full_page=False)
-    r = E("() => { const o = ORDERS[0], l = o.lines[0]; return opsOf(o, l).filter(x => x[0].startsWith('sborka')).map(x => x[0] + ':' + Math.round(opAmount(o, l, x) * 100) / 100); }")
-    ck('доля цеха из отметок вместо ручного %: «Сборка транспортируемых» 45 ₾, «Сборка на объекте» 45 ₾', r == ['sborka:45', 'sborka_obj:45'], r)
-    # ПК, руководитель: тот же сервер — открываем отдельную страницу на копии листов
-    book = E("() => JSON.stringify(Object.fromEntries(Object.entries(BOOK.s).map(([k, s]) => [k, s.d])))")
-    pg.context.close()
-    INIT2 = INIT.replace("REQ.length = 0; })();", "Object.entries(JSON.parse(%s)).forEach(([k, d]) => { if (BOOK.s[k]) BOOK.s[k].d = d; }); REQ.length = 0; })();" % json.dumps(book), 1)
-    INIT2 = INIT2[:INIT2.rfind("REQ.length = 0; })();")] + "REQ.length = 0; })();"
-    c2 = b.new_context(viewport={'width': 1280, 'height': 900}, device_scale_factor=2); c2.add_init_script(INIT2); pc = c2.new_page(); pc.on('pageerror', lambda e: errs.append(str(e)))
-    pc.goto(PAGE.as_uri() + '?key=' + 'a' * 48); pc.wait_for_timeout(1500); E = pc.evaluate
-    r = E("() => { const l = ORDERS[0].lines[0]; return l.sbUnits.map(u => u.name + ':' + Object.keys(u.done).join(',')).concat(l.units.map(u => u.name + ':' + Object.keys(u.done).join(','))); }")
-    ck('после перечитывания с сервера отметки на месте', r == ['М1:sborka', 'М2:', 'М3 · корпус:', 'М3 · ящики:sborka', 'М1:pris', 'М2:pris', 'М3:'], r)
+    ck('сборка в цеху: пул 90 ₾, в цеху 50% · 45 ₾', 'Пул сборки' in t and '90 ₾' in t and '50% · 45 ₾' in t, t)
+    pg.locator('.mods').screenshot(path=str(SHOTS / 't13_phone_sborka_list.png')); pg.screenshot(path=str(SHOTS / 't13_phone_sborka.png'), full_page=False)
+    init2 = snap(pg); pg.context.close()
+    # ---------- 2. телефон, другой сотрудник s2: занятый модуль повторно не отметить
+    pg = page(390, 844, True, init2.replace("const KB = 'a'.repeat(48); props['AK_' + KB] = 's1';", "props['AK_' + 'a'.repeat(48)] = 's1'; const KB = 'b'.repeat(48); props['AK_' + KB] = 's2';"), 'b'); E = pg.evaluate
+    ck('вторая страница — сотрудник s2 (Гия)', E("() => ME") == 's2', E("() => ME"))
+    E("() => { S.role = 'emp'; S.tab = 'today'; S.onShift = true; S.tasksOpen = true; S.modOpen = 'К 2111|korpus.pris'; render(); }"); pg.wait_for_timeout(300)
+    t = pg.inner_text('.mods')
+    ck('s2: М1 отмечен Дмитрием — галка недоступна, видно кто отметил', pg.locator('.mchk[data-op="korpus.pris"][data-u="0"]').is_disabled() and 'Дмитрий' in t, t)
+    r = E("() => { tickUnit(0, 'korpus.pris', 0, true, true); const u = ORDERS[0].lines[0].units[0]; return [u.done.pris.who, REQ.filter(q => /mark/.test(q.action)).length]; }")
+    ck('s2: попытка отметить занятый модуль в обход — не записывается', r == ['s1', 0], r)
+    r = E("() => { tickUnit(0, 'korpus.pris', 0, false, true); return [ORDERS[0].lines[0].units[0].done.pris && ORDERS[0].lines[0].units[0].done.pris.who, REQ.filter(q => q.action === 'unmark').length]; }")
+    ck('s2: снять чужую отметку нельзя', r == ['s1', 0], r)
+    pg.locator('.mods').screenshot(path=str(SHOTS / 't13_phone_s2_busy.png')); pg.context.close()
+    # ---------- 3. ПК, руководитель
+    pc = page(1280, 900, False, init2); E = pc.evaluate
     E("() => { S.role = 'boss'; S.tab = 'borders'; S.openOrd = ORDERS[0].id; S.modOpen = 'К 2111|korpus.sborka_obj|b'; render(); }"); pc.wait_for_timeout(300)
     t = pc.inner_text('.mods')
-    ck('ПК, руководитель: «Сборка на объекте» — М1 и ящики М3 недоступны (в цеху), «Кто делал»', 'собран в цеху' in t and 'Кто делал' in t and pc.locator('.mchk[data-op="korpus.sborka_obj"][data-u="0"]').is_disabled(), t)
+    ck('ящики М3 на «Сборке на объекте» недоступны — только цех', pc.locator('.mchk[data-op="korpus.sborka_obj"][data-u="3"]').is_disabled() and 'собран в цеху' in t, t)
+    r = E("() => { const l = ORDERS[0].lines[0], u = l.sbUnits[3]; delete u.done.sborka; render(); const ok = sbFree(l, 'sborka_obj', u); bossModTick(0, 'korpus.sborka_obj', 3, true); const r = [ok, !!u.done.sborka_obj]; reload(); return r; }")
+    pc.wait_for_timeout(800)
+    ck('ящики не отмечаются на объекте даже не отмеченные в цеху', r == [False, False], r)
+    E("() => { S.role = 'boss'; S.tab = 'borders'; S.openOrd = ORDERS[0].id; S.modOpen = 'К 2111|korpus.sborka_obj|b'; render(); }"); pc.wait_for_timeout(300)
     pc.click('.mchk[data-op="korpus.sborka_obj"][data-u="1"]'); pc.wait_for_timeout(300)
     ck('без выбора «Кто делал» — не отмечается', not pc.locator('.mchk[data-op="korpus.sborka_obj"][data-u="1"]').is_checked())
-    pc.click('.mods [data-act=modWho][data-who=s3]'); pc.wait_for_timeout(150)
-    pc.check('.mchk[data-op="korpus.sborka_obj"][data-u="1"]'); pc.wait_for_timeout(400)   # М2 на объекте — Ника
-    pc.locator('.mods').scroll_into_view_if_needed(); pc.screenshot(path=str(SHOTS / 't13_pc_boss_obj.png'), full_page=False)
-    pc.locator('.mods').screenshot(path=str(SHOTS / 't13_pc_boss_obj_list.png'))
+    pc.click('.mods [data-act=modWho][data-who=s2]'); pc.wait_for_timeout(150); pc.click('.mods [data-act=modWho][data-who=s3]'); pc.wait_for_timeout(150)
+    ck('«Кто делал» — один человек (выбор Гии снят, выбрана Ника)', pc.locator('.mods [data-act=modWho][aria-pressed=true]').count() == 1 and pc.locator('.mods [data-act=modWho][data-who=s3][aria-pressed=true]').count() == 1)
+    pc.check('.mchk[data-op="korpus.sborka_obj"][data-u="1"]'); pc.wait_for_timeout(400)
+    pc.evaluate("() => document.getElementById('toast').hidden = true"); pc.locator('.mods').scroll_into_view_if_needed(); pc.screenshot(path=str(SHOTS / 't13_pc_boss_obj.png'), full_page=False); pc.locator('.mods').screenshot(path=str(SHOTS / 't13_pc_boss_obj_list.png'))
+    # монтаж: по модулям
+    E("() => { S.openCompose = ORDERS[0].id; S.modOpen = null; render(); }"); pc.wait_for_timeout(200)
+    ck('«Состав заказа»: переключатель оплаты для присадки, сборки, монтажа', pc.locator('[data-act=payMode]').count() == 6 and pc.locator('[data-act=payMode][data-k="korpus.mont"][data-v="общий"][aria-pressed=true]').count() == 1)
+    pc.evaluate("() => document.getElementById('toast').hidden = true"); pc.locator('.pmr').first.scroll_into_view_if_needed(); pc.screenshot(path=str(SHOTS / 't13_pc_boss_paymode.png'), full_page=False)
+    pc.click('[data-act=payMode][data-k="korpus.mont"][data-v="модули"]'); pc.wait_for_timeout(1200)
+    r = E("() => [payOf(ORDERS[0].id, 'korpus', 'mont'), String(BOOK.s['Заказы'].d[1][21])]")
+    ck('монтаж → по модулям: записано в заказ («korpus.mont=модули»)', r[0] == 'модули' and 'korpus.mont=модули' in r[1], r)
+    E("() => { S.role = 'boss'; S.tab = 'borders'; S.openOrd = ORDERS[0].id; S.modOpen = 'К 2111|korpus.mont|b'; S.modWith = {'К 2111|korpus.mont': ['s2']}; render(); }"); pc.wait_for_timeout(300)
+    ck('у «Монтажа» появилась кнопка 🧩', pc.locator('.tmod[data-k="К 2111|korpus.mont|b"]').count() == 1)
+    pc.check('.mchk[data-op="korpus.mont"][data-u="2"]'); pc.wait_for_timeout(400)   # М3 — Гия
+    pc.locator('.mods').screenshot(path=str(SHOTS / 't13_pc_boss_mont_list.png'))
     E("() => reload()"); pc.wait_for_timeout(1200)
-    r = E("""() => { render(); const o = ORDERS[0], l = o.lines[0], by = orderFund(o.id), R = x => Math.round(x * 100) / 100, pool = k => { const f = findOp(o, 'korpus.' + k); return payParts(opAmount(o, f.line, f.op), f.op, prisPct(o, f.line, f.op)).fix; };
-      const marks = MARKS.filter(m => String(m[2]).trim() === o.id), sum = k => R(marks.filter(m => m[4] === k).reduce((a, m) => a + num(m[7]), 0));
-      return { by: Object.fromEntries(Object.entries(by).map(([p, v]) => [p, R(v)])), pris: [R(pool('pris')), sum('pris')], sb: [R(sbPool(o, l)), R(sum('sborka') + sum('sborka_obj'))], ops: opsOf(o, l).map(x => x[0] + ':' + R(opAmount(o, l, x))),
-        st: R(orderStats(o).done) }; }""")
-    print('   итог:', r)
-    ck('выплаты: s1 = 6,3 + 8,4 + 27 + 18 = 59,7; s2 = 6,3 (М1 пополам); s3 = 18 (М2 на объекте)', r['by'] == {'s1': 59.7, 's2': 6.3, 's3': 18}, r['by'])
-    ck('присадка: пул сотрудникам 42 ₾, распределено 21 = 42 × (3+2)/10; остаток 21 не распределён', r['pris'] == [42, 21], r['pris'])
-    ck('сборка: пул 90 ₾, распределено 63 = 90 × (3+2+2)/10; остаток 27 (М3 · корпус) не распределён', r['sb'] == [90, 63], r['sb'])
-    ck('сумма выплат = пул × доля сделанного (21 + 63 = 84)', round(sum(r['by'].values()), 2) == 84 and r['st'] >= 84, r)
-    ck('операции: в цеху 45 (М1 + ящики), на объекте 45 (остаток)', 'sborka:45' in r['ops'] and 'sborka_obj:45' in r['ops'], r['ops'])
+    r = E(FUND); print('   по модулям:', r)
+    ck('по модулям: s1 = 12,6 + 8,4 + 27 + 18 = 66; s3 = 18 (М2 на объекте); s2 = 60 (монтаж М3: 120 × 5/10)', r['by'] == {'s1': 66, 's3': 18, 's2': 60}, r['by'])
+    ck('сумма выплат = пул × доля сделанного: присадка 21 из 42, сборка 63 из 90, монтаж 60 из 120; остаток не распределён', round(sum(r['by'].values()), 2) == 144 and r['dn']['sborka'] + r['dn']['sborka_obj'] == 63, r)
+    # присадка → общий: прежний расчёт (доли участников s1, s2, s3 поровну)
     E("() => { S.openCompose = ORDERS[0].id; render(); }"); pc.wait_for_timeout(200)
-    t = pc.inner_text('.regc') if pc.locator('.regc').count() else pc.inner_text('#view')
-    ck('«Состав заказа»: ручной % сборки заменён — «по отмеченным модулям 🧩» 50%', 'по отмеченным модулям' in t and pc.locator('input[data-act=shopPct]').count() == 0, t[-600:])
-    pc.locator('.mods').scroll_into_view_if_needed(); pc.screenshot(path=str(SHOTS / 't13_pc_boss_order.png'), full_page=False)
+    pc.click('[data-act=payMode][data-k="korpus.pris"][data-v="общий"]'); pc.wait_for_timeout(1500)
+    r = E(FUND); print('   присадка общий:', r)
+    ck('присадка «общий»: 21 ₾ по долям участников (s1, s2, s3 по 7), остальное без изменений', r['by'] == {'s1': 52, 's3': 25, 's2': 67}, r['by'])
+    ck('присадка «общий»: кнопки 🧩 у присадки нет', E("() => { S.role = 'boss'; S.tab = 'borders'; S.openOrd = ORDERS[0].id; render(); return document.querySelectorAll('.tmod[data-k^=\"К 2111|korpus.pris\"]').length; }") == 0)
+    # сборка → общий: ручной % цеха (по умолчанию 50)
+    E("() => { S.openCompose = ORDERS[0].id; render(); }"); pc.wait_for_timeout(200)
+    pc.click('[data-act=payMode][data-k="korpus.sborka"][data-v="общий"]'); pc.wait_for_timeout(1500)
+    E("() => { S.role = 'boss'; S.tab = 'borders'; S.openOrd = ORDERS[0].id; S.openCompose = ORDERS[0].id; render(); }"); pc.wait_for_timeout(300)
+    r = E(FUND); print('   сборка общий:', r)
+    ck('сборка «общий»: снова ручной % цеха (поле в «Составе»), цех 45 / объект 45 по 50%', not r['sbA'] and pc.locator('input[data-act=shopPct]').count() == 1 and 'sborka:45' in r['ops'] and 'sborka_obj:45' in r['ops'], r)
+    pc.locator('input[data-act=shopPct]').scroll_into_view_if_needed(); pc.screenshot(path=str(SHOTS / 't13_pc_boss_order.png'), full_page=False)
     ck('без ошибок', not errs, errs[:3])
     b.close()
 print('ИТОГ', sum(res), '/', len(res)); sys.exit(0 if all(res) else 1)
