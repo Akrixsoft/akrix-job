@@ -839,8 +839,16 @@ const isPris = op => op[0]==='pris';
 // подпись к операции: сколько стоит (что получит исполнитель) и сколько это часов по ставке
 function opCost(o,l,op){ return opNums(o,l,op); }
 // присадка: сотруднику — prisAuto % пула + бонус руководителя по заказу (₾ из свободного остатка пула)
-function prisPct(o,l,op){ if(!isPris(op)) return 100; const pool=opAmount(o,l,op), b=l.cat==='korpus'?Math.min(o.prisBonus||0, pool*(100-P.prisAuto)/100):0;
+function prisPct(o,l,op){ if(!isPris(op)) return 100; const pool=opAmount(o,l,op), b=l.cat==='korpus'?Math.min(o.prisBonus||0, prisFree(o,l,op)):0;
   return pool?P.prisAuto+b/pool*100:P.prisAuto; }
+function prisFree(o,l,op){ return opAmount(o,l,op)*(100-P.prisAuto)/100; }   // доля бонуса присадки, свободная для бонуса руководителя
+/* ============ BLOCK: T-68 ПОГРУЗКА И ДОСТАВКА (Дмитрий 05.12, 10.12; переделка 11.12) — операция в «Монтаже»: подготовка, укладка, подвоз к машине, погрузка, доставка, выгрузка.
+   Доля — обычная строка листа «Операции» (код pogr; доля присадки уменьшена в листе). Заказы с отметками до даты «Погрузка и доставка с» (иначе 10.12.2026):
+   операции pogr нет, её доля возвращается в присадку — суммы старых заказов не меняются. ============ */
+const loadFrom=()=>{ const v=d10(P.loadFrom); return /^\d{4}-\d\d-\d\d$/.test(v)?v:'2026-12-10'; };
+function loadBuild(D){ const from=loadFrom(), old={}; (D.marks||[]).forEach(r=>{ if(d10(r[0])<from) old[String(r[2]).trim()]=1; });
+  ORDERS.forEach(o=>o.lines.forEach(l=>{ l.loadOld=!!old[o.id]||iso(TODAY)<from; })); }
+/* ============ END BLOCK: T-68 ============ */
 function payParts(amount, op, pct){
   if(!isPris(op)) return {fix:amount, prem:0};
   return {fix: amount*(pct==null?P.prisAuto:pct)/100, prem:0};
@@ -940,6 +948,7 @@ function build(D){
     const k=String(r[0]).trim()+'|'+r[1]; (units[k]=units[k]||[]).push([String(r[2]), num(r[3])||1]); });
   ORDERS.forEach(o=>o.lines.forEach(l=>{ const list=units[o.id+'|'+l.cat];
     l.units=(list||[['Весь объём'+(l.qty?` (${fmt(l.qty)} м²)`:''),1]]).map(([name,a])=>({name,a,done:{}})); }));
+  loadBuild(D);   // T-68: старые заказы — без погрузки (доля в присадке)
   sbBuild(D);   // T-13: сборка в цеху / на объекте — по отмеченным модулям
   // журнал времени: [начало, кто, заказ, операция, конец, минуты, строка] — факт по операции = сумма всех людей
   TIMEJ=(D.time||[]).map(r=>({start:String(r[0]), who:String(r[1]), order:String(r[2]).trim(), op:String(r[3]), end:String(r[4]||''), min:num(r[5])||0, manual:r[6]==='вручную', by:String(r[10]||''), row:r[11]}));
@@ -1107,9 +1116,12 @@ function opsOf(order, line){ // стандартные операции груп
     ops=base.flatMap(o=>o[0]==='sborka'?(auto||sp>0?[[o[0],o[1],o[2]*sp/100]]:[]):[o]);
     const at=ops.findIndex(o=>o[0]==='kompl'), at2=at>=0?at+1:ops.findIndex(o=>o[0]==='mont');   // порядок: сборка в цеху → комплектовка → сборка на объекте → монтаж
     ops.splice(at2>=0?at2:ops.length, 0, obj); }
+  { const pg=ops.find(o=>o[0]==='pogr'); if(pg){ ops=ops.filter(o=>o!==pg);   // T-68: строка листа «Операции»
+    if(line.loadOld) ops=ops.map(o=>o[0]==='pris'?[o[0],o[1],(o[2]||0)+(pg[2]||0),o[3]]:o);   // старый заказ — доля погрузки остаётся в присадке, операции нет
+    else { const k=ops.findIndex(o=>o[0]==='kompl'), at=k>=0?k+1:ops.findIndex(o=>o[0]==='sborka_obj'||o[0]==='mont'); ops.splice(at>=0?at:ops.length, 0, pg); } } }   // после комплектовки, перед сборкой на объекте и монтажом
   return ops.concat((line.extra||[]).map(x=>[x.id,x.name,x.pct||0,true]));
 }
-const isMontOp = c => c==='mont'||c==='sborka_obj';   // работы на объекте — не в цеховом сроке
+const isMontOp = c => c==='mont'||c==='sborka_obj'||c==='pogr';   // работы на объекте — не в цеховом сроке
 function lineRate(order, line){ // ₾ за 100% строки
   if(line.sys==='m2'){ const c=CAT_M2[line.cat]; return ((c.rates?(c.rates[line.kind]||c.rates['Кухни, комоды']):c.rate)||0)*line.qty; }
   return line.base;
@@ -1211,7 +1223,7 @@ function vToday(){
   else if(S.pastOpen) html+=`<div class="tile w shs"><span class="sd"></span><span class="mute">Новую смену — после закрытия ${dLabel(S.pastOpen.date)}</span>${earnTxt}</div>`;   // SYNC1 05.12: две одинаковые кнопки путали — пока прошлая не закрыта, «Начать» скрыта
   else html+=`<div class="tile w shs"><button class="btn small start start2" data-act="shift">▶ Начать смену</button><span class="mute">план: ${planTxt}</span>${earnTxt}</div>`;
   html+=vTakeWork();   // TAKEW 30.11: «Взять работу» по операциям; старый список «Все работы» убран (решение Дмитрия 30.11) — заказ целиком в карточке заказа
-  const isMountOp=k=>/\.(kompl|mont|sborka_obj)$/.test(k);
+  const isMountOp=k=>/\.(kompl|mont|sborka_obj|pogr)$/.test(k);
   const taskRows=list=>list.length?`<div class="tlist">${list.map(({o,t},ti)=>{ const {line,op}=findOp(o,t.op);
       const head = ti===0||list[ti-1].o!==o ? `<div class="tgh vwh ${ti?'sep':''}"><span class="won">${oName(o)} ${oCode(o)}</span></div>` : '';
       return head+taskRow(o,line,op,t,false); }).join('')}</div>`:UI.note('Задач нет. Возьми работу в «Взять работу».');
@@ -2349,7 +2361,7 @@ function vFundSystem(o){   // 01.12 (Дмитрий): «Фонд заказа» 
     return UI.row(c.name, l.sys==='m2'?`${fmt(l.qty)} м² × ${c.rates?(c.rates[l.kind]||c.rates['Кухни, комоды']):c.rate} ₾${l.only?' · часть операций':''}`:`${fmt0(l.base)} ₾ × доли`, `<span class="num">${fmt0(sum)} ₾</span>`);}).join('');
   const by=orderFund(o.id), left=[]; o.lines.forEach(l=>opsOf(o,l).forEach(op=>{ if((l.prog[op[0]]||0)<100) left.push(op[1]); }));
   const pbx=prisBox(o, ORDERS.indexOf(o));
-  let bfree=0; o.lines.forEach(l=>{ const op=opsOf(o,l).find(x=>x[0]==='pris'); if(!op||l.cat!=='korpus') return; const fr=opAmount(o,l,op)*(100-P.prisAuto)/100; bfree+=Math.max(0, fr-Math.min(o.prisBonus||0, fr)); });   // остаток пула присадки, не отданный бонусом
+  let bfree=0; o.lines.forEach(l=>{ const op=opsOf(o,l).find(x=>x[0]==='pris'); if(!op||l.cat!=='korpus') return; const fr=prisFree(o,l,op); bfree+=Math.max(0, fr-Math.min(o.prisBonus||0, fr)); });   // остаток пула присадки, не отданный бонусом
   const tot=Object.values(by).reduce((a,b)=>a+b,0), ppl=Object.entries(by).filter(([,v])=>v>0.005).sort((a,b)=>b[1]-a[1]).map(([p,v])=>UI.row(esc(PEOPLE[p]||p),'',`<b class="num">${fmt0(v)} ₾</b>`)).join('');
   return `<div class="pbox ofund" style="margin-top:10px"><div class="pbh"><b>Фонд заказа</b><b class="num">${fmt0(st.fund)} ₾</b></div>${UI.list(lines)}${pbx}
     <div class="pbh" style="margin-top:8px"><b>Начислено</b><span class="num">${fmt0(tot)} ₾</span></div>
@@ -2377,16 +2389,16 @@ document.addEventListener('change',e=>{ const t=e.target.closest&&e.target.close
 /* ============ BLOCK: СОСТАВ ЗАКАЗА (руководитель) ============ */
 function allOpNames(){ const set=new Set(); [CAT_M2,CAT_PCT].forEach(C=>Object.values(C).forEach(c=>(c.ops||[]).forEach(op=>set.add(op[1])))); ORDERS.forEach(o=>o.lines.forEach(l=>(l.extra||[]).forEach(x=>set.add(x.name)))); return [...set].sort(); }
 function prisBox(o,oi){ const l=o.lines.find(x=>x.cat==='korpus'), op=l&&opsOf(o,l).find(x=>x[0]==='pris'); if(!op) return '';   // 01.12: компактной строкой внутри «Фонд заказа»
-  { const pool=opAmount(o,l,op), free=pool*(100-P.prisAuto)/100, b=Math.min(o.prisBonus||0,free), rest=free-b;
+  { const free=prisFree(o,l,op), b=Math.min(o.prisBonus||0,free), rest=free-b;
     return `<div class="pbn"><span>Бонус присадки</span><input id="pb-${oi}" type="number" min="0" max="${Math.round(free)}" step="5" value="${b||''}" placeholder="0" data-act="prisBonus" data-k="x" data-o="${oi}" aria-label="Бонус присадки, ₾"><span class="num small mute">из ${fmt0(free)} ₾${rest>=0.5?' · свободно '+fmt0(rest):''}</span></div>`; }
-  const pool=opAmount(o,l,op), auto=pool*P.prisAuto/100, free=pool-auto, b=Math.min(o.prisBonus||0,free), pct=prisPct(o,l,op);
+  const pool=opAmount(o,l,op), auto=pool*P.prisAuto/100, free=prisFree(o,l,op), b=Math.min(o.prisBonus||0,free), pct=prisPct(o,l,op);
   return `<div class="cg"><div class="cgh"><b>Присадка: бонус</b><span class="num mute">пул ${fmt0(pool)} ₾</span></div>
     <div class="small mute" style="padding:2px 0 6px">Авто ${P.prisAuto}% = ${fmt0(auto)} ₾ · свободно для бонуса ${fmt0(free-b)} из ${fmt0(free)} ₾</div>
     <div class="cadd"><input id="pb-${oi}" type="number" min="0" max="${Math.round(free)}" step="5" value="${b||''}" placeholder="бонус, ₾" data-act="prisBonus" data-k="x" data-o="${oi}">
       <span class="num small" id="pbp-${oi}" style="flex:1">сотруднику ${fmt(pct)}% пула = ${fmt0(auto+b)} ₾</span></div></div>`; }
 function vCompose(o){
   const oi=ORDERS.indexOf(o), names=allOpNames();
-  const lines=o.lines.map((l,li)=>{ const c=catL(l)[l.cat], std=c.ops||[];
+  const lines=o.lines.map((l,li)=>{ const c=catL(l)[l.cat], pg=l.loadOld&&(c.ops||[]).find(x=>x[0]==='pogr'), std=pg?c.ops.filter(x=>x!==pg).map(x=>x[0]==='pris'?[x[0],x[1],(x[2]||0)+(pg[2]||0),x[3]]:x):c.ops||[];   // T-68: старый заказ — без погрузки, доля в присадке
     const ops=std.map(op=>{ const on=!l.only||l.only.includes(op[0]);
       return `<label class="cop" for="cp-${oi}-${li}-${op[0]}"><span>${esc(op[1])}</span><span class="num mute">${fmt(op[2]||0)}%</span><input type="checkbox" id="cp-${oi}-${li}-${op[0]}" class="tgl" data-act="optog" data-k="x" data-o="${oi}" data-li="${li}" data-op="${op[0]}" ${on?'checked':''}></label>`; }).join('');
     const ex=(l.extra||[]).map((x,xi)=>`<div class="cop ex"><span>+ ${esc(x.name)}</span><span class="num ${x.pct?'mute':''}" style="${x.pct?'':'color:var(--warn)'}">${x.pct?fmt(x.pct)+'%':'доля не задана'}</span><button class="btn small undo" data-act="exdel" data-o="${oi}" data-li="${li}" data-x="${xi}">✕</button></div>`).join('');
@@ -2411,7 +2423,7 @@ function kitTotals(o){ const all=[...o.kit.furn,...o.kit.tools,...o.kit.other]; 
 function wholeBox(o,oi,l,op){
   const done=(l.prog[op[0]]||0)>=100, today=S.todayLines.some(d=>d.own&&d.o===o&&d.line===l&&d.op[0]===op[0]);
   return `<label class="urow" for="w-${op[0]}"><input type="checkbox" class="ochk" id="w-${op[0]}" data-whole="1" data-o="${oi}" data-op="${l.cat}.${op[0]}" ${done?'checked':''} ${(done&&!today)||!S.onShift?'disabled':''}>
-    <span class="un"><b>${op[0]==='mont'?'Монтаж выполнен':'Комплектовка выполнена'}</b></span><span class="ua num">${fmt0(opAmount(o,l,op))} ₾</span></label>`;
+    <span class="un"><b>${op[0]==='mont'?'Монтаж выполнен':op[0]==='pogr'?'Погрузка и доставка выполнена':'Комплектовка выполнена'}</b></span><span class="ua num">${fmt0(opAmount(o,l,op))} ₾</span></label>`;
 }
 function vKitList(o,oi,locked){
   const out=Object.keys(SEC).map(sec=>{ const items=o.kit[sec]; if(locked&&!items.length) return '';   // MNT3: пустые разделы не показываем
@@ -2444,7 +2456,7 @@ function vKitMount(o,oi,l,op,self){
     <details class="fold"><summary>${svgChev}<span>Что взяли (список комплектовки)</span><span class="fm num">${kt.packed}/${kt.n}</span></summary><div class="fb">${vKitList(o,oi,true)}</div></details>
     <div class="mnh">Заметки · видят все участники</div>${vNotes(o,oi,true)}${foot}</div>`;
 }
-function mountOrders(){ return ORDERS.filter(o=>o.tasks.some(t=>/\.(kompl|mont|sborka_obj)$/.test(t.op))||(o.team.includes(ME)&&mntOpen(o)&&(o.mountAt||(o.ship&&dayDiff(o.ship)<=7)))); }   // MNT2 30.11: заказы команды на монтаж — без предварительного «Беру» (выезд, отгрузка ≤ 7 дн.)
+function mountOrders(){ return ORDERS.filter(o=>o.tasks.some(t=>/\.(kompl|mont|sborka_obj|pogr)$/.test(t.op))||(o.team.includes(ME)&&mntOpen(o)&&(o.mountAt||(o.ship&&dayDiff(o.ship)<=7)))); }   // MNT2 30.11: заказы команды на монтаж — без предварительного «Беру» (выезд, отгрузка ≤ 7 дн.)
 const mntOpen = o => { const l=o.lines.find(x=>x.cat==='korpus'); return !!(l&&opsOf(o,l).some(x=>x[0]==='mont')&&(l.prog.mont||0)<100); };
 function cehOpenOps(o){ const R=[]; o.lines.forEach(l=>opsOf(o,l).forEach(op=>{ if(isMontOp(op[0])||op[0]==='kompl') return; if((l.prog[op[0]]||0)>=100) return; R.push({l,op,k:l.cat+'.'+op[0]}); })); return R; }
 /* ============ BLOCK: MNT2 (30.11, REDESIGN) — шаги заказа, «Кто едет» + «Выехали на монтаж» (без блокировки), лист «Закрыть цех» ============ */
@@ -2546,9 +2558,12 @@ function vMountTab(){
   const pick=mPick(o.id);
   const prep=hasK&&opK?UI.sec('Подготовка к монтажу', vKitMount(o,oi,line,opK,selfK), chip((line.prog.kompl||0)>=100?'ok':'n',(line.prog.kompl||0)>=100?'собрано':'собираем')):'';
   const opSO=findOp(o,'korpus.sborka_obj').op, sbo=opSO&&modOn(line,opSO)?UI.sec('Сборка на объекте', vMods(o,oi,line,opSO,false)):'';   // T-13: на объекте — по модулям
+  const opL=findOp(o,'korpus.pogr').op, kL='korpus.pogr', pL=[...(PART[o.id+'|'+kL]||[])], inL=pL.includes(ME)||o.tasks.some(t=>t.op===kL);   // T-68: погрузка и доставка — участники делят пул
+  const pogr=opL?UI.sec('Погрузка и доставка', `<div class="uin"><div class="small mute" style="padding:2px 0 4px">Подготовка, укладка, подвоз к машине, погрузка, доставка, выгрузка. Пул ${fmt0(opAmount(o,line,opL))} ₾ — делят участники поровну (ученику 20%).</div>
+    <div class="tjoin"><span class="small">${pL.length?'Участвуют: '+pL.map(p=>esc(PEOPLE[p]||p)).join(', '):'Участников нет'}</span>${inL?'':`<button class="btn small" data-act="tkJoin" data-o="${oi}" data-op="${kL}">🚚 Я участвую</button>`}</div>${wholeBox(o,oi,line,opL)}</div>`):'';
   const mnt=sbo+(hasM&&opM?UI.sec('Монтаж', vKitMount(o,oi,line,opM,selfM)):'');   // MNT3: статус — в шапке заказа
   return `<section class="tile w mhead"><div class="th"><div><h3><b>${esc(o.client)}</b></h3><div class="small mute">${esc(o.product)} ${oCode(o)}${o.shipIn!=null?` · отгрузка через ${o.shipIn} дн.`:''}</div></div>${chip(stage[0],stage[1])}</div>${pick}${mSteps(o,line)}${S.onShift?'':'<div class="flag warn">Начни смену, чтобы отмечать</div>'}${vwBtn(o)}</section>`+vCehClose(o,oi)+
-    `<div class="mtab">${o.mountAt?mnt+prep:prep+mnt}${vFixes(o.id,true)}</div>`+vDoneMounts();
+    `<div class="mtab">${o.mountAt?pogr+mnt+prep:prep+pogr+mnt}${vFixes(o.id,true)}</div>`+vDoneMounts();
 }
 function mPick(cur){ const ml=mountList(); return ml.length>1||!ml.some(x=>x.id===cur)?`<div class="seg mseg">${ml.map(x=>{ const n=fixOpen(x.id).length; return `<button data-act="mountPick" data-o="${esc(x.id)}" aria-pressed="${x.id===cur}">${esc(x.client)}${n?` <span class="fxn">🔧${n}</span>`:''}</button>`; }).join('')}</div>`:''; }
 /** сданный заказ в «Монтаже»: только доделки */
@@ -3167,7 +3182,7 @@ document.addEventListener('change',e=>{
   if(el.dataset.act==='shopPct'){ const o=ORDERS[+el.dataset.o], v=Math.max(0,Math.min(100,Math.round(+el.value||0))); el.value=v; o.shopPct=v; o.shopPctRaw=String(v); S.openCompose=o.id;
     api('orderSet',{order:o.id, col:26, value:v}).then(()=>{ toast(v>=100?'Сборка — вся в цеху':`В цеху ${v}%, на объекте ${100-v}%`); render(); }).catch(fail); }
   if(el.dataset.act==='master'){ const o=ORDERS[+el.dataset.o]; o.master=el.value; S.openCompose=o.id; api('orderSet',{order:o.id, col:25, value:el.value}).then(()=>toast('Мастер сохранён')).catch(fail); }
-  if(el.dataset.act==='prisBonus'){ const o=ORDERS[+el.dataset.o], l=o.lines.find(x=>x.cat==='korpus'), op=opsOf(o,l).find(x=>x[0]==='pris'), free=opAmount(o,l,op)*(100-P.prisAuto)/100;
+  if(el.dataset.act==='prisBonus'){ const o=ORDERS[+el.dataset.o], l=o.lines.find(x=>x.cat==='korpus'), op=opsOf(o,l).find(x=>x[0]==='pris'), free=prisFree(o,l,op);
     let v=Math.max(0,Math.round(+el.value||0)); if(v>free){ v=Math.floor(free); toast('Больше свободного остатка нельзя: '+fmt0(free)+' ₾'); }
     o.prisBonus=v; api('orderSet',{order:o.id, col:24, value:v||''}).then(()=>toast(v?'Бонус '+fmt0(v)+' ₾ сохранён':'Бонус снят')).catch(fail); }
   render();

@@ -58,8 +58,8 @@ function params_(){
     planTo: String(g('Крайний срок плана', '18:00')), remindPlan: String(g('Напоминания бота о плане', '16:00, 17:30')),
     remindClose: String(g('Напоминание закрыть', '20:00')), remindMorning: String(g('Напоминание о незакрытой', '08:00')), remindBuy: String(g('Напоминание о закупке', '09:30')), lagMaster: String(g('Отставание заказа — писать мастеру', 'нет')), hoursDay: +g('Часов в рабочем дне', 8), dayOff: String(g('Выходной день', 'воскресенье')),
     helperRate: +g('Ставка помощника', 9), korpusOther: +g('Ставка корпуса «Прочее»', 25), shopDefault: +g('Сборка в цеху по умолчанию', 50), botName: String(g('Имя бота', '')),
-    modPayFrom: String(g('Оплата по модулям с', '')).slice(0, 10),
-    rateOp: { pris: +g('Ставка присадки', 0) || 0, sborka: +g('Ставка сборки', 0) || 0, mont: +g('Ставка монтажа', 0) || 0, pogr: +g('Ставка погрузки и доставки', 0) || 0 } };   // норма ₾/ч по операциям (11.12), пусто — «Ставка нормо-часа»   // T-13 09.12: с этой даты деньги присадки и сборки — по отмеченным модулям (пусто — в Job 10.12.2026)
+    modPayFrom: String(g('Оплата по модулям с', '')).slice(0, 10), loadFrom: String(g('Погрузка и доставка с', '')).slice(0, 10),   // T-68: с этой даты — операция «Погрузка и доставка» (пусто — 10.12.2026)
+    rateOp: { pris: +g('Ставка присадки', 0) || 0, sborka: +g('Ставка сборки', 0) || 0, mont: +g('Ставка монтажа', 0) || 0, pogr: +g('Ставка погрузки и доставки', 0) || 0 } };   // норма ₾/ч по операциям (11.12), пусто — «Ставка нормо-часа»
 }
 
 /* ============ BLOCK: AUTH (подпись Telegram initData) ============ */
@@ -694,7 +694,7 @@ function markOne_(me, b, ex){ let who = me.id;
   const line = [dt, who, b.order, b.grp, b.op, b.unit, b.pct, b.amount, 0, b.partner || '', b.mode || '', ''], row = append_(SH.marks, line);
   if (ex) ex.push(line.concat([row])); return { row, at: hm_() }; }
 function staffById_(id){ return read_(SH.staff, 2, 7).find(r => String(r[0]) === String(id)); }
-function opName_(order, key){ const p = String(key).split('.'), grp = p[0], code = p[1]; if (code === 'sborka_obj') return 'Сборка на объекте';
+function opName_(order, key){ const p = String(key).split('.'), grp = p[0], code = p[1]; if (code === 'sborka_obj') return 'Сборка на объекте'; if (code === 'pogr') return 'Погрузка и доставка';
   if (/^x\d+$/.test(code)){ const ex = sh_(SH.extras); try { return String(ex.getRange(+code.slice(1), 3).getValue()) || code; } catch (e) { return code; } }
   const r = read_(SH.ops, 2, 6).find(x => String(x[1]).trim() === grp && String(x[4]).trim() === code); return r ? String(r[5]) : code; }
 function myTasks_(id){ const t = today_(), keys = {}, add = (o, op) => { o = String(o).trim(); op = String(op).trim(); if (o && op) keys[o + '|' + op] = 1; };
