@@ -438,6 +438,7 @@ label.mrow,.mrow{display:flex;flex-direction:row;align-items:center;gap:10px;min
 .mrow .mn span{font-size:12px;color:var(--mute)}
 .mrow .mv{flex:none;text-align:right;font-size:14px;font-weight:600}
 .mrow .mv span{display:block;font-size:11.5px;font-weight:400;color:var(--mute)}
+.mrow .mi{flex:none;font-size:12px;color:var(--mute);white-space:nowrap}   /* площадь · ⏱ — левее суммы, одной строкой */
 .mrow.dn{background:var(--ok-soft)}
 .mrow.pk{box-shadow:inset 0 0 0 2px var(--acc)}
 .mv .mt{display:block;font-size:12px;color:var(--mute);white-space:nowrap}
@@ -1100,7 +1101,7 @@ const catL = l => l.sys==='pct'?CAT_PCT:CAT_M2;
 function opsOf(order, line){ // стандартные операции группы (кроме отключённых руководителем) + доп. обработки заказа
   const cat = catL(line)[line.cat];
   const base=(cat.ops||[]).filter(o=>!line.only||line.only.includes(o[0]));
-  const sb=base.find(o=>o[0]==='sborka'), auto=!!(sb&&line.sbAuto), sp=auto?(s=>s.tot?(s.shop+s.dwp)/s.tot*100:0)(sbSplit(line)):(order.shopPct??100);   // сборка транспортируемых: в цеху — % заказа (T-13: по отмеченным модулям), остаток — «Сборка на объекте»
+  const sb=base.find(o=>o[0]==='sborka'), auto=!!(sb&&line.sbAuto), sp=auto?(s=>s.tot?(s.tot-s.site)/s.tot*100:100)(sbSplit(line)):(order.shopPct??100);   // сборка транспортируемых: в цеху — % заказа; T-13 по модулям: цех — всё, кроме отмеченного на объекте (Дмитрий 10.12: без деления по %)
   let ops=base;
   if(sb&&(auto||sp<100)){ const obj=['sborka_obj','Сборка на объекте',sb[2]*(100-sp)/100];
     ops=base.flatMap(o=>o[0]==='sborka'?(auto||sp>0?[[o[0],o[1],o[2]*sp/100]]:[]):[o]);
@@ -1267,11 +1268,11 @@ function vMods(o,oi,l,op,boss){ const key=l.cat+'.'+op[0], UL=unitsOf(l,op[0]), 
   const rows=UL.map((u,i)=>{ const d=u.done[op[0]], oth=sbA?u.done[op[0]==='sborka'?'sborka_obj':'sborka']:null, free=sbFree(l,op[0],u), can=modCan(o,l,op,i,boss);
     const st=d?`✅ ${modExD(op[0],d).map(nm).join(' + ')||'—'}${d.mode==='станок'?' · 🤖 станок':''}`:oth?(op[0]==='sborka'?'🚚 собран на объекте':'🏭 собран в цеху'):u.dw&&op[0]==='sborka_obj'?'🏭 ящики — только в цеху':'';
     const ar=l.sys==='m2'?fmt(u.a/(UL.reduce((s,x)=>s+x.a,0)||1)*l.qty)+' м²':'', id=`m-${oi}-${esc(key)}-${i}`;
-    const th=modPay(o,l,op,u)/opRate(op[0]), nx=d?modExD(op[0],d).length:Math.min(wl.length,mx), tm=`<span class="mt">⏱ ${fmtHM(th)}${nx>1?` · по ${fmtHM(th/nx)}`:''}</span>`;   // норма времени: ₾ модуля ÷ ставка операции; вдвоём — на человека
+    const th=modPay(o,l,op,u)/opRate(op[0]), nx=d?modExD(op[0],d).length:Math.min(wl.length,mx), tm=`⏱ ${fmtHM(th)}`;   // норма времени: ₾ модуля ÷ ставка операции (общее, без деления — Дмитрий 10.12)
     const cb=multi?`<input type="checkbox" class="mpick" id="${id}" data-o="${oi}" data-op="${key}" data-u="${i}" ${boss?'data-boss="1"':''} ${pick.includes(i)?'checked':''} ${can?'':'disabled'}>`
       :`<input type="checkbox" class="mchk" id="${id}" data-o="${oi}" data-op="${key}" data-u="${i}" ${boss?'data-boss="1"':''} ${d?'checked':''} ${can?'':'disabled'}>`;
     return `<label class="mrow ${d?'dn':''} ${!d&&!free?'oth':''} ${multi&&pick.includes(i)?'pk':''}" for="${id}">${cb}
-      <span class="mic">${u.dw?'🗄':'🧩'}</span><span class="mn"><b>${esc(u.name)}</b><span>${st}</span></span><span class="mv num">${fmt0(modPay(o,l,op,u))} ₾${ar?`<span>${ar}</span>`:''}${tm}</span></label>`; }).join('');
+      <span class="mic">${u.dw?'🗄':'🧩'}</span><span class="mn"><b>${esc(u.name)}</b><span>${st}</span></span><span class="mi num">${ar?ar+' · ':''}${tm}</span><span class="mv num">${fmt0(modPay(o,l,op,u))} ₾</span></label>`; }).join('');
   const chips=`<div class="mwho"><span>${mx>1?'Исполнители (1–2):':'Исполнитель:'}</span>${who.map(p=>`<button class="skchip sm" data-act="modWho" data-k="${esc(wk)}" data-who="${esc(p)}" data-max="${mx}" ${boss?'data-boss="1"':''} aria-pressed="${wl.includes(p)}">${nm(p)}${p===ME?' (я)':''}</button>`).join('')}</div>`;
   const grp=multi?`<div class="mgrp"><button class="btn small" data-act="modAssign" data-o="${oi}" data-op="${key}" ${boss?'data-boss="1"':''} ${pick.length&&wl.length?'':'disabled'}>✅ Отметить выбранные (${pick.length}) → ${wl.map(nm).join(' + ')||'?'}</button><button class="btn small ghost" data-act="modMulti" data-k="${esc(wk)}">Отмена</button></div>`
     :`<div class="mgrp"><button class="btn small ghost" data-act="modMulti" data-k="${esc(wk)}">☑ Выбрать несколько модулей</button></div>`;

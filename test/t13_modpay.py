@@ -38,7 +38,7 @@ with sync_playwright() as p:
     # ---------- 1. телефон, сотрудник s1
     pg = page(390, 844, True, INIT); E = pg.evaluate
     r = E("() => { const o = ORDERS[0], l = o.lines[0]; return [l.sbAuto, l.sbUnits.map(u => u.name + ':' + u.a), opsOf(o, l).map(x => x[0] + ':' + Math.round(x[2] * 100) / 100), ['pris','sborka','sborka_obj','mont'].map(c => payOf(o.id, 'korpus', c))]; }")
-    ck('по умолчанию: присадка и сборка — по модулям, монтаж — общий; М3 → корпус 3 + ящики 2; цех 20% (ящики), объект 80%', r[0] and r[1] == ['М1:3', 'М2:2', 'М3 · корпус:3', 'М3 · ящики:2'] and 'sborka:6' in r[2] and 'sborka_obj:24' in r[2] and r[3] == ['модули', 'модули', 'модули', 'общий'], r)
+    ck('по умолчанию: присадка и сборка — по модулям, монтаж — общий; М3 → корпус 3 + ящики 2; цех 100% пока не отмечено на объекте (10.12: без деления по %)', r[0] and r[1] == ['М1:3', 'М2:2', 'М3 · корпус:3', 'М3 · ящики:2'] and 'sborka:30' in r[2] and 'sborka_obj:0' in r[2] and r[3] == ['модули', 'модули', 'модули', 'общий'], r)
     E("() => { S.role = 'emp'; S.tab = 'today'; S.onShift = true; S.tasksOpen = true; render(); }"); pg.wait_for_timeout(300)
     ck('в задаче «Присадка» — кнопка 🧩 0/3', pg.locator('.tmod[data-k="К 2111|korpus.pris"]').count() == 1 and '0/3' in pg.inner_text('.tmod[data-k="К 2111|korpus.pris"]'))
     pg.click('.tmod[data-k="К 2111|korpus.pris"]'); pg.wait_for_timeout(200)
