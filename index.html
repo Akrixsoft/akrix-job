@@ -441,6 +441,7 @@ label.mrow,.mrow{display:flex;flex-direction:row;align-items:center;gap:10px;min
 .mrow.dn{background:var(--ok-soft)}
 .mrow.oth{opacity:.55}
 .mrow .mic{font-size:22px;line-height:1;flex:none}
+.cehu{display:flex;flex-direction:column;gap:4px;padding:6px 0 2px;width:100%} label.cehur{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink,#1c2329);min-height:44px} .cehur span:first-child{flex:1;min-width:0} .cehur select{flex:none;width:46%;min-height:40px;font-size:14px} .cehur span.num{flex:none;white-space:nowrap}
 .pmr{align-items:center} .pms{display:flex;gap:4px;flex:none} .pms button{min-height:36px;padding:4px 10px;font-size:13px}
 .msum{margin-top:6px;padding:8px 10px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);font-size:13px;display:flex;flex-direction:column;gap:3px}
 .msum div{display:flex;justify-content:space-between;gap:8px}
@@ -1070,7 +1071,7 @@ const modOn=(l,op)=>MOD_OPS(op[0])&&hasMods(l)&&iso(TODAY)>=modFrom()&&payOf(l.o
 const unitsOf=(l,c)=>l.sbAuto&&isSb(c)?l.sbUnits:l.units;
 const DW_RE=/:dw(\d+r?|c[^:#]*)(#\d+)?$/;   // детали ящика (ключ детали конструктора: …:dw2, …:dw2r, …:dwc…)
 function modExec(m){ const opc=String(m[4]); if(!MOD_OPS(opc)||isWhole(m[5])||d10(m[0])<modFrom()||payOf(m[2],String(m[3]),opc)!=='модули') return null;   // исполнители модуля по отметке; null — старое правило (доли участников)
-  const part=String(m[9]||'').split(',').map(x=>x.trim()).filter(Boolean), ex=new Set(String(m[10]||'')==='boss'?part:[String(m[1]).trim(),...part]); return ex.size?[...ex]:null; }
+  const part=String(m[9]||'').split(',').map(x=>x.trim()).filter(Boolean), ex=String(m[10]||'')==='boss'?part[0]:String(m[1]).trim(); return ex?[ex]:null; }   // Дмитрий 10.12: модуль собирает один человек — не делится
 function sbBuild(D){ const PA={}; (D.parts||[]).forEach(r=>{ const a=num(r[4]); if(!(a>0)) return; const k=r[0]+'|'+r[3]+'|'+r[1], x=PA[k]||(PA[k]={all:0, dw:0}); x.all+=a; if(DW_RE.test(String(r[2]))) x.dw+=a; });   // площадь деталей — с сервера, где он отдаёт её (Code.gs T-13)
   const from=modFrom(), old={}; (D.marks||[]).forEach(r=>{ if(isSb(String(r[4]))&&d10(r[0])<from) old[String(r[2]).trim()+'|'+r[3]]=1; });
   ORDERS.forEach(o=>o.lines.forEach(l=>{ l.sbAuto=false; const sb=(catL(l)[l.cat].ops||[]).some(x=>x[0]==='sborka')&&(!l.only||l.only.includes('sborka'));
@@ -1245,7 +1246,7 @@ function taskRow(o,line,op,t,boss){
       ${open?vJoin(o,oi,k,Object.assign({},t,{boss})):''}</div>${S.modOpen===o.id+'|'+k+(boss?'|b':'')&&modOn(line,op)?vMods(o,oi,line,op,boss):''}`; }
 /* ===== BLOCK: T-13 МОДУЛИ ОПЕРАЦИИ — список модулей изделия: отметка «сделано», кто делал, сумма модуля; итог по людям и не распределённый остаток ===== */
 function modWith(o,key){ return ((S.modWith||{})[o.id+'|'+key]||[]).slice(); }
-const modExD=d=>{ const part=String(d.partner||'').split(',').map(x=>x.trim()).filter(Boolean); return d.mode==='boss'?part:[d.who,...part.filter(p=>p!==d.who)]; };
+const modExD=d=>{ const part=String(d.partner||'').split(',').map(x=>x.trim()).filter(Boolean); return d.mode==='boss'?part.slice(0,1):[d.who]; };
 function doneShares(o,l,op,u,d){ const k=l.cat+'.'+op[0]; return shares(o.id,k,String(d.who),String(d.partner||''),String(d.mode||''),[d.at||nowStamp(),d.who,o.id,l.cat,op[0],u.name,0,0,0,d.partner||'',d.mode||'']); }
 function modBy(o,l,op){ const by={}; let done=0; unitsOf(l,op[0]).forEach(u=>{ const d=u.done[op[0]]; if(!d) return; if(op[0]==='sborka_obj'&&l.sbAuto&&u.done.sborka) return;   // модуль, собранный и в цеху, и на объекте, — один раз (в цеху)
     const v=modPay(o,l,op,u); done+=v; Object.entries(doneShares(o,l,op,u,d)).forEach(([p,k])=>{ by[p]=(by[p]||0)+v*k; }); }); return {by, done}; }
@@ -1500,9 +1501,11 @@ function stopWork(silent){ if(!S.active) return; const now=iso(new Date())+' '+h
 // руководитель: «готово» за участников (сумма делится по долям: поровну / ученику 20%); снятие — любой отметки
 function bossTick(oi,key,on){ const o=ORDERS[oi], {line,op}=findOp(o,key), UL=unitsOf(line,op[0]), tot=UL.reduce((s,x)=>s+x.a,0);
   if(on){ const ppl=PART[o.id+'|'+key]; if(!ppl||!ppl.size){ toast('Сначала отметь, кто делал — нажми на человечков'); return false; }
-    UL.forEach((u,i)=>{ if(u.done[op[0]]||!sbFree(line,op[0],u)) return; const pp={fix:modOn(line,op)?modPay(o,line,op,u):payParts(opAmount(o,line,op)*u.a/tot,op,prisPct(o,line,op)).fix};
-      const d=u.done[op[0]]={who:ME, mode:'boss'};
-      d.rowP=markQ({order:o.id, grp:line.cat, op:op[0], unit:u.name, pct:Math.round(u.a/tot*10000)/100, amount:Math.round(pp.fix*100)/100, partner:'', mode:'boss'}).then(r=>(d.row=r.row)); d.rowP.catch(fail); });
+    const mo=modOn(line,op); if(mo&&ppl.size>1){ toast('Модуль собирает один человек — отметь модули по одному в 🧩'); return false; }   // T-13: по модулям не делим
+    const one=mo?[...ppl][0]:'';
+    UL.forEach((u,i)=>{ if(u.done[op[0]]||!sbFree(line,op[0],u)) return; const pp={fix:mo?modPay(o,line,op,u):payParts(opAmount(o,line,op)*u.a/tot,op,prisPct(o,line,op)).fix};
+      const d=u.done[op[0]]={who:ME, mode:'boss', partner:one, at:nowStamp()};
+      d.rowP=markQ({order:o.id, grp:line.cat, op:op[0], unit:u.name, pct:Math.round(u.a/tot*10000)/100, amount:Math.round(pp.fix*100)/100, partner:one, mode:'boss'}).then(r=>(d.row=r.row)); d.rowP.catch(fail); });
     toast('Отмечено: '+op[1]+' · '+[...ppl].map(p=>PEOPLE[p]||p).join(', '));
   } else { UL.forEach(u=>{ const d=u.done[op[0]]; if(!d) return; delete u.done[op[0]]; (d.row?Promise.resolve(d.row):d.rowP||Promise.resolve(null)).then(row=>row&&api('unmark',{row})).catch(fail); }); toast('Отметка снята'); }
   syncProg(line); return true; }
@@ -2424,21 +2427,26 @@ function vCehClose(o,oi){ const ops=cehOpenOps(o); if(!ops.length||!canCloseCeh(
   if(S.cehClose!==o.id) return `<section class="tile w cehbar"><span class="bad">Цех не закрыт · ${ops.length} опер.</span><button class="btn small" data-act="cehOpen" data-o="${esc(o.id)}">Закрыть цех</button></section>`;
   if(!S.cehSel||S.cehSel.o!==o.id){ S.cehSel={o:o.id, v:{}}; ops.forEach(x=>{ const d=cehDefault(o,x); S.cehSel.v[x.k]={on:true, ppl:d.ppl, date:d.date}; }); }
   let sum=0, n=0;
-  const rows=ops.map(x=>{ const v=S.cehSel.v[x.k], amt=payParts(opAmount(o,x.l,x.op)*(1-(x.l.prog[x.op[0]]||0)/100),x.op,prisPct(o,x.l,x.op)).fix; if(v.on&&v.ppl.length){ sum+=amt; n++; }
+  const rows=ops.map(x=>{ const v=S.cehSel.v[x.k], mo=modOn(x.l,x.op), UL=mo?cehUnits(x):[], amt=mo?UL.reduce((a,u)=>a+(cehWhoU(v,u)?modPay(o,x.l,x.op,u):0),0):payParts(opAmount(o,x.l,x.op)*(1-(x.l.prog[x.op[0]]||0)/100),x.op,prisPct(o,x.l,x.op)).fix;
+    const ok=v.on&&v.ppl.length&&(!mo||UL.some(u=>cehWhoU(v,u))); if(ok){ sum+=amt; n++; }
+    const um=mo&&v.on&&v.ppl.length>1?`<div class="cehu">${UL.map(u=>`<label class="cehur"><span>${u.dw?'🗄':'🧩'} ${esc(u.name)}</span><select data-cehu="${esc(x.k)}" data-u="${esc(u.name)}"><option value="">— не отмечать</option>${v.ppl.map(p=>`<option value="${esc(p)}" ${(v.u||{})[u.name]===p?'selected':''}>${esc(NAME[p]||p)}</option>`).join('')}</select><span class="num">${fmt0(modPay(o,x.l,x.op,u))} ₾</span></label>`).join('')}<div class="small mute">Модуль собирает один человек — выбери, кто собрал каждый модуль</div></div>`:'';
     return `<div class="ccr ${v.on?'':'off'}"><label class="cch"><input type="checkbox" class="ochk" data-act="cehOn" data-k="${esc(x.k)}" ${v.on?'checked':''}><b>${esc(x.op[1])}</b><span class="num">${fmt0(amt)} ₾</span></label>
       <div class="crewc">${WORKERS.map(p=>`<button class="skchip sm" data-act="cehWho" data-k="${esc(x.k)}" data-who="${esc(p)}" aria-pressed="${v.ppl.includes(p)}">${esc(PEOPLE[p]||p)}</button>`).join('')}</div>
-      <label class="ccd">сдана<input type="date" data-cehdate="${esc(x.k)}" value="${v.date}" max="${iso(TODAY)}"></label>${v.on&&!v.ppl.length?'<span class="bad small">кто делал?</span>':''}</div>`; }).join('');
-  return `<section class="tile w cehsheet"><div class="th"><h2>Закрыть цех</h2><button class="tpx" data-act="cehOpen" data-o="">✕</button></div><div class="small mute">Доли — поровну между отмеченными</div>${rows}
+      <label class="ccd">сдана<input type="date" data-cehdate="${esc(x.k)}" value="${v.date}" max="${iso(TODAY)}"></label>${v.on&&!v.ppl.length?'<span class="bad small">кто делал?</span>':''}${um}</div>`; }).join('');
+  return `<section class="tile w cehsheet"><div class="th"><h2>Закрыть цех</h2><button class="tpx" data-act="cehOpen" data-o="">✕</button></div><div class="small mute">Общий способ оплаты — доли поровну между отмеченными; по модулям 🧩 — модуль одному человеку</div>${rows}
     <button class="btn start" data-act="cehDo" data-o="${oi}" ${n?'':'disabled'} style="width:100%;margin-top:8px">Закрыть ${n} опер. · ${fmt0(sum)} ₾</button></section>`; }
+const cehUnits=x=>unitsOf(x.l,x.op[0]).filter(u=>!u.done[x.op[0]]&&sbFree(x.l,x.op[0],u));   // T-13: неотмеченные модули операции
+const cehWhoU=(v,u)=>v.ppl.length===1?v.ppl[0]:(v.u||{})[u.name]&&v.ppl.includes(v.u[u.name])?v.u[u.name]:'';   // кто собрал модуль: один отмеченный — он; несколько — выбор руководителя
 function cehDo(oi){ const o=ORDERS[oi], ops=cehOpenOps(o); let n=0;
-  ops.forEach(x=>{ const v=S.cehSel.v[x.k]; if(!v||!v.on||!v.ppl.length) return; n++; const key=o.id+'|'+x.k, cur=PART[key]||(PART[key]=new Set());
+  ops.forEach(x=>{ const v=S.cehSel.v[x.k]; if(!v||!v.on||!v.ppl.length) return; const mo=modOn(x.l,x.op); if(mo&&!cehUnits(x).some(u=>cehWhoU(v,u))) return; n++; const key=o.id+'|'+x.k, cur=PART[key]||(PART[key]=new Set());
     v.ppl.forEach(p=>{ if(!cur.has(p)){ cur.add(p); if(p!==ME) api('join',{order:o.id, op:x.k, who:p}).catch(fail); else api('take',{order:o.id, op:x.k}).catch(fail); } });
-    if(!SHARE[key]&&v.ppl.length>1){ const sh={}; v.ppl.forEach(p=>sh[p]=Math.round(10000/v.ppl.length)/100); const d=100-Object.values(sh).reduce((a,b)=>a+b,0); sh[v.ppl[0]]=Math.round((sh[v.ppl[0]]+d)*100)/100; SHARE[key]=sh; api('shareSet',{order:o.id, op:x.k, shares:sh}).catch(fail); }
-    const UL=unitsOf(x.l,x.op[0]), tot=UL.reduce((s,u)=>s+u.a,0), mo=modOn(x.l,x.op);   // T-13: по модулям — исполнители = отмеченные люди
-    UL.forEach(u=>{ if(u.done[x.op[0]]||!sbFree(x.l,x.op[0],u)) return; const pp={fix:mo?modPay(o,x.l,x.op,u):payParts(opAmount(o,x.l,x.op)*u.a/tot,x.op,prisPct(o,x.l,x.op)).fix}; const d=u.done[x.op[0]]={who:ME, mode:'boss', partner:mo?v.ppl.join(','):''};
-      d.rowP=markQ({order:o.id, grp:x.l.cat, op:x.op[0], unit:u.name, pct:Math.round(u.a/tot*10000)/100, amount:Math.round(pp.fix*100)/100, partner:mo?v.ppl.join(','):'', mode:'boss', date:v.date}).then(r=>(d.row=r.row)); d.rowP.catch(fail); });
+    if(!mo&&!SHARE[key]&&v.ppl.length>1){ const sh={}; v.ppl.forEach(p=>sh[p]=Math.round(10000/v.ppl.length)/100); const d=100-Object.values(sh).reduce((a,b)=>a+b,0); sh[v.ppl[0]]=Math.round((sh[v.ppl[0]]+d)*100)/100; SHARE[key]=sh; api('shareSet',{order:o.id, op:x.k, shares:sh}).catch(fail); }
+    const UL=unitsOf(x.l,x.op[0]), tot=UL.reduce((s,u)=>s+u.a,0);   // T-13: по модулям — каждый модуль одному человеку; без выбора — не отмечается
+    UL.forEach(u=>{ if(u.done[x.op[0]]||!sbFree(x.l,x.op[0],u)) return; const one=mo?cehWhoU(v,u):''; if(mo&&!one) return; const pp={fix:mo?modPay(o,x.l,x.op,u):payParts(opAmount(o,x.l,x.op)*u.a/tot,x.op,prisPct(o,x.l,x.op)).fix}; const d=u.done[x.op[0]]={who:ME, mode:'boss', partner:one, at:v.date+' '+hm(nowMin())};
+      d.rowP=markQ({order:o.id, grp:x.l.cat, op:x.op[0], unit:u.name, pct:Math.round(u.a/tot*10000)/100, amount:Math.round(pp.fix*100)/100, partner:one, mode:'boss', date:v.date}).then(r=>(d.row=r.row)); d.rowP.catch(fail); });
     syncProg(x.l); });
   S.cehClose=null; S.cehSel=null; toast('Цех закрыт · '+n+' опер.'); }
+document.addEventListener('change',e=>{ const t=e.target.closest&&e.target.closest('[data-cehu]'); if(!t||!S.cehSel) return; const v=S.cehSel.v[t.dataset.cehu]; if(!v) return; (v.u=v.u||{})[t.dataset.u]=t.value; render(); });   // T-13: кто собрал модуль
 document.addEventListener('change',e=>{ const t=e.target.closest&&e.target.closest('[data-cehdate]'); if(!t||!S.cehSel) return; const v=S.cehSel.v[t.dataset.cehdate]; if(v&&t.value) v.date=t.value>iso(TODAY)?iso(TODAY):t.value; });
 /* ===== BLOCK: ДОДЕЛКИ — хвосты, «взять с собой», гарантия; по любому заказу, в т.ч. сданному ===== */
 const FIX_T={'хвост':['🔧','Хвост'],'взять':['📦','Взять с собой'],'гарантия':['🛡','Гарантия']};
