@@ -847,7 +847,7 @@ function prisFree(o,l,op){ return opAmount(o,l,op)*(100-P.prisAuto)/100; }   // 
    операции pogr нет, её доля возвращается в присадку — суммы старых заказов не меняются. ============ */
 const loadFrom=()=>{ const v=d10(P.loadFrom); return /^\d{4}-\d\d-\d\d$/.test(v)?v:'2026-12-10'; };
 function loadBuild(D){ const from=loadFrom(), old={}; (D.marks||[]).forEach(r=>{ if(d10(r[0])<from) old[String(r[2]).trim()]=1; });
-  ORDERS.forEach(o=>o.lines.forEach(l=>{ l.loadOld=!!old[o.id]||iso(TODAY)<from; })); }
+  void old; ORDERS.forEach(o=>o.lines.forEach(l=>{ l.loadOld=iso(TODAY)<from; })); }   // Дмитрий 10.12: погрузка — во всех несданных заказах (сданные в ORDERS не входят), присадка уменьшается
 /* ============ END BLOCK: T-68 ============ */
 function payParts(amount, op, pct){
   if(!isPris(op)) return {fix:amount, prem:0};

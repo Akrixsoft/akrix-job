@@ -47,7 +47,7 @@ with sync_playwright() as p:
     bq = r['Б 0912']
     ck('бонус 50: присадка 300, сотруднику 210 + 50 = 260; погрузка 100 — без «?»', bq['ops'] == ['pris:300', 'kompl:100', 'pogr:100', 'mont:500'] and bq['worker'] == 260 and bq['free'] == 90, bq)
     old = r['Л 0512']
-    ck('старый заказ (отметка 05.12): погрузки нет, доля в присадке — 400, сотруднику 280, свободно 120 (как раньше)', old['ops'] == ['pris:400', 'kompl:100', 'mont:500'] and old['worker'] == 280 and old['free'] == 120 and old['old'], old)
+    ck('заказ с отметкой 05.12 (несданный): погрузка тоже есть, присадка 300 (Дмитрий 10.12: во всех несданных)', old['ops'] == ['pris:300', 'kompl:100', 'pogr:100', 'mont:500'] and not old['old'], old)
     ck('старый заказ: фонд тот же 1 000 ₾', E("() => Math.round(orderStats(ORDERS[2]).fund)") == 1000)
     E("() => { S.role = 'boss'; S.tab = 'borders'; S.openOrd = ORDERS[0].id; S.openCompose = ORDERS[0].id; render(); }"); pc.wait_for_timeout(300)
     t = pc.inner_text('.regc')
@@ -55,7 +55,7 @@ with sync_playwright() as p:
     E(hide); pc.locator('.regc .tg').scroll_into_view_if_needed(); pc.screenshot(path=str(SHOTS / 't68_pc_order.png'), full_page=False)
     E("() => { S.openOrd = ORDERS[2].id; S.openCompose = ORDERS[2].id; render(); }"); pc.wait_for_timeout(300)
     t = pc.inner_text('.regc')
-    ck('ПК: старый заказ — без «Погрузки и доставки» (и в «Составе»), присадка в «Составе» 4%', 'Погрузка и доставка' not in t and re.search(r'Присадка\s*4%', t), t[:1500])
+    ck('ПК: заказ с отметкой 05.12 — «Погрузка и доставка» есть, присадка в «Составе» 3%', 'Погрузка и доставка' in t and re.search(r'Присадка\s*3%', t), t[:1500])
     E(hide); pc.locator('.regc .tg').scroll_into_view_if_needed(); pc.screenshot(path=str(SHOTS / 't68_pc_order_old.png'), full_page=False)
     v = E("() => { const el = document.querySelector('[data-act=prisBonus]'); return el ? el.max : null; }")
     init2 = snap(pc, 'b'); pc.context.close()
