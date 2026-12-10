@@ -836,7 +836,7 @@ function obFix(go){ const c=S.obLost; if(!c) return; S.obLost=null; obSet(null);
 /* ============ END BLOCK: OUTBOX ============ */
 
 /* ============ BLOCK: CONSTANTS ============ */
-let RATE_H = 15, P = {}, MODROWS = [];
+let RATE_H = 15, P = {}, MODROWS = [], OIDX = {};
 const fmt = n => (Math.round(n*100)/100).toLocaleString('ru-RU',{maximumFractionDigits:2});
 const fmt0 = n => Math.round(n).toLocaleString('ru-RU');
 const isPris = op => op[0]==='pris';
@@ -913,7 +913,8 @@ function build(D){
   { const me=D.staff.find(x=>x.id===ME)||{}; MYSUBS=me.subs||[]; MYOFF=String(me.subsRaw||'').split(',').map(x=>x.trim()).filter(x=>x[0]==='-').map(x=>x.slice(1)); }
   SKILLS=D.skills||null; SKLOG=(D.skillLog||[]).map(r=>({at:String(r[0]), who:String(r[1]), code:String(r[2]), from:r[3]===''?null:+r[3], to:r[4]===''?null:+r[4]}));
   // деньги: закрытые заказы, выплаты, режим лимита аванса
-  CLOSED=new Set(); ONAME={}; DONE=[]; PAYM={}; D.orders.forEach(r=>{ const id=String(r[0]).trim(); if(!id||id.startsWith('пример')) return; ONAME[id]=String(r[1])+' · '+String(r[2]);
+  CLOSED=new Set(); ONAME={}; DONE=[]; PAYM={}; OIDX={}; D.orders.forEach((r,i)=>{ const id=String(r[0]).trim(); if(id) OIDX[id]=i;   // T-108: строка листа «Заказы» — порядок создания (новые дописываются вниз)
+    if(!id||id.startsWith('пример')) return; ONAME[id]=String(r[1])+' · '+String(r[2]);
     String(r[21]||'').split(/[,\s]+/).forEach(x=>{ const m=x.match(/^([^.=]+\.[^.=]+)=(.+)$/); if(m) (PAYM[id]=PAYM[id]||{})[m[1]]=m[2]; });   // T-13: способ оплаты операции (столбец «отключённые операции»)
     if(String(r[11]).trim()==='сдан'){ CLOSED.add(id); DONE.push({id, client:String(r[1]), product:String(r[2]), cost:num(r[5])||0, date:d10(r[9])||d10(r[7])}); } });
   PAYMODE={}; D.staff.forEach(s=>{ PAYMODE[s.id]=s.payMode||'earned'; });
@@ -2730,7 +2731,10 @@ const lowMe = k => { const l=skillLv(ME,k); return l!=null&&l<=1; };   // нав
    Те же данные, что в конструкторе Akrix (окно ₾): сервер finList отдаёт строки реестра, посчитанные finReg_ (BLOCK FIN2) — статус, общая, цех, аванс, оплата, остаток.
    Здесь правил расчёта нет. Запись: regSet (статус, ручная общая / цех), finAdd (поступление; первое — фиксирует общая / цех на сервере), finDel. Сотрудникам вкладки нет.
    Свой обработчик событий (data-ract / data-rst), локальная копия в localStorage — экран открывается сразу. */
-const RG={d:null,t:0,busy:null,err:'',open:{},view:'all',q:''};
+const RG={d:null,t:0,busy:null,err:'',open:{},view:'all',q:'',doneOpen:(()=>{ try{ return sessionStorage.getItem('akxRegDone')==='1'; }catch(e){ return false; } })()};   // T-108: «Выполненные» раскрыты — помним на сессию
+/* T-108 (Дмитрий 10.12): новые сверху — по строке заказа в листе «Заказы» (новые дописываются вниз); без заказа Job (только проект / поступления) — сверху, по первой записи */
+const rgAge=r=>{ const ix=(r.O||[]).map(id=>OIDX[id]).filter(x=>x!=null); if(ix.length) return [1, Math.max(...ix)]; const d=(r.E||[]).map(e=>String(e.date||'')).filter(Boolean).sort()[0]||'9'; return [2, d]; };
+const rgNewer=(a,b)=>{ const x=rgAge(a), y=rgAge(b); return x[0]!==y[0]?y[0]-x[0]:x[1]<y[1]?1:x[1]>y[1]?-1:0; };
 const RG_DONE='8. Выполнен';
 try{ const c=JSON.parse(localStorage.getItem('akrixReg')||'null'); if(c&&c.d&&c.d.reg){ RG.d=c.d; RG.t=c.t; } }catch(e){}
 function regLoad(){ if(RG.busy) return RG.busy;
@@ -2744,7 +2748,7 @@ function vReg(){
   if(!RG.busy&&Date.now()-RG.t>60000) setTimeout(regLoad,0);
   if(!RG.d.reg) return UI.sec('Реестр', UI.note('Сервер Job ещё без реестра — нужно развернуть новую версию веб-приложения (BLOCK FIN2).'));
   const L=RG.d.reg||[], ST=RG.d.ST||[], f=(RG_V.find(x=>x[0]===RG.view)||[])[2]||(r=>(r.status||'')===RG.view.slice(2));
-  const rows=L.filter(f).sort((a,b)=>(a.done||'9')<(b.done||'9')?-1:(a.done||'9')>(b.done||'9')?1:0), C=rows.filter(r=>r.inCalc), sm=k=>C.reduce((s,r)=>s+(+r[k]||0),0);
+  const rows=L.filter(f).sort(rgNewer), C=rows.filter(r=>r.inCalc), sm=k=>C.reduce((s,r)=>s+(+r[k]||0),0);
   const cnt=g=>L.filter(g).length, chips=RG_V.map(([k,n,g])=>`<button class="rgch ${RG.view===k?'on':''}" data-ract="view" data-v="${k}">${n} <b>${cnt(g)}</b></button>`).join('')
     +ST.map(s=>[s,cnt(r=>(r.status||'')===s)]).filter(x=>x[1]).map(([s,n])=>`<button class="rgch s ${RG.view==='s:'+s?'on':''}" data-ract="view" data-v="s:${esc(s)}">${esc(s)} <b>${n}</b></button>`).join('');
   const kp=`<div class="rgk">${[['Общая',sm('tot')],['Цех',sm('ceh')],['Поступило',sm('adv')+sm('pay')],['Остаток',sm('rest')]].map(([l,v],i)=>`<div class="${i===3&&v>0.5?'wr':''}"><span>${l}</span><b class="num">${fmt0(v)}</b></div>`).join('')}</div>`;
@@ -2762,8 +2766,9 @@ function vReg(){
       <div class="rgl">${E}</div>
       <div class="rga"><select data-rf="type">${['аванс','доплата','доп. работы','возврат','скидка'].map(x=>`<option>${x}</option>`).join('')}</select><input type="text" inputmode="decimal" data-rf="sum" placeholder="сумма ₾"><select data-rf="way"><option value="">способ</option><option>нал</option><option>банк</option><option>карта</option></select><button class="btn small" data-ract="pay" data-k="${esc(r.key)}">＋ Записать</button></div>
     </div></div>`; };
-  return UI.sec('Реестр заказов', `<div class="rgchs">${chips}</div><input id="reg-q" class="rgq" placeholder="🔍 клиент, заказ, статус" value="${esc(RG.q)}">${kp}<div class="rgls">${(()=>{ const emp=r=>r.tot==null&&!r.status&&!(r.E||[]).length&&!RG.open[r.key], A=rows.filter(r=>!emp(r)), B=rows.filter(emp);   // REG2 30.11: пустые — свёрнуты одной строкой
-      return (A.map(card).join('')||(!B.length?UI.note('Нет заказов в этом виде'):''))+(B.length?UI.fold('Без статуса и сумм · '+B.length, B.map(card).join(''), false):''); })()}</div>
+  return UI.sec('Реестр заказов', `<div class="rgchs">${chips}</div><input id="reg-q" class="rgq" placeholder="🔍 клиент, заказ, статус" value="${esc(RG.q)}">${kp}<div class="rgls">${(()=>{ const emp=r=>r.tot==null&&!r.status&&!(r.E||[]).length&&!RG.open[r.key], fd=!/^(debt|s:)/.test(RG.view), dn=r=>fd&&r.status===RG_DONE, A=rows.filter(r=>!dn(r)&&!emp(r)), B=rows.filter(r=>!dn(r)&&emp(r)), Dn=rows.filter(dn);   // REG2 30.11: пустые — свёрнуты одной строкой; T-108: выполненные — свёрнутым блоком внизу (сразу закрыт, без моргания)
+      return (A.map(card).join('')||(!B.length&&!Dn.length?UI.note('Нет заказов в этом виде'):''))+(B.length?UI.fold('Без статуса и сумм · '+B.length, B.map(card).join(''), false):'')
+        +(Dn.length?`<details class="fold rgdone" ${RG.doneOpen?'open':''}><summary>${svgChev}<span>Выполненные · ${Dn.length}</span><span class="fm"></span></summary><div class="fb rgdl">${Dn.map(card).join('')}</div></details>`:''); })()}</div>
     <div class="small mute" style="margin-top:6px">серым — предварительно · ${RG.t?'обновлено '+new Date(RG.t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):''}${RG.err?' · ⚠ '+esc(RG.err):''}</div>`,
     `<button class="btn ghost small" data-ract="reload" aria-label="Обновить">⟳</button>`); }
 const rgRow=k=>(RG.d&&RG.d.reg||[]).find(r=>r.key===k);
@@ -2779,10 +2784,11 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-ract]'); 
   if(a==='quote'){ const t=g('tot').value.trim(), c=g('ceh').value.trim(), tn=t===''?'':rgNum(t), cn=c===''?'':rgNum(c); if((t&&!(tn>0))||(c&&!(cn>0))){ toast('Сумма?'); return; } rgWrite('regSet',Object.assign({total:tn, ceh:cn},id),'Котировка сохранена'); return; } });
 document.addEventListener('change',e=>{ const s=e.target.closest('[data-rst]'); if(!s) return; const r=rgRow(s.dataset.rst); if(!r) return;
   rgWrite('regSet',{rk:r.key, project:r.project||'', order:r.order||'', client:r.client, name:r.name, status:s.value},'Статус: '+(s.value||'—')); });
+document.addEventListener('toggle',e=>{ const d=e.target; if(!d.matches||!d.matches('details.rgdone')) return; RG.doneOpen=d.open; try{ sessionStorage.setItem('akxRegDone',d.open?'1':''); }catch(x){} }, true);   // T-108
 document.addEventListener('input',e=>{ if(e.target.id!=='reg-q') return; RG.q=e.target.value; const q=RG.q.trim().toLowerCase(); document.querySelectorAll('.rgc').forEach(c=>c.hidden=!!q&&!c.dataset.s.includes(q)); });
 (()=>{ const st=document.createElement('style'); st.textContent='.rgchs{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}.rgch{flex:none;font-size:12px;padding:4px 9px;border-radius:14px;border:1px solid var(--line);background:var(--tile);color:var(--ink)}.rgch b{color:var(--acc-text);margin-left:2px}.rgch.on{background:var(--acc-soft);border-color:var(--acc)}.rgch.s{background:var(--bg)}'
   +'.rgq{width:100%;box-sizing:border-box;margin-bottom:6px}.rgk{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}.rgk.sm{grid-template-columns:repeat(3,1fr);margin:6px 0}.rgk>div{background:var(--bg);border-radius:8px;padding:5px 7px;display:flex;flex-direction:column}.rgk span{font-size:11px;color:var(--mute)}.rgk b{font-size:14px}.rgk .wr{background:var(--bad-soft)}.rgk .wr b{color:var(--bad)}.rgk .ok{background:var(--ok-soft)}.rgk .ok b{color:var(--ok)}'
-  +'.rgls{display:flex;flex-direction:column;gap:5px}.rgc{border:1px solid var(--line);border-radius:10px;background:var(--tile)}.rgc.pre .rgh .num{color:var(--grey);font-style:italic}.rgc.open{border:2px solid #C9A227}.rgc.open .rgh{background:#FFF7D1;border-radius:8px 8px 0 0}'
+  +'.rgls,.rgdl{display:flex;flex-direction:column;gap:5px}.rgc{border:1px solid var(--line);border-radius:10px;background:var(--tile)}.rgc.pre .rgh .num{color:var(--grey);font-style:italic}.rgc.open{border:2px solid #C9A227}.rgc.open .rgh{background:#FFF7D1;border-radius:8px 8px 0 0}'
   +'.rgh{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;background:none;border:0;padding:8px 10px;color:var(--ink);font:inherit}.rgt{font-size:14px}.rgs{display:flex;gap:8px;align-items:center;justify-content:space-between}.rgs .num{font-size:13px}.rgbad{color:var(--bad);font-weight:700;background:var(--bad-soft);border-radius:5px;padding:0 5px}'
   +'.rgb{padding:6px 10px 10px;background:#FFFDF2;border-radius:0 0 8px 8px}.rgg{display:flex;gap:6px;align-items:flex-end}.rgg label{display:flex;flex-direction:column;font-size:11px;color:var(--mute);flex:1}.rgg input{width:100%;box-sizing:border-box;font-size:15px;text-align:right}'
   +'.rge{display:grid;grid-template-columns:42px 1fr auto 34px;gap:6px;align-items:center;font-size:13px;border-bottom:1px dashed var(--line);padding:3px 0}.rga{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}.rga button{grid-column:span 2}.rgb select{width:100%}';
