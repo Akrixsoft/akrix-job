@@ -447,6 +447,10 @@ label.mrow,.mrow{display:flex;flex-direction:row;align-items:center;gap:10px;min
 .mrow.oth{opacity:.55}
 .mrow .mic{font-size:22px;line-height:1;flex:none}
 .cehu{display:flex;flex-direction:column;gap:4px;padding:6px 0 2px;width:100%} label.cehur{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink,#1c2329);min-height:44px} .cehur span:first-child{flex:1;min-width:0} .cehur select{flex:none;width:46%;min-height:40px;font-size:14px} .cehur span.num{flex:none;white-space:nowrap}
+.sysed{border-top:1px solid var(--line);margin-top:6px;padding-top:6px;min-width:0} .sysed input{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;text-align:right}
+.sysr>span:first-child{overflow-wrap:break-word;hyphens:auto}
+.systb{display:grid;gap:2px;margin:6px 0} .sysr{display:grid;grid-template-columns:minmax(0,1fr) 76px 76px;gap:6px;align-items:start;padding:4px 6px;border-radius:8px;font-size:14px}
+.sysr.th{font-size:12px;color:var(--mute)} .sysr.chg{background:#fff4d6} .sysr.tot{border-top:1px solid var(--line);border-radius:0} .sysr .num{text-align:right} .sysr i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
 .pmr{align-items:center} .pms{display:flex;gap:4px;flex:none} .pms button{min-height:36px;padding:4px 10px;font-size:13px}
 .msum{margin-top:6px;padding:8px 10px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);font-size:13px;display:flex;flex-direction:column;gap:3px}
 .msum div{display:flex;justify-content:space-between;gap:8px}
@@ -832,7 +836,7 @@ function obFix(go){ const c=S.obLost; if(!c) return; S.obLost=null; obSet(null);
 /* ============ END BLOCK: OUTBOX ============ */
 
 /* ============ BLOCK: CONSTANTS ============ */
-let RATE_H = 15, P = {};
+let RATE_H = 15, P = {}, MODROWS = [];
 const fmt = n => (Math.round(n*100)/100).toLocaleString('ru-RU',{maximumFractionDigits:2});
 const fmt0 = n => Math.round(n).toLocaleString('ru-RU');
 const isPris = op => op[0]==='pris';
@@ -933,18 +937,13 @@ function build(D){
       hard:r[6]==='жёсткий', ship:d10(r[7]), ceh:d10(r[8]), done:d10(r[9]), team:String(r[10]||'').split(/[,\s]+/).filter(Boolean),
       mountAt:r[22]?String(r[22]):null, prisBonus:num(r[23])||0, master:String(r[24]||'').trim(), shopPctRaw:String(r[25]??'').trim(), shopPct:String(r[25]??'').trim()===''?(P.shopDefault??50):Math.max(0,Math.min(100,num(r[25])||0)), lines:[], tasks:[], kit:{furn:[],tools:[],other:[]}, notes:[], matCols};
     if(!o.team.length) o.team=WORKERS.slice();
-    const off=String(r[21]||'').split(/[,\s]+/).filter(Boolean); o.offRaw=off;
-    matCols.forEach(mc=>{ const v=num(r[mc.col]); if(!(v>0)||!mc.code) return;
-      const lsys = o.sys==='pct'&&CAT_PCT[mc.code] ? 'pct' : 'm2', C = lsys==='pct'?CAT_PCT:CAT_M2; if(!C[mc.code]) return;
-      const l={cat:mc.code, oid:o.id, sys:lsys, col:mc.col+1, prog:{}, extra:[]}; if(lsys==='pct') l.base=v; else l.qty=v; if(mc.code==='korpus') l.kind=o.kind;
-      const offHere=off.filter(x=>x.split('.')[0]===mc.code&&x.indexOf('=')<0).map(x=>x.split('.')[1]);   // «группа.операция=общий / модули» — способ оплаты (T-13), не отключение
-      if(offHere.length) l.only=C[mc.code].ops.map(x=>x[0]).filter(x=>!offHere.includes(x));
-      o.lines.push(l); });
+    const off=String(r[21]||'').split(/[,\s]+/).filter(Boolean); o.offRaw=off; o.raw=r;
+    matCols.forEach(mc=>{ const l=mkLine(o,mc,num(r[mc.col])); if(l) o.lines.push(l); });
     ORDERS.push(o); });
   ORDERS.forEach(o=>{ o.project=String((D.prj||{})[o.id]||''); });   /* VIEW 22.11: заказ ↔ проект конструктора (чертёж) */
   const ord=id=>ORDERS.find(o=>o.id===String(id).trim()), lineOf=(o,g)=>o&&o.lines.find(l=>l.cat===g);
   D.extras.forEach(r=>{ const l=lineOf(ord(r[0]),r[1]); if(l&&r[2]) l.extra.push({id:'x'+r[5], name:String(r[2]), pct:r[3]===''?null:num(r[3]), row:r[5]}); });
-  const units={}; D.modules.forEach(r=>{ if(String(r[4]||'').trim()==='нет в проекте') return;   // конструктор v1496: строки, которых больше нет в проекте, — не показываем и не взвешиваем
+  MODROWS=D.modules; const units={}; D.modules.forEach(r=>{ if(String(r[4]||'').trim()==='нет в проекте') return;   // конструктор v1496: строки, которых больше нет в проекте, — не показываем и не взвешиваем
     const k=String(r[0]).trim()+'|'+r[1]; (units[k]=units[k]||[]).push([String(r[2]), num(r[3])||1]); });
   ORDERS.forEach(o=>o.lines.forEach(l=>{ const list=units[o.id+'|'+l.cat];
     l.units=(list||[['Весь объём'+(l.qty?` (${fmt(l.qty)} м²)`:''),1]]).map(([name,a])=>({name,a,done:{}})); }));
@@ -1106,6 +1105,12 @@ function opDone(o,l,op){ if(l.sbAuto&&isSb(op[0])){ const s=sbSplit(l); return s
 /* ============ END BLOCK: T-13 MODPAY ============ */
 
 /* ============ BLOCK: CALC ============ */
+function mkLine(o,mc,v){ if(!(v>0)||!mc.code) return null;   // строка группы заказа из колонки M–U (T-107: и для предпросмотра смены системы)
+  const lsys = o.sys==='pct'&&CAT_PCT[mc.code] ? 'pct' : 'm2', C = lsys==='pct'?CAT_PCT:CAT_M2; if(!C[mc.code]) return null;
+  const l={cat:mc.code, oid:o.id, sys:lsys, col:mc.col+1, prog:{}, extra:[]}; if(lsys==='pct') l.base=v; else l.qty=v; if(mc.code==='korpus') l.kind=o.kind;
+  const offHere=(o.offRaw||[]).filter(x=>x.split('.')[0]===mc.code&&x.indexOf('=')<0).map(x=>x.split('.')[1]);   // «группа.операция=общий / модули» — способ оплаты (T-13), не отключение
+  if(offHere.length) l.only=C[mc.code].ops.map(x=>x[0]).filter(x=>!offHere.includes(x));
+  return l; }
 const catL = l => l.sys==='pct'?CAT_PCT:CAT_M2;
 function opsOf(order, line){ // стандартные операции группы (кроме отключённых руководителем) + доп. обработки заказа
   const cat = catL(line)[line.cat];
@@ -2396,6 +2401,42 @@ function prisBox(o,oi){ const l=o.lines.find(x=>x.cat==='korpus'), op=l&&opsOf(o
     <div class="small mute" style="padding:2px 0 6px">Авто ${P.prisAuto}% = ${fmt0(auto)} ₾ · свободно для бонуса ${fmt0(free-b)} из ${fmt0(free)} ₾</div>
     <div class="cadd"><input id="pb-${oi}" type="number" min="0" max="${Math.round(free)}" step="5" value="${b||''}" placeholder="бонус, ₾" data-act="prisBonus" data-k="x" data-o="${oi}">
       <span class="num small" id="pbp-${oi}" style="flex:1">сотруднику ${fmt(pct)}% пула = ${fmt0(auto+b)} ₾</span></div></div>`; }
+/* ============ BLOCK: T-107 СИСТЕМА РАСЧЁТА ЗАКАЗА (Дмитрий 10.12) — руководитель меняет «м² / %» и ставку корпуса «Кухни, комоды / Прочее» в «Составе заказа».
+   % → м²: площади групп (M–U) — сумма строк «из проекта» листа «Модули» (без «нет в проекте»); стоимость (F) не меняется.
+   м² → %: нужна стоимость (F); korpus (M) = стоимость, остальные группы — площадью (как orderNew_). Перед записью — «было ₾ / станет ₾» по операциям и подтверждение. ============ */
+const SYS_K=['Кухни, комоды','Прочее'], sysTxt=s=>s==='pct'?'%':'м²';
+function sysArea(oid){ const a={}; MODROWS.forEach(r=>{ if(String(r[0]).trim()!==oid) return; const n=String(r[4]||'').trim(); if(!/^из проекта/.test(n)) return; const g=String(r[1]).trim(); a[g]=(a[g]||0)+(num(r[3])||0); }); return a; }   // площади групп из проекта
+function sysPlan(o,E){ const vals={}, need=[], ar=sysArea(o.id); let err='', cost=o.cost||0;
+  if(E.sys==='m2'){ o.matCols.forEach(mc=>{ if(!mc.code) return; const cur=num(o.raw[mc.col])||0, l=o.lines.find(x=>x.cat===mc.code), man=num((E.area||{})[mc.code]);
+      if(o.sys==='m2') return;   // уже м² (смена ставки корпуса): площади как есть
+      const a=man>0?man:ar[mc.code]>0?Math.round(ar[mc.code]*100)/100:(l&&l.sys==='m2'?cur:0);
+      if(a>0){ if(Math.abs(a-cur)>0.001) vals[mc.col+1]=a; } else if(cur>0){ need.push(mc.code); vals[mc.col+1]=''; } }); if(need.length) err='Нет площади из проекта: '+need.map(c=>(CAT_M2[c]||CAT_PCT[c]||{name:c}).name).join(', ')+' — введи м²'; }
+  else { const c=num(E.cost); if(c>0) cost=c; if(!(cost>0)) err='Нужна стоимость заказа';
+    const mk=o.matCols.find(mc=>mc.code==='korpus'); if(!mk) err=err||'Нет колонки корпуса'; else if(cost>0) vals[mk.col+1]=Math.round(cost); }
+  return {vals, need, err, cost}; }
+function sysPreview(o,E,pl){ const o2=Object.assign({},o,{sys:E.sys, kind:E.kind, cost:pl.cost||o.cost, lines:[]}), old=o.lines.some(x=>x.loadOld);
+  o.matCols.forEach(mc=>{ const k=mc.col+1, v=k in pl.vals?num(pl.vals[k]):num(o.raw[mc.col]), l=mkLine(o2,mc,v); if(!l) return; const p=o.lines.find(x=>x.cat===l.cat);
+    if(p){ ['prog','units','sbUnits','sbAuto','loadOld','extra'].forEach(f=>{ if(f in p) l[f]=p[f]; }); } else { l.units=[{name:'Весь объём',a:1,done:{}}]; l.loadOld=old; } o2.lines.push(l); });
+  const R={}, add=(oo,i)=>oo.lines.forEach(l=>opsOf(oo,l).forEach(op=>{ const k=l.cat+'.'+op[0], x=R[k]||(R[k]={name:op[1], grp:(catL(l)[l.cat]||{}).name, v:[0,0,0,0]}); x.v[i]+=opAmount(oo,l,op); x.v[i+1]+=opDone(oo,l,op); }));
+  add(o,0); add(o2,2); return Object.values(R).filter(r=>r.v.some(x=>x>0.004)); }
+function vSysBox(o,oi){ const E=S.sysEdit&&S.sysEdit.oid===o.id?S.sysEdit:null, sy=E?E.sys:o.sys, kd=E?E.kind:o.kind;
+  const seg=(act,list,cur)=>`<span class="seg pms">${list.map(([v,t])=>`<button data-act="${act}" data-o="${oi}" data-v="${esc(v)}" aria-pressed="${cur===v}">${t}</button>`).join('')}</span>`;
+  let h=`<div class="cg sysb"><div class="cgh"><b>Система расчёта</b><span class="small mute">сейчас: ${sysTxt(o.sys)}${o.sys==='m2'?' · '+esc(o.kind):''}</span></div>
+    <div class="cop pmr"><span>Система</span>${seg('sysPick',[['m2','📐 м²'],['pct','🧮 %']],sy)}</div>${sy==='m2'?`<div class="cop pmr"><span>Ставка корпуса</span>${seg('sysKind',SYS_K.map(k=>[k,k]),kd)}</div>`:''}`;
+  if(E){ const pl=sysPlan(o,E), rows=pl.err?[]:sysPreview(o,E,pl), T=[0,1,2,3].map(i=>rows.reduce((s,r)=>s+r.v[i],0)), ch=Math.abs(T[1]-T[3])>0.5;
+    const inp=(sy==='pct'?`<label class="cop" for="sc-${oi}"><span>Стоимость заказа, ₾ <span class="small mute">колонка F${o.cost?` · сейчас ${fmt0(o.cost)}`:' · не задана'}</span></span><input id="sc-${oi}" type="number" min="0" step="100" inputmode="numeric" data-act="sysCost" data-k="x" data-o="${oi}" value="${esc(E.cost||'')}" placeholder="${o.cost?fmt0(o.cost):'стоимость'}" style="max-width:120px"></label>`:'')
+      +pl.need.map(c=>`<label class="cop" for="sa-${oi}-${c}"><span>${esc((CAT_M2[c]||{name:c}).name)}, м²</span><input id="sa-${oi}-${c}" type="number" min="0" step="0.1" inputmode="decimal" data-act="sysArea" data-k="${esc(c)}" data-o="${oi}" value="${esc((E.area||{})[c]||'')}" style="max-width:100px"></label>`).join('');
+    const tb=rows.length?`<div class="systb"><div class="sysr th"><span>Операция</span><span>было ₾</span><span>станет ₾</span></div>${rows.map(r=>{ const d=Math.abs(r.v[0]-r.v[2])>0.5||Math.abs(r.v[1]-r.v[3])>0.5;
+        return `<div class="sysr ${d?'chg':''}"><span>${esc(r.name)}${new Set(rows.map(x=>x.grp)).size>1?` <span class="small mute">${esc(r.grp||'')}</span>`:''}</span><span class="num">${fmt0(r.v[0])}${r.v[1]>0.5?`<i>сделано ${fmt0(r.v[1])}</i>`:''}</span><span class="num">${fmt0(r.v[2])}${r.v[3]>0.5||r.v[1]>0.5?`<i>сделано ${fmt0(r.v[3])}</i>`:''}</span></div>`; }).join('')}
+        <div class="sysr tot"><span>Фонд заказа</span><b class="num">${fmt0(T[0])}</b><b class="num">${fmt0(T[2])}</b></div></div>`:'';
+    h+=`<div class="sysed">${inp}${pl.err?`<div class="flag warn">${esc(pl.err)}</div>`:''}${tb}${ch?`<div class="flag warn">Уже отмеченные работы пересчитаются: сделано ${fmt0(T[1])} ₾ → ${fmt0(T[3])} ₾</div>`:''}
+      <div class="mgrp"><button class="btn small" data-act="sysApply" data-o="${oi}" ${pl.err?'disabled':''}>✅ ${ch?'Подтвердить пересчёт':'Применить'}: ${sysTxt(sy)}${sy==='m2'?' · '+esc(kd):''}</button><button class="btn small ghost" data-act="sysCancel">Отмена</button></div></div>`; }
+  return h+'</div>'; }
+function sysSet(o,patch){ const E=Object.assign({oid:o.id, sys:o.sys, kind:o.kind, cost:'', area:{}}, S.sysEdit&&S.sysEdit.oid===o.id?S.sysEdit:{}, patch);
+  S.sysEdit=E.sys===o.sys&&(E.sys==='pct'||E.kind===o.kind)?null:E; S.openCompose=o.id; }
+function sysApply(o){ const E=S.sysEdit; if(!E||E.oid!==o.id) return; const pl=sysPlan(o,E); if(pl.err){ toast(pl.err); return; }
+  api('orderSys',{order:o.id, sys:E.sys, kind:E.sys==='m2'?E.kind:o.kind, cost:E.sys==='pct'&&num(E.cost)>0?Math.round(num(E.cost)):'', vals:pl.vals}).then(()=>{ S.sysEdit=null; toast('Система расчёта: '+sysTxt(E.sys)+(E.sys==='m2'?' · '+E.kind:'')); reload(); }).catch(fail); }
+/* ============ END BLOCK: T-107 ============ */
 function vCompose(o){
   const oi=ORDERS.indexOf(o), names=allOpNames();
   const lines=o.lines.map((l,li)=>{ const c=catL(l)[l.cat], pg=l.loadOld&&(c.ops||[]).find(x=>x[0]==='pogr'), std=pg?c.ops.filter(x=>x!==pg).map(x=>x[0]==='pris'?[x[0],x[1],(x[2]||0)+(pg[2]||0),x[3]]:x):c.ops||[];   // T-68: старый заказ — без погрузки, доля в присадке
@@ -2408,7 +2449,7 @@ function vCompose(o){
   const hasPris=o.lines.some(l=>opsOf(o,l).some(op=>op[0]==='pris'));
   const PM=[['pris','Присадка'],['sborka','Сборка (цех + объект)'],['mont','Монтаж']], pmRows=o.lines.flatMap(l=>PM.filter(([c])=>(catL(l)[l.cat].ops||[]).some(x=>x[0]===c)).map(([c,n])=>{ const v=payOf(o.id,l.cat,c), k=l.cat+'.'+c;
       return `<div class="cop pmr"><span>${esc(n)}${o.lines.length>1?` <span class="small mute">${esc(catL(l)[l.cat].name)}</span>`:''}${hasMods(l)?'':' <span class="small mute">· модулей из проекта нет</span>'}</span><span class="seg pms">${['модули','общий'].map(x=>`<button data-act="payMode" data-o="${oi}" data-k="${esc(k)}" data-v="${x}" aria-pressed="${v===x}">${x==='модули'?'🧩 по модулям':'👥 общий'}</button>`).join('')}</span></div>`; })).join('');
-  return UI.fold('Состав заказа', `${pmRows?`<div class="cg"><div class="cgh"><b>Оплата операций</b><span class="small mute">по модулям — модуль тому, кто отметил; общий — доли участников</span></div>${pmRows}</div>`:''}${lines}
+  return UI.fold('Состав заказа', `${vSysBox(o,oi)}${pmRows?`<div class="cg"><div class="cgh"><b>Оплата операций</b><span class="small mute">по модулям — модуль тому, кто отметил; общий — доли участников</span></div>${pmRows}</div>`:''}${lines}
     <datalist id="opnames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     ${(L=>L.length&&L.length===o.lines.filter(l=>opsOf(o,l).some(op=>op[0]==='sborka')).length?`<div class="cop"><span>Сборка в цеху, % <span class="small mute">по отмеченным модулям 🧩, остаток — «Сборка на объекте»</span></span><b class="num">${L.map(l=>{ const s=sbSplit(l); return s.tot?fmt(Math.round((s.shop+s.dwp)/s.tot*1000)/10):'?'; }).join(' / ')}%</b></div>`
       :`<label class="cop" for="sp-${oi}"><span>Сборка в цеху, % <span class="small mute">остаток — «Сборка на объекте»${String(o.shopPctRaw)===''?` · по умолчанию ${P.shopDefault??50}%`:''}</span></span><input id="sp-${oi}" type="number" min="0" max="100" step="5" inputmode="numeric" data-act="shopPct" data-k="x" data-o="${oi}" value="${o.shopPct}" style="max-width:80px"></label>`)(o.lines.filter(l=>l.sbAuto))}
@@ -3042,6 +3083,9 @@ document.addEventListener('click',e=>{
   if(a==='payMode'){ const o=ORDERS[+b.dataset.o], k=b.dataset.k, v=b.dataset.v, c=k.split('.')[1], def=c==='mont'?'общий':'модули';   // T-13: способ оплаты операции заказа
     o.offRaw=(o.offRaw||[]).filter(x=>x.split('=')[0]!==k); if(v!==def) o.offRaw.push(k+'='+v); (PAYM[o.id]=PAYM[o.id]||{})[k]=v; S.openCompose=o.id; render();
     api('orderSet',{order:o.id, col:22, value:o.offRaw.join(', ')}).then(()=>{ toast(v==='модули'?'Оплата — по модулям':'Оплата — общая'); reload(); }).catch(fail); return; }
+  if(a==='sysPick'||a==='sysKind'){ const o=ORDERS[+b.dataset.o]; sysSet(o, a==='sysPick'?{sys:b.dataset.v}:{kind:b.dataset.v}); render(); return; }   // T-107
+  if(a==='sysCancel'){ S.sysEdit=null; render(); return; }
+  if(a==='sysApply'){ sysApply(ORDERS[+b.dataset.o]); return; }
   if(a==='modOpen'){ S.modOpen = S.modOpen===b.dataset.k ? null : b.dataset.k; renderKeep(`[data-act="modOpen"][data-k="${CSS.escape(b.dataset.k)}"]`, b); return; }   // T-13
   if(a==='modMulti'){ const M=(S.modMulti=S.modMulti||{}); M[b.dataset.k]=!M[b.dataset.k]; (S.modPick=S.modPick||{})[b.dataset.k]=[]; renderKeep(`[data-mods="${CSS.escape(b.dataset.k)}"]`, b.closest('.mods')); return; }
   if(a==='modAssign'){ modAssign(+b.dataset.o, b.dataset.op, !!b.dataset.boss); render(); return; }
@@ -3179,6 +3223,8 @@ document.addEventListener('change',e=>{
     if(el.dataset.k[0]==='-'){ const k=el.dataset.k.slice(1); MYOFF=el.checked?MYOFF.filter(x=>x!==k):[...new Set(MYOFF.concat([k]))]; } else MYSUBS=all.filter(x=>x.dataset.k[0]!=='-'&&x.checked).map(x=>x.dataset.k);
     const nm=NTYPES[el.dataset.k]||ETYPES[el.dataset.k.slice(1)];
     api('notifySet',{types:(IS_BOSS?MYSUBS.filter(k=>NTYPES[k]):[]).concat(MYOFF.map(k=>'-'+k))}).then(()=>toast((el.checked?'Включено: ':'Выключено: ')+nm)).catch(fail); return; }
+  if(el.dataset.act==='sysCost'&&S.sysEdit){ S.sysEdit.cost=el.value; S.openCompose=S.sysEdit.oid; }   // T-107
+  if(el.dataset.act==='sysArea'&&S.sysEdit){ (S.sysEdit.area=S.sysEdit.area||{})[el.dataset.k]=el.value; S.openCompose=S.sysEdit.oid; }
   if(el.dataset.act==='shopPct'){ const o=ORDERS[+el.dataset.o], v=Math.max(0,Math.min(100,Math.round(+el.value||0))); el.value=v; o.shopPct=v; o.shopPctRaw=String(v); S.openCompose=o.id;
     api('orderSet',{order:o.id, col:26, value:v}).then(()=>{ toast(v>=100?'Сборка — вся в цеху':`В цеху ${v}%, на объекте ${100-v}%`); render(); }).catch(fail); }
   if(el.dataset.act==='master'){ const o=ORDERS[+el.dataset.o]; o.master=el.value; S.openCompose=o.id; api('orderSet',{order:o.id, col:25, value:el.value}).then(()=>toast('Мастер сохранён')).catch(fail); }

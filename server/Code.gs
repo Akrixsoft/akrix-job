@@ -218,6 +218,14 @@ const API = {
       return { id, client: String(r[1]), product: String(r[2]), project: String(r[26] || ''), state: String(r[11] || ''),
         modules: mr.filter(m => String(m[0]).trim() === id).map(m => { const g = String(m[1]).trim(), d = done[id + '|' + g + '|' + String(m[2]).trim()] || {}, n = Object.keys(opsN[g] || {}).length;
           return { name: String(m[2]), code: String(m[5] || '') || code(m[2]), id: String(m[6] || ''), group: g, area: +String(m[3]).replace(',', '.') || 0, done: n ? Math.round(Object.keys(d).length / n * 100) / 100 : 0, pris: !!d.pris, note: String(m[4] || '') }; }) }; }) }; },
+  /* ---- T-107 (Дмитрий 10.12): руководитель меняет систему расчёта заказа — D (м² / %), E (ставка корпуса), F (стоимость, если дана), M–U (площади / стоимость корпуса, посчитаны в приложении и показаны «было / станет») ---- */
+  orderSys: bossOnly_(function(me, b){ const row = findOrderRow_(b.order), s = sh_(SH.orders), sys = b.sys === 'pct' ? 'pct' : b.sys === 'm2' ? 'm2' : '';
+    if (!sys) throw new Error('Система: м² или %'); const kind = String(b.kind || 'Кухни, комоды'); if (['Кухни, комоды', 'Прочее'].indexOf(kind) < 0) throw new Error('Ставка корпуса: ' + kind);
+    const cost = b.cost === '' || b.cost == null ? null : +b.cost; if (cost !== null && !(cost > 0)) throw new Error('Стоимость — больше 0');
+    if (sys === 'pct' && !(cost > 0) && !(+String(s.getRange(row, ORD.cost + 1).getValues()[0][0]).replace(',', '.') > 0)) throw new Error('Нужна стоимость заказа');
+    const vals = b.vals || {}; Object.keys(vals).forEach(k => { const c = +k, v = vals[k]; if (!(c >= ORD.mat0 + 1 && c <= ORD.mat0 + 9)) throw new Error('Колонка ' + k); if (v !== '' && !(+v >= 0)) throw new Error('Значение ' + v); });
+    s.getRange(row, ORD.sys + 1, 1, 2).setValues([[sys === 'm2' ? 'м²' : '%', kind]]); if (cost > 0) s.getRange(row, ORD.cost + 1).setValue(Math.round(cost));
+    Object.keys(vals).forEach(k => s.getRange(row, +k).setValue(vals[k] === '' ? '' : +vals[k])); return {}; }),
   orderPush: bossOnly_(function(me, b){ const created = orderNew_(b); if (b.mode !== 'link') throw new Error('mode: link или new');
     const pid = String((b.project || {}).id || ''); if (!pid) throw new Error('Нет id проекта');
     const so = sh_(SH.orders), sm = sh_(SH.modules); if (!String(so.getRange(1, 27).getValue())) so.getRange(1, 27).setValue('Проект');
