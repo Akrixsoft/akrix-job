@@ -32,8 +32,24 @@ body.mn #pv{flex:none;max-height:45%;overflow:auto;overflow-anchor:none}body.mn 
 body.mn .ac{flex:1;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
 body.mn #pa{flex:1;min-height:0;display:flex;flex-direction:column}body.mn .lg{flex:1;min-height:0;max-height:none;overflow-anchor:none}
 body.mn .ib{flex:none}body.mn #pe:empty{display:none}
+/* ═══ [SUB] v1517 PKPH — замер пачки (стол сверху, поля в 2 колонки, кнопки цикла; клавиатура — кнопки скрыты, стол на месте) ═══ */
+body.pkm{overflow:hidden}body.pkm .sc{padding:0;display:flex;flex-direction:column;overflow:hidden}
+.pkt{flex:none;position:relative;background:#fff;border-bottom:1px solid #ccd;touch-action:none;overflow:hidden}.pkt svg{width:100%;height:100%;display:block}
+.pkt .pke{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px}
+.pkf{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px 6px 6px}
+.pkf .cols{display:grid;grid-template-columns:1fr 1fr;gap:2px;align-items:start}
+.pkr{display:flex;align-items:center;gap:4px;padding:1px 3px;border:2px solid transparent;border-radius:6px}
+.pkr b{width:22px;height:22px;border:1.5px solid #c62828;color:#c62828;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 12px system-ui;flex:none}
+.pkr input{width:0;flex:1;min-width:0;height:32px;font:600 17px system-ui;text-align:center;border:1px solid #b9c0ca;border-radius:6px;background:#fff;color:#111;padding:0 2px}
+.pkr input::placeholder{color:#b8bec7;font-weight:500}.pkr i{display:flex;width:18px;justify-content:center;flex:none}.pkr .ok{width:12px;color:var(--g);font-weight:700;font-size:12px}
+.pkr.act{border-color:var(--b);background:#e8f0fc}.pkr.act input{border:2px solid var(--b);outline:none}
+.pkc{flex:none;padding:6px 10px 10px;background:#f4f5f3;border-top:1px solid #dde}.pkc .big{padding:12px;font-size:19px;margin-top:6px}.pkc .row{margin-top:6px}.pkc .row button{padding:12px;font-size:17px}.pkc .pkh{font-size:13px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.kb .pkc:not(.run){display:none}body.kb .pkc.run>*:not(.row){display:none}   /* клавиатура: кнопки скрыты; станок работает — Пауза / Стоп остаются */
+body.noai .card.ac{display:none}
+#pk-tb .pk-g.pkon .mu-ln,#pk-tb .pk-g.pkon .mu-ar{stroke-width:6px!important;animation:pkbl 1s steps(2) infinite}@keyframes pkbl{50%{opacity:.25}}
+.hd #pkb{font-size:14px}.hd #pkb.on{background:rgba(255,255,255,.45)}
 </style></head><body>
-<div class="hd"><b>Akrix Пульт</b><span class="m" id="hm"></span><span class="dot" id="dot" title="связь со станком"></span><button id="ins" hidden title="Значок на главный экран">📌</button><button id="mn" title="Станок / выйти">☰</button></div>
+<div class="hd"><b>Akrix Пульт</b><span class="m" id="hm"></span><span class="dot" id="dot" title="связь со станком"></span><button id="pkb" hidden title="Замер пачки / пульт">📐</button><button id="ins" hidden title="Значок на главный экран">📌</button><button id="mn" title="Станок / выйти">☰</button></div>
 <div class="sc" id="sc"></div>
 <script>
 const P={
@@ -74,6 +90,8 @@ const P={
       '<input id="pc-code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"><button class="big" onclick="P.pair()">Подключить</button>'+(this.err?'<div class="err">'+this.esc(this.err)+'</div>':'')+'</div>');return;}
     if(!this.pc){S.dataset.m='';if(put(S,'<div class="card ms"><div class="tt">Станок</div>'+(this.machines.length?this.machines.map(m=>'<button data-pc="'+this.esc(m)+'">'+this.esc(m)+'</button>').join(''):'<div class="in">Нет станков на связи — открой Drilling на компьютере у станка (Akrix Job подключён).</div>')+(this.err?'<div class="err">'+this.esc(this.err)+'</div>':'')+'</div>'))
       S.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{localStorage.setItem('pult_pc',b.dataset.pc);this.log=[];this.since=0;this.tick();});return;}
+    /* v1517 PKPH: Full Table отдаёт стол и поля — экран замера (📐 в шапке — пульт / замер) */
+    {const pb=document.getElementById('pkb');pb.hidden=!(st&&st.pk);pb.classList.toggle('on',!!(st&&st.pk&&this.pkm!=='off'));if(st&&st.pk&&this.pkm!=='off'){this.pkRender(st);return;}document.body.classList.remove('pkm','kb');if(S.dataset.m==='pk'){S.dataset.m='';S.style.height='';}}
     /* 23.11: главный экран — каркас один раз; поле ввода «Сказать помощнику» постоянное (голосовой ввод клавиатуры, выделение, клавиатура не прыгает) */
     if(S.dataset.m!=='main'){S.dataset.m='main';S._h=null;S.innerHTML='<div id="pv"></div><div class="card ac"><div id="pa"></div><div class="ib"><button class="mic" id="pm">🎤</button><input id="pi" placeholder="Сказать помощнику" autocomplete="off"><button class="go" id="pg">➤</button></div></div><div id="pe"></div>';
       const I=document.getElementById('pi');I.value=this.draft||'';
@@ -93,6 +111,7 @@ const P={
       if(st.op!==undefined&&this.me&&st.op!==this.me.id&&(st.ops||[]).some(o=>o.id===this.me.id))h+='<div class="me">Оператор станка: '+this.esc(st.opName||'—')+' · <button data-k="op" data-v="'+this.esc(this.me.id)+'">Я — '+this.esc(this.me.name)+'</button></div>';}
     h+='<div class="fb">'+this.esc(this.fb)+'</div></div>';
     const PV=document.getElementById('pv');if(put(PV,h))PV.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>this.send(b.dataset.k,b.dataset.v));
+    document.body.classList.toggle('noai',!(st&&st.aiOn));   /* v1517: помощник — по опции ⚙ Drilling «Помощник в пульте» */
     const ai=st&&st.ai||{};h='<div class="tt" style="font-size:16px">🤖 Помощник'+(ai.busy?' <span style="font-weight:400;color:#666">думает…</span>':'')+'</div><div class="lg" id="lg">'+
       this.log.slice(-30).map(m=>'<div class="mm '+this.esc(m.w)+'">'+(m.w==='ai'?'🤖 ':'')+this.esc(m.x)+'</div>').join('')+'</div>';
     if(ai.pend)h+='<div class="pp"><div class="w">'+this.esc(ai.pend.why)+'</div><div class="mt">смен X '+ai.pend.b.x+' → '+ai.pend.n.x+' · свёрл '+ai.pend.b.dr+' → '+ai.pend.n.dr+' · шпинделя '+ai.pend.b.sp+' → '+ai.pend.n.sp+'</div><div class="bt"><button data-k="ok">✓ Применить</button><button class="no" data-k="no">✗ Нет</button></div></div>';
@@ -101,6 +120,65 @@ const P={
     document.getElementById('pm').classList.toggle('on',!!this.rec);
     put(document.getElementById('pe'),this.err?'<div class="err">'+this.esc(this.err)+'</div>':'');}
 };
+/* ═══ [BLOCK] v1517 PKPH — замер пачки с телефона: стол укладки (как на экране ПК) сверху, поля «Габарит пачки» в 2 колонки (слева ↔, справа ↕), кнопки цикла ═══
+   Значение уходит на ПК при переходе в другое поле / Enter / уходе с поля (pkv); активное поле — pka (на ПК стрелка жирнее и моргает). Зум — щипком, двигать — пальцем, двойной тап — весь стол / к активной стрелке. */
+Object.assign(P,{pkm:'on',pkS:null,pkHs:'',pkV:null,pkV0:null,pkA:null,pkO:null,pkRs:'',
+  pkSend(k,v){const c={id:this.id(),k,v:v==null?'':String(v),stg:''};this.tick([c]);},
+  pkFit(){const S=document.getElementById('sc'),hd=document.querySelector('.hd'),vh=(window.visualViewport?visualViewport.height:innerHeight);S.style.height=Math.max(200,Math.round(vh-hd.offsetHeight))+'px';},
+  pkRender(st){const S=document.getElementById('sc'),pk=st.pk;document.body.classList.add('pkm');
+    if(S.dataset.m!=='pk'){S.dataset.m='pk';S._h=null;this.pkHs='';this.pkRs='';this.pkV=null;
+      const th=Math.max(140,Math.min(280,Math.round(innerHeight*0.3)));
+      S.innerHTML='<div class="pkt" id="pkt" style="height:'+th+'px"><div class="pke">стол…</div></div><div class="pkf" id="pkf"></div><div class="pkc" id="pkc"></div>';this.pkFit();this.pkTouch();}
+    if(pk.h!==this.pkHs){const h=pk.h;this.pkHs=h;this.pkSvg(pk).then(t=>{if(this.pkHs!==h||!t)return;const T=document.getElementById('pkt');if(!T)return;
+        const keep=this.pkV&&this.pkV0?{V:this.pkV.slice(),V0:this.pkV0.slice()}:null;T.innerHTML=t;const sv=T.querySelector('svg');if(!sv)return;
+        const b=sv.getAttribute('viewBox').split(/\s+/).map(Number),ar=T.clientHeight/T.clientWidth;this.pkT=b;this.pkV0=[b[0],b[1]-(b[2]*ar-b[3])/2,b[2],b[2]*ar];
+        if(keep&&keep.V0.join()===this.pkV0.join())this.pkV=keep.V;else{const w=Math.min(b[2],b[3]/ar);this.pkV=[b[0],b[1]+(b[3]-w*ar)/2,w,w*ar];const c=this.pkC();if(c.length)this.pkZ(1,...c);}   /* начало: стол по высоте окна, от левого края (или к активной стрелке) */
+        this.pkSet();this.pkHl();});}
+    const R=(pk.rows||[]).slice().sort((a,b)=>a.n-b.n),rs=R.map(r=>r.k+':'+r.n+':'+r.ax).join('|'),F=document.getElementById('pkf');
+    const ico={y:'<svg viewBox="0 0 24 14" width="20" height="12"><path d="M2 7h20" stroke="#0f766e" stroke-width="2.4"/><path d="M1 7l6-5v10zM23 7l-6-5v10z" fill="#14b8a6" stroke="#0f766e" stroke-width=".8"/></svg>',
+      x:'<svg viewBox="0 0 14 24" width="12" height="20"><path d="M7 2v20" stroke="#7c3aed" stroke-width="2.4"/><path d="M7 1l-5 6h10zM7 23l-5-6h10z" fill="#a78bfa" stroke="#6d28d9" stroke-width=".8"/></svg>'};
+    if(rs!==this.pkRs){this.pkRs=rs;const row=r=>'<div class="pkr" data-k="'+this.esc(r.k)+'"><b>'+r.n+'</b><input inputmode="decimal" enterkeyhint="next" autocomplete="off" data-k="'+this.esc(r.k)+'"><i>'+ico[r.ax==='x'?'x':'y']+'</i><span class="ok"></span></div>';
+      F.innerHTML=R.length?'<div class="cols"><div>'+R.filter(r=>r.ax!=='x').map(row).join('')+'</div><div>'+R.filter(r=>r.ax==='x').map(row).join('')+'</div></div>':'<div class="ph">нет замеров на этой укладке</div>';
+      F.querySelectorAll('input').forEach(I=>this.pkBind(I));}
+    R.forEach(r=>{const I=F.querySelector('input[data-k="'+CSS.escape(r.k)+'"]');if(!I)return;I.placeholder=r.ph||'';if(document.activeElement!==I&&I.value!==r.v)I.value=r.v;const o=I.closest('.pkr').querySelector('.ok');o.textContent=r.v?'✓':'';});
+    this.pkCtl(st);},
+  async pkSvg(pk){try{if(pk.zf==='r')return pk.z;const bin=atob(pk.z),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}catch(e){return '<div class="pke">стол не открылся: '+this.esc(e.message)+'</div>';}},
+  pkBind(I){const k=I.dataset.k,list=()=>[...document.querySelectorAll('#pkf .pkr')].sort((a,b)=>+a.querySelector('b').textContent-+b.querySelector('b').textContent).map(r=>r.querySelector('input'));
+    I.addEventListener('focus',()=>{document.body.classList.add('kb');clearTimeout(this._pkb);this.pkO=I.value;this.pkA=k;this.pkHl();this.pkSend('pka',k);setTimeout(()=>{try{I.select();}catch(e){}I.closest('.pkr').scrollIntoView({block:'nearest'});if(this.pkV&&this.pkV[2]<this.pkV0[2])this.pkZ(1,...this.pkC());},60);});
+    I.addEventListener('blur',()=>{const v=I.value.trim();if(v!==(this.pkO||'').trim())this.pkSend('pkv',JSON.stringify({k,v}));this.pkO=null;
+      this._pkb=setTimeout(()=>{const a=document.activeElement;if(!(a&&a.closest&&a.closest('#pkf'))){document.body.classList.remove('kb');this.pkA=null;this.pkHl();this.pkSend('pka','');}},120);});
+    I.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const L=list(),j=L.indexOf(I);if(L[j+1])L[j+1].focus();else I.blur();}});},
+  pkHl(){document.querySelectorAll('#pkf .pkr').forEach(r=>r.classList.toggle('act',r.dataset.k===this.pkA));const T=document.getElementById('pkt');if(!T)return;
+    T.querySelectorAll('.pk-g').forEach(g=>g.classList.toggle('pkon',!!this.pkA&&g.dataset.pk===this.pkA));},
+  pkC(){const T=document.getElementById('pkt'),g=this.pkA&&T&&T.querySelector('.pk-g[data-pk="'+CSS.escape(this.pkA)+'"]');if(!g)return [];try{const b=g.getBBox(),m=g.transform.baseVal.consolidate(),tx=m?m.matrix.e:0,ty=m?m.matrix.f:0;return [b.x+tx+b.width/2,b.y+ty+b.height/2];}catch(e){return [];}},
+  pkSet(){const sv=document.querySelector('#pkt svg');if(sv&&this.pkV)sv.setAttribute('viewBox',this.pkV.join(' '));},
+  pkZ(f,cx,cy){const T=document.getElementById('pkt'),V=this.pkV,V0=this.pkV0;if(!V||!V0)return;const ar=T.clientHeight/T.clientWidth,w=Math.min(V0[2],Math.max(V0[2]/8,V[2]/f)),h=w*ar;
+    cx=cx??V[0]+V[2]/2;cy=cy??V[1]+V[3]/2;this.pkV=[cx-w/2,cy-h/2,w,h];this.pkSet();},
+  pkTouch(){const T=document.getElementById('pkt'),PT=new Map();let dr=null,pd=null,lt=0;
+    const sp=e=>{const r=T.getBoundingClientRect(),V=this.pkV;return [V[0]+(e.clientX-r.left)/T.clientWidth*V[2],V[1]+(e.clientY-r.top)/T.clientHeight*V[3]];};
+    T.addEventListener('pointerdown',e=>{if(!this.pkV)return;T.setPointerCapture(e.pointerId);PT.set(e.pointerId,e);
+      if(PT.size===1){dr=[e.clientX,e.clientY,this.pkV[0],this.pkV[1]];const n=Date.now();if(n-lt<300){if(this.pkV[2]<this.pkV0[2]-0.5){this.pkV=this.pkV0.slice();this.pkSet();}else this.pkZ(2.5,...this.pkC());lt=0;}else lt=n;}
+      else{const [a,b]=[...PT.values()];pd=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);dr=null;}});
+    T.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,e);
+      if(PT.size===2&&pd){const [a,b]=[...PT.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);this.pkZ(d/pd,...sp({clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2}));pd=d;return;}
+      if(dr){const k=this.pkV[2]/T.clientWidth;this.pkV[0]=dr[2]-(e.clientX-dr[0])*k;this.pkV[1]=dr[3]-(e.clientY-dr[1])*k;this.pkSet();}});
+    const up=e=>{PT.delete(e.pointerId);if(PT.size<2)pd=null;if(!PT.size)dr=null;};T.addEventListener('pointerup',up);T.addEventListener('pointercancel',up);
+    T.addEventListener('wheel',e=>{e.preventDefault();this.pkZ(e.deltaY<0?1.25:0.8,...sp(e));},{passive:false});},
+  /* кнопки цикла — как на главном экране пульта (✓ шага: сверло / инструмент, Пуск, Пауза, Стоп); при клавиатуре скрыты */
+  pkCtl(st){const C=document.getElementById('pkc');if(!C)return;let h='<div class="pkh">'+this.esc(st.title||'')+(st.qn?' · этап '+st.qi+' из '+st.qn:'')+(st.phTxt?' · '+this.esc(st.phTxt):'')+'</div>';
+    if(st.can){const L=this.locked(),Pd=this.pend,dis=()=>L?' disabled':'',lab=(k,t)=>Pd&&Pd.k===k?(Pd.s==='send'?'⏳ отправка…':Pd.s==='cloud'?'⏳ станку…':Pd.s==='ok'?'✓ '+t:'✗ '+t):t;
+      if(st.can.step)h+='<button class="big st'+(L?' wait':'')+'" data-k="step" data-v="'+this.esc(st.step)+'"'+dis()+'>'+lab('step','✓ '+this.esc(st.stepLbl||''))+'</button>';
+      if(st.can.probe)h+='<button class="big st'+(L?' wait':'')+'" data-k="probe"'+dis()+'>'+lab('probe','Проба Z')+'</button>';
+      if(st.can.go)h+='<button class="big'+(L?' wait':'')+'" data-k="go"'+dis()+'>'+lab('go','▶ '+(st.ph==='hold'||st.ph==='pause'?'Продолжить':'Пуск'))+'</button>';
+      h+='<div class="row"><button class="pa'+(st.can.pause&&!L?'':' wait')+'" data-k="pause"'+(st.can.pause&&!L?'':' disabled')+'>'+lab('pause','❚❚ Пауза')+'</button><button class="sp'+(st.can.stop&&!L?'':' wait')+'" data-k="stop"'+(st.can.stop&&!L?'':' disabled')+'>'+lab('stop','■ Стоп')+'</button></div>';
+      if(Pd)h+='<div class="fb" style="color:'+(Pd.s==='fail'?'var(--r)':Pd.s==='ok'?'var(--g)':'var(--b)')+'">'+this.esc(Pd.lbl)+' — '+(Pd.s==='send'?'отправка…':Pd.s==='cloud'?'передано, ждём станок…':Pd.s==='ok'?'выполнено'+(Pd.m?': '+Pd.m:''):'не выполнено: '+(Pd.m||''))+'</div>';}
+    if(this.err)h+='<div class="err">'+this.esc(this.err)+'</div>';
+    C.classList.toggle('run',!!(st.can&&(st.can.pause||st.ph==='run')));if(C._h!==h){C._h=h;C.innerHTML=h;C.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>this.send(b.dataset.k,b.dataset.v));}}
+});
+document.getElementById('pkb').onclick=()=>{P.pkm=P.pkm==='off'?'on':'off';P.render();};
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(document.body.classList.contains('pkm')){P.pkFit();const a=document.activeElement;if(a&&a.closest&&a.closest('#pkf'))a.closest('.pkr').scrollIntoView({block:'nearest'});}});
+/* ═══ [/BLOCK] v1517 PKPH ═══ */
 document.getElementById('mn').onclick=e=>{const b=e.currentTarget;if(P.pc){localStorage.removeItem('pult_pc');P.st=null;P.render();P.tick();return;}if(!P.key)return;if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Отключить?';setTimeout(()=>{b.dataset.arm='';b.textContent='☰';},3000);return;}localStorage.removeItem('pult_key');b.dataset.arm='';b.textContent='☰';P.render();};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')P.tick();});
 P.render();P.loop();
