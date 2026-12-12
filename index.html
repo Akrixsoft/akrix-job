@@ -1644,13 +1644,13 @@ function orderCard(o, boss){
   </details>`;
 }
 /* ============ BLOCK: ORD2 (30.11) — карточка заказа руководителя под строкой реестра: без дубля шапки, без часов (план/факт ч, дефицит) ============ */
-function orderBodyBoss(o){ const oi=ORDERS.indexOf(o), st=orderStats(o);
+function orderBodyBoss(o, mid=''){ const oi=ORDERS.indexOf(o), st=orderStats(o);   // T-106: mid — блок перед «Закрыть заказ» (ПК: реестр заказа)
   const dls=DEADLINES.filter(d=>d.order===o.id).map(d=>{ const k=DEADLINES.indexOf(d), n=dayDiff(d.date), cls=n<0?'bad':n<=3?'warn':'n';
     return `<div class="obd"><span>${esc(d.label)}</span><input type="date" id="dl-${k}" value="${d.date}" data-act="dl" data-k="${k}">${chip(cls,dWhen(d.date))}</div>`; }).join('');
   const info=[o.master?'мастер '+esc(PEOPLE[o.master]||o.master):'', o.hard?'<b class="bad">! жёсткий срок</b>':'', `выполнено ${fmt0(st.done)} из ${fmt0(st.fund)} ₾`].filter(Boolean).join(' · ');
   return `<div class="obb"><div class="small mute">${info}</div>${dls}${vwBtn(o)}${taskGroups(o)}${vCompose(o)}
     ${UI.fold('Монтаж: список и заметки', `<div class="small mute">${o.mountAt?'Выехали '+o.mountAt:'Не выезжали'}</div>${vKitList(o,oi,true)}<div class="mnh">Заметки</div>${vNotes(o,oi,false)}`, false, `<span class="num">${kitTotals(o).n} поз. · ${o.notes.length} зам.</span>`)}
-    ${vFundSystem(o)}
+    ${vFundSystem(o)}${mid}
     <button class="btn ghost small ${S.closeAsk===o.id?'warnbtn':''}" data-act="orderClose" data-o="${oi}" style="margin-top:10px;width:100%">${S.closeAsk===o.id?'Точно закрыть? Нажми ещё раз':'Закрыть заказ — сдан, открыть к выплате'}</button></div>`; }
 const oName = o => `<b>${esc(o.client)}</b> · ${esc(o.product)}`;
 const oCode = o => `<span class="ocode num">${esc(o.id)}</span>`;
@@ -1672,7 +1672,8 @@ function vNewOrder(){ if(!S.newOrd) return ''; const n=S.newOrd, kinds=Object.ke
     <div class="cadd"><select id="no-m"><option value="">мастер — не назначен</option>${WORKERS.map(p=>`<option value="${p}">${esc(PEOPLE[p]||p)}</option>`).join('')}</select></div>
     <button class="btn pgo" data-act="newOrdSave">Создать заказ</button><button class="btn ghost" data-act="newOrdClose" style="width:100%;margin-top:8px">Отмена</button></div>`; }
 /* ===== END BLOCK: НОВЫЙ ЗАКАЗ ===== */
-function vBossOrders(){ return UI.h('Заказы')+`<button class="btn" data-act="newOrd" style="width:100%;margin-bottom:10px">+ Новый заказ</button>`+vFixHub()+(ORDERS.length?orderRegistry()+`<div class="olist" hidden>${[].map(o=>orderCard(o,true)).join('')}</div>`:UI.sec('',UI.note('Заказов в работе нет — нажми «+ Новый заказ».')))+vDoneOrders(); }
+function vBossOrders(){ if(pcOn()) return vPcOrders();   // T-106: ПК — таблица + карточка справа
+  return UI.h('Заказы')+`<button class="btn" data-act="newOrd" style="width:100%;margin-bottom:10px">+ Новый заказ</button>`+vFixHub()+(ORDERS.length?orderRegistry()+`<div class="olist" hidden>${[].map(o=>orderCard(o,true)).join('')}</div>`:UI.sec('',UI.note('Заказов в работе нет — нажми «+ Новый заказ».')))+vDoneOrders(); }
 /* реестр заказов: плотная таблица, тап — карточка заказа под строкой */
 function orderRegistry(){ const L=[...ORDERS].sort(byShip); let F=0;
   const rows=L.map(o=>{ const st=orderStats(o), cd=DEADLINES.find(d=>d.order===o.id&&d.scope==='ceh'), cs=cd?dlStatus(cd):null, op=S.openOrd===o.id; F+=st.fund;
@@ -1788,8 +1789,9 @@ function render(){
   const v={today:vToday,orders:vOrders,borders:vBossOrders,fund:vBossFund,staff:vBossStaff,norms:vBossNorms,tomorrow:vBossTomorrow,cal:vCal,mount:vMountTab,buy:vBuy,reg:vReg,cnc:vCnc}[S.tab];
   const tapeX={}; document.querySelectorAll('.ptape').forEach(x=>tapeX[x.id]=x.scrollLeft);
   const keep=Object.assign({}, render._keep||{}, formKeep());   // KEEP 29.11: введённое в поля (метка, имя…) переживает перерисовку от синхронизации
+  document.body.classList.toggle('pc', pcOn()); document.body.dataset.tab=S.settings?'settings':S.tab;   // T-106: ПК-раскладка руководителя
   document.getElementById('view').innerHTML=(S.settings?vSettings():v())+(S.role==='emp'?vStartPick():'')+(S.role==='boss'?vNewOrder():'');
-  formRestore(keep); if(render._keep&&Object.keys(render._keep).some(id=>document.getElementById(id))) render._keep=null;
+  pcAfter(); formRestore(keep); if(render._keep&&Object.keys(render._keep).some(id=>document.getElementById(id))) render._keep=null;
   stickTops(); document.querySelectorAll('.ptape').forEach(x=>{ if(tapeX[x.id]!=null) x.scrollLeft=tapeX[x.id]; });
   bindUnits(); bindPlan();
 }
@@ -2563,9 +2565,9 @@ function vFixes(oid, withClient){ const op=fixOpen(oid), dn=FIXES.filter(f=>f.or
 }
 /** завершённые: сданные заказы и заказы с выполненным монтажом — вернуться и дописать */
 function vDoneMounts(){ const q=(S.fixQ||'').toLowerCase(), act=new Set(mountList().map(x=>x.id));
-  const L=[...DONE].filter(d=>!act.has(d.id)).sort((a,b)=>a.date<b.date?1:-1).filter(d=>!q||(d.client+' '+d.product+' '+d.id).toLowerCase().includes(q));
+  const L=[...DONE].filter(d=>!act.has(d.id)).sort((a,b)=>a.date<b.date?1:-1).filter(d=>srchHit(d.client+' '+d.product+' '+d.id,q));   // T-106: общий поиск — номер с пробелом и без, раскладка
   const rows=L.slice(0,S.fixMore?200:15).map(d=>{ const n=FIXES.filter(f=>f.order===d.id).length; return `<button class="mdone" data-act="mountPick" data-o="${esc(d.id)}"><span><b>${esc(d.client)}</b> · ${esc(d.product)}<span class="small mute"> ${esc(d.id)}</span></span><span class="small mute num">${d.date?dShort(d.date):''}${n?' · 🔧'+n:''}</span></button>`; }).join('');
-  return UI.sec('', UI.fold('Завершённые', `<div class="cadd" style="margin-bottom:6px"><input id="fx-q" type="text" placeholder="поиск: клиент, изделие, №" value="${esc(S.fixQ||'')}"></div>${rows||UI.note('Ничего не нашлось')}${L.length>15&&!S.fixMore?`<button class="btn small ghost" data-act="fixMore">Показать все (${L.length})</button>`:''}`, S.doneMOpen, String(L.length))); }
+  return UI.sec('', UI.fold('Завершённые', `<div class="cadd" style="margin-bottom:6px">${srchBox('fx-q',S.fixQ,'клиент, изделие, №')}</div>${rows||UI.note('Ничего не нашлось')}${L.length>15&&!S.fixMore?`<button class="btn small ghost" data-act="fixMore">Показать все (${L.length})</button>`:''}`, S.doneMOpen, String(L.length))); }
 /** текущие: заказы с подготовкой/монтажом + сданные, где есть открытые доделки */
 function mountList(){ const a=mountOrders().map(o=>({id:o.id, client:o.client, o}));
   const ids=new Set(a.map(x=>x.id)); [...new Set(FIXES.filter(f=>f.st==='открыта').map(f=>f.order))].forEach(id=>{ if(!ids.has(id)){ const o=oById(id); a.push({id, client:oClient(id), o:o||null, fixOnly:true}); } }); return a; }
@@ -2748,13 +2750,22 @@ function vReg(){
   if(!RG.busy&&Date.now()-RG.t>60000) setTimeout(regLoad,0);
   if(!RG.d.reg) return UI.sec('Реестр', UI.note('Сервер Job ещё без реестра — нужно развернуть новую версию веб-приложения (BLOCK FIN2).'));
   const L=RG.d.reg||[], ST=RG.d.ST||[], f=(RG_V.find(x=>x[0]===RG.view)||[])[2]||(r=>(r.status||'')===RG.view.slice(2));
-  const rows=L.filter(f).sort(rgNewer), C=rows.filter(r=>r.inCalc), sm=k=>C.reduce((s,r)=>s+(+r[k]||0),0);
+  const rows=L.filter(f).filter(r=>srchHit(rgHay(r),RG.q)).sort(rgNewer), C=rows.filter(r=>r.inCalc), sm=k=>C.reduce((s,r)=>s+(+r[k]||0),0);   // T-106: поиск фильтрует при отрисовке (итоги — по найденным)
   const cnt=g=>L.filter(g).length, chips=RG_V.map(([k,n,g])=>`<button class="rgch ${RG.view===k?'on':''}" data-ract="view" data-v="${k}">${n} <b>${cnt(g)}</b></button>`).join('')
     +ST.map(s=>[s,cnt(r=>(r.status||'')===s)]).filter(x=>x[1]).map(([s,n])=>`<button class="rgch s ${RG.view==='s:'+s?'on':''}" data-ract="view" data-v="s:${esc(s)}">${esc(s)} <b>${n}</b></button>`).join('');
   const kp=`<div class="rgk">${[['Общая',sm('tot')],['Цех',sm('ceh')],['Поступило',sm('adv')+sm('pay')],['Остаток',sm('rest')]].map(([l,v],i)=>`<div class="${i===3&&v>0.5?'wr':''}"><span>${l}</span><b class="num">${fmt0(v)}</b></div>`).join('')}</div>`;
-  const card=r=>{ const op=!!RG.open[r.key], hot=r.status===RG_DONE&&r.rest>0.5, s=[r.client,r.name,r.ord,r.status].join(' ').toLowerCase();
-    const head=`<button class="rgh" data-ract="open" data-k="${esc(r.key)}"><span class="rgt"><b>${esc(r.client||'—')}</b> · ${esc(r.name||'')}<span class="small mute">${r.ord?' · '+esc(r.ord):''}${r.done?' · срок '+rgD(r.done):''}</span></span>
-      <span class="rgs"><span class="chip ${r.lock?'ok':'n'}">${esc(r.status||'без статуса')}${r.lock?' 🔒':''}</span><span class="num ${r.inCalc?'':'mute'}">${r.tot==null?'—':fmt0(r.tot)}</span><span class="num ${hot?'rgbad':''}">${r.rest==null?'':'ост. '+fmt0(r.rest)}</span></span></button>`;
+  const card=r=>rgCard(r,ST);
+  const q=!!String(RG.q||'').trim();   // T-106: при поиске свёрнутые группы раскрыты — найденное видно
+  return UI.sec('Реестр заказов', `<div class="rgchs">${chips}</div>${srchBox('reg-q',RG.q,'клиент, заказ, статус','rgq')}${kp}${pcOn()?'<div class="rgc rgth"><div class="rgh"><span class="rgt">Клиент · заказ</span><span class="rgs"><span>Статус</span><span class="pco">Срок</span><span class="num">Общая ₾</span><span class="num pco">Поступило ₾</span><span class="num">Остаток ₾</span></span></div></div>':''}<div class="rgls">${(()=>{ const emp=r=>r.tot==null&&!r.status&&!(r.E||[]).length&&!RG.open[r.key], fd=!/^(debt|s:)/.test(RG.view), dn=r=>fd&&r.status===RG_DONE, A=rows.filter(r=>!dn(r)&&!emp(r)), B=rows.filter(r=>!dn(r)&&emp(r)), Dn=rows.filter(dn);   // REG2 30.11: пустые — свёрнуты одной строкой; T-108: выполненные — свёрнутым блоком внизу (сразу закрыт, без моргания)
+      return (A.map(card).join('')||(!B.length&&!Dn.length?UI.note(q?'Ничего не найдено':'Нет заказов в этом виде'):''))+(B.length?UI.fold('Без статуса и сумм · '+B.length, B.map(card).join(''), q):'')
+        +(Dn.length?`<details class="fold rgdone" ${RG.doneOpen||q?'open':''}><summary>${svgChev}<span>Выполненные · ${Dn.length}</span><span class="fm"></span></summary><div class="fb rgdl">${Dn.map(card).join('')}</div></details>`:''); })()}</div>
+    <div class="small mute" style="margin-top:6px">серым — предварительно · ${RG.t?'обновлено '+new Date(RG.t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):''}${RG.err?' · ⚠ '+esc(RG.err):''}</div>`,
+    `<button class="btn ghost small" data-ract="reload" aria-label="Обновить">⟳</button>`)+(pcOn()?`<aside class="pcside" id="pcside">${UI.sec('',UI.note('Выберите строку реестра — карточка откроется здесь.'))}</aside>`:''); }
+/* T-106: карточка строки реестра — общая для «Реестра» и карточки заказа на ПК (force — раскрыта всегда) */
+const rgHay=r=>[r.client,r.name,r.ord,r.order,r.status].join(' ');
+function rgCard(r,ST,force){ const op=force||!!RG.open[r.key], hot=r.status===RG_DONE&&r.rest>0.5, s=[r.client,r.name,r.ord,r.status].join(' ').toLowerCase();
+    const head=`<button class="rgh" data-ract="open" data-k="${esc(r.key)}"><span class="rgt"><b>${esc(r.client||'—')}</b> · ${esc(r.name||'')}<span class="small mute">${r.ord?' · '+esc(r.ord):''}${r.done?'<span class="pcx"> · срок '+rgD(r.done)+'</span>':''}</span></span>
+      <span class="rgs"><span class="chip ${r.lock?'ok':'n'}">${esc(r.status||'без статуса')}${r.lock?' 🔒':''}</span><span class="pco num">${r.done?rgD(r.done):''}</span><span class="num ${r.inCalc?'':'mute'}">${r.tot==null?'—':fmt0(r.tot)}</span><span class="pco num ${r.inCalc?'':'mute'}">${r.inCalc?fmt0((+r.adv||0)+(+r.pay||0)):''}</span><span class="num ${hot?'rgbad':''}"><span class="pcx">${r.rest==null?'':'ост. '}</span>${r.rest==null?'':fmt0(r.rest)}</span></span></button>`;
     if(!op) return `<div class="rgc ${r.inCalc?'':'pre'}" data-s="${esc(s)}">${head}</div>`;
     const E=(r.E||[]).slice().sort((a,b)=>(a.date+a.at>b.date+b.at?1:-1)).map(e=>`<div class="rge"><span class="mute">${rgD(e.date)}</span><span>${esc(e.type)}${e.way?' · '+esc(e.way):''}${e.note?' <span class="mute">· '+esc(e.note)+'</span>':''}</span><b class="num">${fmt(e.sum)}</b><button class="btn ghost small" data-ract="del" data-id="${esc(e.id)}" aria-label="Удалить">✕</button></div>`).join('')||UI.note('Записей нет');
     const fx=r.fixed?`зафиксировано ${rgD(r.fixed)}${r.src==='ручн'?' · вручную':r.src==='авто'?' · первым поступлением':''}`:'предварительно — фиксируется первым поступлением';
@@ -2765,27 +2776,22 @@ function vReg(){
       <label class="small mute">Статус<select data-rst="${esc(r.key)}" ${r.lock?'disabled':''}><option value="">—</option>${(r.lock?[RG_DONE]:ST.filter(x=>x!==RG_DONE||!r.O.length)).map(x=>`<option ${r.status===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
       <div class="rgl">${E}</div>
       <div class="rga"><select data-rf="type">${['аванс','доплата','доп. работы','возврат','скидка'].map(x=>`<option>${x}</option>`).join('')}</select><input type="text" inputmode="decimal" data-rf="sum" placeholder="сумма ₾"><select data-rf="way"><option value="">способ</option><option>нал</option><option>банк</option><option>карта</option></select><button class="btn small" data-ract="pay" data-k="${esc(r.key)}">＋ Записать</button></div>
-    </div></div>`; };
-  return UI.sec('Реестр заказов', `<div class="rgchs">${chips}</div><input id="reg-q" class="rgq" placeholder="🔍 клиент, заказ, статус" value="${esc(RG.q)}">${kp}<div class="rgls">${(()=>{ const emp=r=>r.tot==null&&!r.status&&!(r.E||[]).length&&!RG.open[r.key], fd=!/^(debt|s:)/.test(RG.view), dn=r=>fd&&r.status===RG_DONE, A=rows.filter(r=>!dn(r)&&!emp(r)), B=rows.filter(r=>!dn(r)&&emp(r)), Dn=rows.filter(dn);   // REG2 30.11: пустые — свёрнуты одной строкой; T-108: выполненные — свёрнутым блоком внизу (сразу закрыт, без моргания)
-      return (A.map(card).join('')||(!B.length&&!Dn.length?UI.note('Нет заказов в этом виде'):''))+(B.length?UI.fold('Без статуса и сумм · '+B.length, B.map(card).join(''), false):'')
-        +(Dn.length?`<details class="fold rgdone" ${RG.doneOpen?'open':''}><summary>${svgChev}<span>Выполненные · ${Dn.length}</span><span class="fm"></span></summary><div class="fb rgdl">${Dn.map(card).join('')}</div></details>`:''); })()}</div>
-    <div class="small mute" style="margin-top:6px">серым — предварительно · ${RG.t?'обновлено '+new Date(RG.t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):''}${RG.err?' · ⚠ '+esc(RG.err):''}</div>`,
-    `<button class="btn ghost small" data-ract="reload" aria-label="Обновить">⟳</button>`); }
+    </div></div>`; }
 const rgRow=k=>(RG.d&&RG.d.reg||[]).find(r=>r.key===k);
 const rgNum=v=>{ const n=+String(v||'').replace(/\s/g,'').replace(',','.'); return isFinite(n)?n:NaN; };
 function rgWrite(action,body,msg){ return api(action,body).then(x=>{ toast(msg+(x&&x.fixed?' · зафиксировано: общая '+fmt0(x.fixed.total||0)+' / цех '+fmt0(x.fixed.ceh||0):'')); return regLoad(); }).catch(e=>toast('⚠ '+(e.message||e))); }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-ract]'); if(!b) return; const a=b.dataset.ract, k=b.dataset.k, r=k&&rgRow(k), box=b.closest('.rgc');
   if(a==='view'){ RG.view=b.dataset.v; render(); return; }
   if(a==='reload'){ regLoad(); toast('Реестр: обновляю'); return; }
-  if(a==='open'){ RG.open[k]=!RG.open[k]; render(); return; }
+  if(a==='open'){ const on=!RG.open[k]; if(pcOn()) RG.open={}; RG.open[k]=on; render(); return; }   // T-106: на ПК открыта одна карточка (справа)
   if(a==='del'){ if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.classList.add('warnbtn'); setTimeout(()=>{ b.dataset.arm=''; b.classList.remove('warnbtn'); },2500); return; } rgWrite('finDel',{id:b.dataset.id},'Запись удалена'); return; }
   if(!r||!box) return; const id={rk:r.key, project:r.project||'', order:r.order||'', client:r.client, name:r.name}, g=n=>box.querySelector(`[data-rf="${n}"]`);
   if(a==='pay'){ const s=rgNum(g('sum').value); if(!(s>0)){ g('sum').focus(); toast('Сумма?'); return; } rgWrite('finAdd',Object.assign({type:g('type').value, sum:s, way:g('way').value},id),'Записано: '+g('type').value+' '+fmt(s)+' ₾'); return; }
   if(a==='quote'){ const t=g('tot').value.trim(), c=g('ceh').value.trim(), tn=t===''?'':rgNum(t), cn=c===''?'':rgNum(c); if((t&&!(tn>0))||(c&&!(cn>0))){ toast('Сумма?'); return; } rgWrite('regSet',Object.assign({total:tn, ceh:cn},id),'Котировка сохранена'); return; } });
 document.addEventListener('change',e=>{ const s=e.target.closest('[data-rst]'); if(!s) return; const r=rgRow(s.dataset.rst); if(!r) return;
   rgWrite('regSet',{rk:r.key, project:r.project||'', order:r.order||'', client:r.client, name:r.name, status:s.value},'Статус: '+(s.value||'—')); });
-document.addEventListener('toggle',e=>{ const d=e.target; if(!d.matches||!d.matches('details.rgdone')) return; RG.doneOpen=d.open; try{ sessionStorage.setItem('akxRegDone',d.open?'1':''); }catch(x){} }, true);   // T-108
-document.addEventListener('input',e=>{ if(e.target.id!=='reg-q') return; RG.q=e.target.value; const q=RG.q.trim().toLowerCase(); document.querySelectorAll('.rgc').forEach(c=>c.hidden=!!q&&!c.dataset.s.includes(q)); });
+document.addEventListener('toggle',e=>{ const d=e.target; if(!d.matches||!d.matches('details.rgdone')||String(RG.q||'').trim()) return; RG.doneOpen=d.open; try{ sessionStorage.setItem('akxRegDone',d.open?'1':''); }catch(x){} }, true);   // T-108
+document.addEventListener('input',e=>{ if(e.target.id!=='reg-q') return; RG.q=e.target.value; srchRender('reg-q'); });   // T-106: фильтр сразу при вводе — список, группы и итоги перерисовываются
 (()=>{ const st=document.createElement('style'); st.textContent='.rgchs{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}.rgch{flex:none;font-size:12px;padding:4px 9px;border-radius:14px;border:1px solid var(--line);background:var(--tile);color:var(--ink)}.rgch b{color:var(--acc-text);margin-left:2px}.rgch.on{background:var(--acc-soft);border-color:var(--acc)}.rgch.s{background:var(--bg)}'
   +'.rgq{width:100%;box-sizing:border-box;margin-bottom:6px}.rgk{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}.rgk.sm{grid-template-columns:repeat(3,1fr);margin:6px 0}.rgk>div{background:var(--bg);border-radius:8px;padding:5px 7px;display:flex;flex-direction:column}.rgk span{font-size:11px;color:var(--mute)}.rgk b{font-size:14px}.rgk .wr{background:var(--bad-soft)}.rgk .wr b{color:var(--bad)}.rgk .ok{background:var(--ok-soft)}.rgk .ok b{color:var(--ok)}'
   +'.rgls,.rgdl{display:flex;flex-direction:column;gap:5px}.rgc{border:1px solid var(--line);border-radius:10px;background:var(--tile)}.rgc.pre .rgh .num{color:var(--grey);font-style:italic}.rgc.open{border:2px solid #C9A227}.rgc.open .rgh{background:#FFF7D1;border-radius:8px 8px 0 0}'
@@ -2794,6 +2800,87 @@ document.addEventListener('input',e=>{ if(e.target.id!=='reg-q') return; RG.q=e.
   +'.rge{display:grid;grid-template-columns:42px 1fr auto 34px;gap:6px;align-items:center;font-size:13px;border-bottom:1px dashed var(--line);padding:3px 0}.rga{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}.rga button{grid-column:span 2}.rgb select{width:100%}';
   document.head.appendChild(st); })();
 /* ===== END BLOCK: РЕЕСТР ===== */
+/* ============ BLOCK: T-106 ПОИСК (Дмитрий 12.12: «пусть сразу идёт фильтрация по полю») — фильтр при вводе, × очищает, Esc — тоже.
+   Совпадение: без регистра, ё = е, пробелы не важны («К 2111» = «к2111»), латиница-двойник (K2111 → К2111), набор в английской раскладке (rjcnz → костя). ============ */
+const SR_LAT={a:'а',b:'в',c:'с',e:'е',h:'н',k:'к',m:'м',o:'о',p:'р',t:'т',x:'х',y:'у'};
+const SR_KB="qwertyuiop[]asdfghjkl;'zxcvbnm,.`", SR_RU='йцукенгшщзхъфывапролджэячсмитьбюё';
+const srchN=s=>String(s??'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,'');
+const srchLat=s=>s.replace(/[a-z]/g,c=>SR_LAT[c]||c);
+const srchKb=s=>s.replace(/./g,c=>{ const i=SR_KB.indexOf(c); return i<0?c:SR_RU[i]; });
+function srchHit(hay,q){ const n=srchN(q); if(!n) return true; const h=srchN(hay);
+  return h.includes(n)||srchLat(h).includes(srchLat(n))||(/[a-z\[\];',.`]/.test(n)&&h.includes(srchN(srchKb(n)))); }
+const srchBox=(id,val,ph,cls='')=>`<span class="srch ${cls?'srch-'+cls:''}"><input id="${id}" ${cls?`class="${cls}"`:'type="text"'} enterkeyhint="search" autocomplete="off" placeholder="🔍 ${esc(ph)}" value="${esc(val||'')}"><button type="button" class="srx" data-srx="${id}" aria-label="Очистить поиск" ${val?'':'hidden'}>×</button></span>`;
+function srchRender(id){ const el=document.getElementById(id), pos=el?el.selectionStart:0; render(); const n=document.getElementById(id); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } }
+function srchClear(id){ const el=document.getElementById(id); if(!el) return; el.value=''; el.dispatchEvent(new Event('input',{bubbles:true})); }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-srx]'); if(b) srchClear(b.dataset.srx); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&e.target.closest&&e.target.closest('.srch')&&e.target.value) srchClear(e.target.id); });
+document.addEventListener('input',e=>{ if(e.target.id!=='ord-q') return; S.ordQ=e.target.value; srchRender('ord-q'); });
+/* ============ END BLOCK: T-106 ПОИСК ============ */
+/* ============ BLOCK: T-106 ПК-РАСКЛАДКА (макет утверждён Дмитрием 12.12) — руководитель, экран ≥ 1100 px: меню слева;
+   «Заказы» — таблица (цех готов · сдача · готово · фонд · общая · остаток · статус реестра) + карточка заказа справа (с поступлениями реестра);
+   «Реестр» — список столбцами + карточка справа. Остальные разделы — прежняя колонка по центру. Телефон не меняется. ============ */
+const PC_W=1100, pcOn=()=>S.role==='boss'&&window.innerWidth>=PC_W;
+let pcRz=0; window.addEventListener('resize',()=>{ clearTimeout(pcRz); pcRz=setTimeout(()=>{ if(render._r&&document.body.classList.contains('pc')!==pcOn()) render(); },200); });
+const pcReg=o=>(RG.d&&RG.d.reg||[]).find(r=>(r.O||[]).includes(o.id));
+const pcDate=d=>{ if(!d) return '<span class="mute">—</span>'; const n=dayDiff(d); return chip(n<0?'bad':n<=3?'warn':'n', dWhen(d)); };
+function vPcOrders(){ if(!RG.d&&!RG.busy) regLoad();
+  const q=S.ordQ||'', F=S.pcF||'work', all=[...ORDERS].sort(byShip), L=all.filter(o=>srchHit([o.client,o.product,o.id,PEOPLE[o.master]||''].join(' '),q)), fx=FIXES.filter(f=>f.st==='открыта').length;
+  const chips=[['work','В работе',all.length],['fix','Доделки',fx],['done','Выполненные',DONE.length]].map(([k,n,c])=>`<button class="rgch ${F===k?'on':''}" data-pc="f" data-v="${k}">${n} <b>${c}</b></button>`).join('');
+  const head=`<div class="pchead"><h1 class="ph">Заказы</h1><button class="btn" data-act="newOrd">+ Новый заказ</button>${F==='work'?srchBox('ord-q',q,'клиент, изделие, №'):''}<div class="rgchs">${chips}</div></div>`;
+  if(F==='fix'){ const k=S.fixHubOpen; S.fixHubOpen=true; const h=vFixHub(); S.fixHubOpen=k; return head+`<div class="pcone">${h}</div>`; }
+  if(F==='done') return head+`<div class="pcone">${vDoneOrders()||UI.sec('',UI.note('Выполненных нет'))}</div>`;
+  const seen=new Set(); let sF=0, sT=0, sR=0;
+  const rows=L.map(o=>{ const st=orderStats(o), r=pcReg(o), cd=DEADLINES.find(d=>d.order===o.id&&d.scope==='ceh'), sh=o.ship||o.done, fa=Math.round(st.fact); sF+=st.fund;
+    if(r&&!seen.has(r.key)){ seen.add(r.key); sT+=+r.tot||0; sR+=+r.rest||0; }
+    const multi=r&&(r.O||[]).length>1?` <span class="mute small" title="Один расчёт на заказы: ${esc(r.O.join(', '))}">×${r.O.length}</span>`:'';
+    return `<tr class="${S.openOrd===o.id?'sel':''}" data-pc="o" data-o="${esc(o.id)}"><td class="pcl"><b>${esc(o.client)}</b> <span class="mute small">${esc(o.product)} · ${esc(o.id)}</span>${o.hard?' <span class="t1f" title="Жёсткий срок">!</span>':''}</td>
+      <td>${pcDate(cd&&cd.date)}</td><td>${pcDate(sh)}</td><td><span class="pcbar"><i style="width:${Math.max(0,Math.min(100,fa))}%"></i></span><span class="num">${fa}%</span></td>
+      <td class="r num">${fmt0(st.fund)}</td><td class="r num">${r&&r.tot!=null?fmt0(r.tot):'—'}${multi}</td><td class="r num ${r&&r.rest>0.5?'bad':''}">${r&&r.rest!=null?fmt0(r.rest):'—'}</td>
+      <td>${r?`<span class="chip ${r.lock?'ok':'n'} pcst" title="${esc(r.status||'')}">${esc(r.status||'—')}</span>`:`<span class="mute small">${RG.d?'нет в реестре':'…'}</span>`}</td></tr>`; }).join('');
+  const o=L.find(x=>x.id===S.openOrd);
+  let side=UI.sec('', UI.note(L.length?'Выберите заказ в таблице — карточка откроется здесь.':'Нет заказов.'));
+  if(o){ const st=orderStats(o), r=pcReg(o), ST=RG.d&&RG.d.ST||[];
+    const kp=`<div class="rgk"><div><span>Фонд</span><b class="num">${fmt0(st.fund)}</b></div><div><span>Выполнено</span><b class="num">${fmt0(st.done)}</b></div><div><span>Общая</span><b class="num">${r&&r.tot!=null?fmt0(r.tot):'—'}</b></div><div class="${r&&r.rest>0.5?'wr':''}"><span>Остаток</span><b class="num">${r&&r.rest!=null?fmt0(r.rest):'—'}</b></div></div>`;
+    const reg=r?UI.fold('Реестр · поступления', `<div class="pcreg">${rgCard(r,ST,true)}</div>`, true, `<span class="chip ${r.lock?'ok':'n'}">${esc(r.status||'—')}</span>`):'';
+    side=`<section class="tile w pccard"><div><div class="pcttl">${esc(o.client)} · ${esc(o.product)}</div><div class="small mute">${esc(o.id)} · система ${o.sys==='pct'?'%':'м²'}</div></div>${kp}${orderBodyBoss(o,reg)}</section>`; }
+  return head+`<div class="pcgrid"><div class="tile w pctw"><table class="pct"><thead><tr><th>Заказ</th><th>Цех готов</th><th>Сдача</th><th>Готово</th><th class="r">Фонд ₾</th><th class="r">Общая ₾</th><th class="r">Остаток ₾</th><th>Статус</th></tr></thead>
+    <tbody>${rows||`<tr><td colspan="8" class="mute">${q?'Ничего не найдено':'Заказов в работе нет — нажми «+ Новый заказ».'}</td></tr>`}</tbody>
+    ${L.length?`<tfoot><tr><td>${L.length} в работе</td><td></td><td></td><td></td><td class="r num">${fmt0(sF)}</td><td class="r num">${fmt0(sT)}</td><td class="r num ${sR>0.5?'bad':''}">${fmt0(sR)}</td><td></td></tr></tfoot>`:''}</table></div><aside class="pcside">${side}</aside></div>`; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-pc]'); if(!b) return;
+  if(b.dataset.pc==='o'){ S.openOrd=b.dataset.o; S.closeAsk=null; render(); }
+  if(b.dataset.pc==='f'){ S.pcF=b.dataset.v; render(); } });
+/* после отрисовки «Реестра»: открытая карточка переезжает в правую колонку (обработчики реестра ищут ближайший .rgc — обёртка той же разметки) */
+function pcAfter(){ if(!document.body.classList.contains('pc')) return;
+  const side=document.getElementById('pcside'), c=document.querySelector('.rgls .rgc.open'); if(!side||!c) return;
+  const b=c.querySelector('.rgb'), r=rgRow(c.dataset.k); if(!b||!r) return;
+  side.innerHTML=`<section class="tile w"><div class="rgc open pcard" data-k="${esc(r.key)}"><div class="pcttl">${esc(r.client||'—')} · ${esc(r.name||'')}</div><div class="small mute">${esc(r.ord||'')}${r.done?' · срок '+rgD(r.done):''}</div></div></section>`;
+  side.querySelector('.pcard').appendChild(b); c.classList.add('sel'); }
+(()=>{ const st=document.createElement('style'); st.textContent=[
+ '.srch{position:relative;display:inline-flex;align-items:center}.srch input{flex:1;min-width:0;padding-right:30px}.srx{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:20px;line-height:1;color:var(--mute);width:26px;height:26px;padding:0}',
+ '.srch.srch-rgq{display:flex;margin-bottom:6px}.srch .rgq{margin:0}.cadd .srch{flex:1;display:flex}.pco{display:none}',
+ 'body.pc{padding:16px 20px 24px 230px}body.pc .app{max-width:none}body.pc #view{max-width:520px;margin:0 auto}',
+ 'body.pc[data-tab=borders] #view,body.pc[data-tab=reg] #view{max-width:1560px;margin:0}',
+ 'body.pc .top{position:fixed;left:0;top:0;width:210px;flex-direction:column;align-items:stretch;gap:10px;padding:16px 12px 10px;margin:0;z-index:6;background:var(--tile);border-right:1px solid var(--line)}',
+ 'body.pc #roleseg{margin:0}body.pc #roleseg button{flex:1;padding:6px 4px}body.pc #gearslot{position:absolute;right:10px;top:12px}body.pc .who{max-width:150px}',
+ 'body.pc .tabs{left:0;top:0;bottom:0;right:auto;width:210px;border-top:0;border-right:1px solid var(--line);padding:132px 12px 16px;display:block}',
+ 'body.pc .tabs nav{flex-direction:column;max-width:none;gap:2px}body.pc .tabs button{flex:none;flex-direction:row;justify-content:flex-start;gap:10px;min-height:40px;padding:8px 10px;font-size:14px;font-weight:500;position:relative}',
+ 'body.pc .tabs button[aria-current="true"]{background:var(--acc-soft);color:var(--acc-ink)}body.pc .tabs button:hover{background:var(--bg)}',
+ '.pchead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.pchead .ph{margin:0 6px 0 0}.pchead .btn{min-height:40px;padding:8px 16px}.pchead .srch{width:280px}.pchead .srch input{width:100%;padding:8px 30px 8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--tile)}.pchead .rgchs{margin:0;padding:0}',
+ '.pcgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}.pcgrid>.pctw{grid-column:1}.pcgrid>.pcside{grid-column:2}.pcone{max-width:760px}',
+ '.pcside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;border-radius:16px}.pcttl{font-size:17px;font-weight:700;color:var(--ink)}.pccard .rgk{margin:4px 0 0}',
+ '.pctw{padding:0;overflow-x:auto}table.pct{width:100%;border-collapse:collapse;font-size:14px}.pct th{font-size:12px;font-weight:500;color:var(--mute);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}',
+ '.pct td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}.pct .r{text-align:right}.pct tbody tr{cursor:pointer}.pct tbody tr:hover{background:#fafbfc}.pct tr.sel{background:#fffaea;box-shadow:inset 3px 0 0 var(--acc)}',
+ '.pct tfoot td{font-weight:700;background:#fafbfc;border-bottom:0}.pct .bad{color:var(--bad);font-weight:600}.pcl{max-width:300px;overflow:hidden;text-overflow:ellipsis}',
+ '.pcbar{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--bg);overflow:hidden;vertical-align:middle;margin-right:6px}.pcbar i{display:block;height:100%;background:var(--ok)}.pcst{max-width:130px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle}',
+ '.pcreg .rgh{display:none}.pcreg .rgc{border:0}.pcreg .rgb{background:none;padding:0}',
+ 'body.pc[data-tab=borders] #view{display:block}body.pc[data-tab=reg] #view{grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}body.pc[data-tab=reg] #view>section:first-child{grid-column:1;min-width:0}body.pc[data-tab=reg] #view>.pcside{grid-column:2;grid-row:1}',
+ 'body.pc .rgchs{flex-wrap:wrap;overflow:visible}body.pc .rgk>div{padding:9px 12px}body.pc .rgk b{font-size:20px}body.pc .rgk span{font-size:12.5px}body.pc .pcx{display:none}body.pc .pco{display:inline}',
+ 'body.pc .rgls .rgh,body.pc .rgth .rgh{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}body.pc .rgs{display:grid;grid-template-columns:150px 60px 90px 100px 90px;gap:10px;justify-items:end}body.pc .rgs>:first-child{justify-self:start;max-width:150px;overflow:hidden;text-overflow:ellipsis}',
+ '.rgth{border:0!important;background:none!important}.rgth .rgh{font-size:12px;color:var(--mute);cursor:default;padding-top:2px;padding-bottom:2px}',
+ 'body.pc .rgls .rgc.open{border:1px solid var(--line)}body.pc .rgls .rgc.sel .rgh{background:#fffaea;box-shadow:inset 3px 0 0 var(--acc);border-radius:10px}',
+ '.pcard{border:0!important}.pcard .rgb{background:none;padding:8px 0 0}'].join('');
+ document.head.appendChild(st); })();
+/* ============ END BLOCK: T-106 ПК-РАСКЛАДКА ============ */
 /* ============ BLOCK: СТАНОК — учёт работы станка: кто что сделал, время, эффективность, нормы (руководитель / администратор; Дмитрий 21.11.2026, договор job/TO_JOB_cnc.md) ============
    Данные — сервер cncStat (лист «Журнал станка», пишет Drilling через cncLog). Всё считается здесь, ничего не хранится: грузится ≥ 30 дней (для норм), период и фильтры — на клиенте.
    Часы станка / простой — по событиям 'run' (программа); установки — по 'setup'; нет таких событий — по деталям 'part'. Время детали = runSec + setupSec (нет — dur).
@@ -3205,7 +3292,7 @@ function buyDD(show){ const dd=document.getElementById('buy-dd'), el=document.ge
   dd.innerHTML=L.map(n=>`<button type="button" data-act="buyPick" data-n="${esc(n)}">${esc(n)}</button>`).join(''); dd.hidden=!L.length; }
 document.addEventListener('focusin',e=>{ if(e.target.id==='buy-n') buyDD(true); });
 document.addEventListener('input',e=>{ if(e.target.id==='buy-n') buyDD(true);
-  if(e.target.id==='fx-q'){ S.fixQ=e.target.value; S.doneMOpen=true; const pos=e.target.selectionStart; render(); const el=document.getElementById('fx-q'); if(el){ el.focus(); el.setSelectionRange(pos,pos); } } });
+  if(e.target.id==='fx-q'){ S.fixQ=e.target.value; S.doneMOpen=true; srchRender('fx-q'); } });
 document.addEventListener('focusout',e=>{ if(e.target.id==='buy-n') setTimeout(()=>{ if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#buy-dd')) return; buyDD(false); },150); });
 document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.classList&&d.classList.contains('dli')){ if(d.open) S.dliOpen=d.dataset.op; else if(S.dliOpen===d.dataset.op) S.dliOpen=null; } },true);   // помнить раскрытую операцию «Сделано» между перерисовками
 document.addEventListener('pointerdown',e=>{ if(e.target.closest&&e.target.closest('#buy-dd')) e.preventDefault(); });   // не терять фокус при выборе
