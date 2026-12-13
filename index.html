@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Akrix Job</title>
+<link rel="manifest" href="job.webmanifest"><link rel="icon" href="job-192.png"><meta name="theme-color" content="#141a1f">   <!-- T-109: установка на компьютер (Chrome / Edge) -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -2175,6 +2176,29 @@ function vAndroid(){ if(AND) return ''; const c=S.pairCode;
     <div class="${AND?'':'grid2'}">${AND?'':'<button class="btn ghost" data-act="apkGet">Скачать APK</button>'}<button class="btn" data-act="pairCode" ${AND?'style="width:100%"':''}>${c?'Новый код':'Получить код'}</button></div>
     ${c?`<div class="pcode num">${c.slice(0,3)} ${c.slice(3)}</div><div class="small mute" style="text-align:center">Введи код в приложении · действует 10 минут</div>`:''}`, S.andOpen||!!c, '')); }
 /* ===== END BLOCK: ANDROID ===== */
+/* ===== BLOCK: T-109 JOB НА КОМПЬЮТЕРЕ — вход по коду в браузере, установка как приложение (Chrome / Edge), выход. Код — тот же, что для Android (pairCode → pair). ===== */
+let PWA_EV=null; window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); PWA_EV=e; if(S&&S.settings) render(); });
+const PWA_ON=()=>window.matchMedia&&matchMedia('(display-mode: standalone)').matches;
+if(!(TG&&TG.initData)&&!AND&&'serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('job-sw.js').catch(()=>{});
+function vCodeLogin(){ return UI.sec('Akrix Job · вход на компьютере', `<div class="small" style="margin-bottom:8px">1. На телефоне в Telegram откройте <b>Akrix Job</b> → ⚙ Настройки → «💻 Job на компьютере» → «Получить код».<br>2. Введите код здесь — действует 10 минут.</div>
+  <div class="cadd"><input id="pc-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" style="font-size:22px;letter-spacing:.1em;text-align:center"><button class="btn" id="pc-go">Войти</button></div>
+  <div class="small bad" id="pc-err" style="min-height:1.4em;margin-top:6px"></div>${UI.note(`Или откройте приложение через бота <b>@${BOT}</b> в Telegram.`)}`); }
+function pcLogin(){ const i=document.getElementById('pc-code'), er=document.getElementById('pc-err'), b=document.getElementById('pc-go'); if(!i) return; const c=i.value.replace(/\D/g,'');
+  if(c.length!==6){ er.textContent='Нужен код из 6 цифр'; i.focus(); return; } b.disabled=true; er.textContent='';
+  fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'pair',code:c})}).then(r=>r.json()).then(r=>{ const d=r&&r.data||{};
+    if(r&&r.ok&&d.key){ try{ localStorage.setItem('akrixKey',d.key); }catch(e){} location.replace(location.pathname); return; }
+    er.textContent=d.error||(r&&r.error)||'Код не подошёл'; b.disabled=false; }).catch(()=>{ er.textContent='Нет связи с сервером'; b.disabled=false; }); }
+document.addEventListener('click',e=>{ if(e.target.id==='pc-go') pcLogin(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='pc-code') pcLogin(); });
+function vPcInstall(){ if(AND) return ''; const inTg=!!(TG&&TG.initData), c=S.pairCode;
+  if(inTg) return UI.sec('', UI.fold('💻 Job на компьютере', `<div class="small" style="margin-bottom:8px">На компьютере откройте в Chrome или Edge <b>akrixsoft.github.io/akrix-job</b>, нажмите «Получить код» и введите код там. Затем в браузере — «Установить приложение».</div>
+    <button class="btn" data-act="pairCode" style="width:100%">${c?'Новый код':'Получить код'}</button>${c?`<div class="pcode num">${c.slice(0,3)} ${c.slice(3)}</div><div class="small mute" style="text-align:center">Введи код на компьютере · действует 10 минут</div>`:''}`, !!c, ''));
+  return UI.sec('💻 Этот компьютер', `${PWA_ON()?UI.note('Job установлен как приложение.'):PWA_EV?'<button class="btn" data-act="pwaInst" style="width:100%;margin-bottom:8px">⬇ Установить Job как приложение</button>':UI.note('Установить: меню браузера ⋮ → «Установить Akrix Job» (Chrome) или «Приложения → Установить» (Edge).')}
+    <button class="btn ghost" data-act="pcOut" style="width:100%;margin-top:8px">${S.pcOutAsk?'Точно выйти? Нажми ещё раз':'Выйти на этом компьютере'}</button>`); }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-act="pwaInst"],[data-act="pcOut"]'); if(!b) return; e.stopPropagation();
+  if(b.dataset.act==='pwaInst'&&PWA_EV){ PWA_EV.prompt(); PWA_EV.userChoice.finally(()=>{ PWA_EV=null; render(); }); return; }
+  if(b.dataset.act==='pcOut'){ if(!S.pcOutAsk){ S.pcOutAsk=true; render(); return; } try{ localStorage.removeItem('akrixKey'); }catch(x){} location.replace(location.pathname); } },true);
+/* ===== END BLOCK: T-109 JOB НА КОМПЬЮТЕРЕ ===== */
 /* ===== BLOCK: STAFF — доступ сотрудников: добавить человека, роль, выключить доступ (Дмитрий 23.11.2026) =====
    «Люди» → «👤 Доступ сотрудников». Новый человек: имя + Telegram (ник или числовой ID) + роль → строка в листе «Сотрудники»; он открывает бота → Akrix Job — и входит.
    Список — с сервера (staffAll) при раскрытии; выключить доступ — со второго нажатия. */
@@ -2235,7 +2259,7 @@ function pultOpen(b){ const go=u=>{ if(TG&&TG.openLink&&TG.initData) TG.openLink
   if(b) b.disabled=true; api('pairCode').then(r=>go(PULT_URL+'#code='+r.code)).catch(e=>{ if(b) b.disabled=false; fail(e); }); }
 /* ===== END BLOCK: ЯРЛЫКИ ===== */
 /* настройки — отдельный экран по ⚙ в шапке: уведомления бота и подключение телефона, чтобы не мешали в разделах */
-function vSettings(){ return `<button class="btn small ghost" data-act="settings" style="margin-bottom:8px">← Назад</button>`+UI.h('Настройки')+(IS_BOSS?vNotifySet():vNotifyEmp())+vShortcuts()+vAndroid()+`<div class="small mute" style="margin:10px 2px">Сборка ${new Date(+BUILD*1000).toLocaleString('ru-RU',{timeZone:'Asia/Tbilisi',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>`; }   /* BUILDSHOW 30.11: видно, какая версия открыта */
+function vSettings(){ return `<button class="btn small ghost" data-act="settings" style="margin-bottom:8px">← Назад</button>`+UI.h('Настройки')+(IS_BOSS?vNotifySet():vNotifyEmp())+vShortcuts()+vAndroid()+vPcInstall()+`<div class="small mute" style="margin:10px 2px">Сборка ${new Date(+BUILD*1000).toLocaleString('ru-RU',{timeZone:'Asia/Tbilisi',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>`; }   /* BUILDSHOW 30.11: видно, какая версия открыта */
 function vNotifyEmp(){ return UI.sec('', UI.fold('Мои уведомления', `<div class="nlist">${empRows()}</div>`+UI.note('Сними галку — бот перестанет присылать это сообщение. Вне смены всё приходит беззвучно.'), S.nsetOpen, `<span class="small mute num">${Object.keys(ETYPES).length-MYOFF.length} из ${Object.keys(ETYPES).length}</span>`)); }
 function vBossStaff(){
   if(pcOn()) return vPcStaff();   // T-109: ПК — таблица + карточка справа
@@ -3412,7 +3436,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1796084036';
+const BUILD='1797147664';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
@@ -3432,7 +3456,7 @@ function start(){
     TG.onEvent&&TG.onEvent('deactivated', ()=>{ if(Date.now()-pick<120000) return; try{ TG.close(); }catch(e){} });
   }catch(e){} }
   /* ===== END BLOCK: ОДНА КОПИЯ ===== */
-  if(!window.MOCK_API&&(!API_URL||(!(TG&&TG.initData) && !window.DEV_INIT && !KEY))){ document.getElementById('view').innerHTML=UI.sec('Akrix Job', UI.note(`Откройте приложение через бота <b>@${BOT}</b> в Telegram — кнопка «Akrix Job» внизу чата.`)); return; }
+  if(!window.MOCK_API&&(!API_URL||(!(TG&&TG.initData) && !window.DEV_INIT && !KEY))){ document.getElementById('view').innerHTML=vCodeLogin(); return; }   // T-109: в браузере компьютера — вход по коду из Telegram
   document.getElementById('view').innerHTML=UI.sec('', UI.note('Загрузка…'));
   { const c=window.MOCK_API&&!window.BOOT_CACHE_TEST?null:bootLoad(); if(c){ try{ applyBoot(c.D, true); }catch(e){ console.warn('boot cache', e); ORDERS=[]; ME=''; } } }   /* BOOT-CACHE: копия — сразу */
   reload(); checkUpdate(); hsInit();

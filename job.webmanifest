@@ -1,0 +1,2 @@
+{ "name": "Akrix Job", "short_name": "Akrix Job", "start_url": "./index.html", "scope": "./", "display": "standalone", "background_color": "#eef0f3", "theme_color": "#141a1f",
+  "icons": [ { "src": "job-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "job-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" } ] }
