@@ -1789,7 +1789,7 @@ function render(){
   const v={today:vToday,orders:vOrders,borders:vBossOrders,fund:vBossFund,staff:vBossStaff,norms:vBossNorms,tomorrow:vBossTomorrow,cal:vCal,mount:vMountTab,buy:vBuy,reg:vReg,cnc:vCnc}[S.tab];
   const tapeX={}; document.querySelectorAll('.ptape').forEach(x=>tapeX[x.id]=x.scrollLeft);
   const keep=Object.assign({}, render._keep||{}, formKeep());   // KEEP 29.11: введённое в поля (метка, имя…) переживает перерисовку от синхронизации
-  document.body.classList.toggle('pc', pcOn()); document.body.dataset.tab=S.settings?'settings':S.tab;   // T-106: ПК-раскладка руководителя
+  document.body.classList.toggle('pc', pcOn()); document.body.dataset.pctab=S.settings?'settings':S.tab;   /* не data-tab: его ищет обработчик вкладок через closest('[data-tab]') */   // T-106: ПК-раскладка руководителя
   document.getElementById('view').innerHTML=(S.settings?vSettings():v())+(S.role==='emp'?vStartPick():'')+(S.role==='boss'?vNewOrder():'');
   pcAfter(); formRestore(keep); if(render._keep&&Object.keys(render._keep).some(id=>document.getElementById(id))) render._keep=null;
   stickTops(); document.querySelectorAll('.ptape').forEach(x=>{ if(tapeX[x.id]!=null) x.scrollLeft=tapeX[x.id]; });
@@ -2238,6 +2238,7 @@ function pultOpen(b){ const go=u=>{ if(TG&&TG.openLink&&TG.initData) TG.openLink
 function vSettings(){ return `<button class="btn small ghost" data-act="settings" style="margin-bottom:8px">← Назад</button>`+UI.h('Настройки')+(IS_BOSS?vNotifySet():vNotifyEmp())+vShortcuts()+vAndroid()+`<div class="small mute" style="margin:10px 2px">Сборка ${new Date(+BUILD*1000).toLocaleString('ru-RU',{timeZone:'Asia/Tbilisi',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>`; }   /* BUILDSHOW 30.11: видно, какая версия открыта */
 function vNotifyEmp(){ return UI.sec('', UI.fold('Мои уведомления', `<div class="nlist">${empRows()}</div>`+UI.note('Сними галку — бот перестанет присылать это сообщение. Вне смены всё приходит беззвучно.'), S.nsetOpen, `<span class="small mute num">${Object.keys(ETYPES).length-MYOFF.length} из ${Object.keys(ETYPES).length}</span>`)); }
 function vBossStaff(){
+  if(pcOn()) return vPcStaff();   // T-109: ПК — таблица + карточка справа
   if(S.skills) return vSkills();
   if(S.rep) return vReport();
   if(S.person&&PEOPLE[S.person]) return vPersonCard(S.person);
@@ -2849,6 +2850,27 @@ function vPcOrders(){ if(!RG.d&&!RG.busy) regLoad();
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-pc]'); if(!b) return;
   if(b.dataset.pc==='o'){ S.openOrd=b.dataset.o; S.closeAsk=null; render(); }
   if(b.dataset.pc==='f'){ S.pcF=b.dataset.v; render(); } });
+/* ===== T-109 этап 2 «Люди» (макет утверждён Дмитрием 13.12): переключатели Сотрудники · Ведомости · Отчёты · Доступ · Навыки — слева на всю ширину; карточка сотрудника — справа ===== */
+function vPcStaff(){ const F=S.pcS||'ppl', live=staffOrder().filter(p=>WORKERS.includes(p));
+  const chips=[['ppl','Сотрудники',live.length],['st','Ведомости',''],['rep','Отчёты',REPS.length],['acc','Доступ',''],['sk','Навыки','']].map(([k,n,c])=>`<button class="rgch ${F===k?'on':''}" data-pc="s" data-v="${k}">${n}${c!==''?` <b>${c}</b>`:''}</button>`).join('');
+  const left=F==='st'?vStatementDocs():F==='rep'?(S.rep?vReport():vReportsList()):F==='acc'?vStaffAccess():F==='sk'?vSkills():pcStaffTable();
+  const side=S.person&&PEOPLE[S.person]?`<section class="tile w pccard">${vPersonCard(S.person)}</section>`:UI.sec('', UI.note('Выберите сотрудника в таблице — карточка откроется здесь.'));
+  return `<div class="pchead"><h1 class="ph">Люди</h1><div class="rgchs">${chips}</div></div>${vPayRequests()}<div class="pcgrid"><div class="pcleft">${left}</div><aside class="pcside">${side}</aside></div>`; }
+function pcStaffTable(){ const from=weekStart(), e=earnedBy(from), hh=hoursBy(from), t0=iso(TODAY), ppl=staffOrder(); let T=[0,0,0,0];
+  const row=p=>{ const ea=e[p]||0, h=hh[p]||0, perH=h?ea/h:0, m=money(p), fl=flagsOf(p).length, sh=SHIFTS.filter(r=>d10(r[0])===t0&&String(r[1])===p).pop(), on=sh&&!sh[3];
+    T=[T[0]+h,T[1]+ea,T[2]+m.toPay,T[3]+m.open];
+    return `<tr class="${S.person===p?'sel':''}" data-act="person" data-p="${esc(p)}"><td class="pcl"><b>${esc(PEOPLE[p])}</b>${sh?` <i class="dot ${on?'on':''}" title="${on?'на смене':'ушёл'}"></i>`:''}${fl?` <span class="t1f" title="флаги">⚑${fl}</span>`:''}</td><td class="mute">${esc(ROLE[p]||'сотрудник')}</td>
+      <td class="r num">${h?fmt(h):'—'}</td><td class="r num ${h?(perH>=RATE_H?'good':perH>=RATE_H*0.6?'':'bad'):''}">${h?fmt(perH):'—'}</td><td class="r num">${fmt0(ea)}</td><td class="r num ${m.toPay>0.5?'good':''}">${fmt0(m.toPay)}</td><td class="r num mute">${fmt0(m.open)}</td></tr>`; };
+  const live=ppl.filter(p=>WORKERS.includes(p)), dead=ppl.filter(p=>!WORKERS.includes(p));   /* выключенные — в конце, свёрнуты; в «Итого» входят всегда (как в телефоне) */
+  const rows=live.map(row).join('')+(dead.length?`<tr data-act="sDead"><td colspan="7" class="mute">${S.sDead?'▾':'▸'} 👻 Выключенные · ${dead.length}</td></tr>${S.sDead?dead.map(row).join(''):(dead.forEach(row),'')}`:'');
+  const th=(k,n,r)=>`<th class="${r?'r':''}"><button class="lnk" data-act="sSort" data-k="${k}">${n}${(S.sSort||'name')===k?' ▾':''}</button></th>`;
+  return `<div class="tile w pctw"><table class="pct"><thead><tr>${th('name','Сотрудник')}<th>Роль</th>${th('h','ч нед',1)}${th('ph','₾/ч',1)}<th class="r">заработал нед ₾</th>${th('pay','к выплате ₾',1)}${th('open','в работе ₾',1)}</tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><td>Итого</td><td></td><td class="r num">${fmt(T[0])}</td><td></td><td class="r num">${fmt0(T[1])}</td><td class="r num">${fmt0(T[2])}</td><td class="r num">${fmt0(T[3])}</td></tr></tfoot></table>
+    <div class="small mute" style="padding:8px 10px">неделя с ${dShort(iso(from))} · ● на смене · ⚑ флаги · заголовок — сортировка</div></div>`; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-pc="s"]'); if(!b) return; S.pcS=b.dataset.v; S.rep=null;
+  if(S.pcS==='acc'&&!S.stOpen){ S.stOpen=true; ST.d=null; ST.last=null; ST.err=''; } render(); });
+document.addEventListener('click',e=>{ if(pcOn()&&e.target.closest&&e.target.closest('[data-act="skClose"]')) S.pcS='ppl'; },true);   /* «← Люди» в навыках — к таблице */
+/* ===== END T-109 этап 2 ===== */
 /* после отрисовки «Реестра»: открытая карточка переезжает в правую колонку (обработчики реестра ищут ближайший .rgc — обёртка той же разметки) */
 function pcAfter(){ if(!document.body.classList.contains('pc')) return;
   const side=document.getElementById('pcside'), c=document.querySelector('.rgls .rgc.open'); if(!side||!c) return;
@@ -2859,21 +2881,21 @@ function pcAfter(){ if(!document.body.classList.contains('pc')) return;
  '.srch{position:relative;display:inline-flex;align-items:center}.srch input{flex:1;min-width:0;padding-right:30px}.srx{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:20px;line-height:1;color:var(--mute);width:26px;height:26px;padding:0}',
  '.srch.srch-rgq{display:flex;margin-bottom:6px}.srch .rgq{margin:0}.cadd .srch{flex:1;display:flex}.pco{display:none}',
  'body.pc{padding:16px 20px 24px 230px}body.pc .app{max-width:none}body.pc #view{max-width:520px;margin:0 auto}',
- 'body.pc[data-tab=borders] #view,body.pc[data-tab=reg] #view{max-width:1560px;margin:0}',
+ 'body.pc[data-pctab=borders] #view,body.pc[data-pctab=reg] #view{max-width:1560px;margin:0}',
  'body.pc .top{position:fixed;left:0;top:0;width:210px;flex-direction:column;align-items:stretch;gap:10px;padding:16px 12px 10px;margin:0;z-index:6;background:var(--tile);border-right:1px solid var(--line)}',
  'body.pc #roleseg{margin:0}body.pc #roleseg button{flex:1;padding:6px 4px}body.pc #gearslot{position:absolute;right:10px;top:12px}body.pc .who{max-width:150px}',
  'body.pc .tabs{left:0;top:0;bottom:0;right:auto;width:210px;border-top:0;border-right:1px solid var(--line);padding:132px 12px 16px;display:block}',
  'body.pc .tabs nav{flex-direction:column;max-width:none;gap:2px}body.pc .tabs button{flex:none;flex-direction:row;justify-content:flex-start;gap:10px;min-height:40px;padding:8px 10px;font-size:14px;font-weight:500;position:relative}',
  'body.pc .tabs button[aria-current="true"]{background:var(--acc-soft);color:var(--acc-ink)}body.pc .tabs button:hover{background:var(--bg)}',
  '.pchead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.pchead .ph{margin:0 6px 0 0}.pchead .btn{min-height:40px;padding:8px 16px}.pchead .srch{width:280px}.pchead .srch input{width:100%;padding:8px 30px 8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--tile)}.pchead .rgchs{margin:0;padding:0}',
- '.pcgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}.pcgrid>.pctw{grid-column:1}.pcgrid>.pcside{grid-column:2}.pcone{max-width:760px}',
+ '.pcgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}.pcgrid>.pctw,.pcgrid>.pcleft{grid-column:1}.pcgrid>.pcside{grid-column:2}.pcone{max-width:760px}',
  '.pcside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;border-radius:16px}.pcttl{font-size:17px;font-weight:700;color:var(--ink)}.pccard .rgk{margin:4px 0 0}',
  '.pctw{padding:0;overflow-x:auto}table.pct{width:100%;border-collapse:collapse;font-size:14px}.pct th{font-size:12px;font-weight:500;color:var(--mute);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}',
  '.pct td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}.pct .r{text-align:right}.pct tbody tr{cursor:pointer}.pct tbody tr:hover{background:#fafbfc}.pct tr.sel{background:#fffaea;box-shadow:inset 3px 0 0 var(--acc)}',
  '.pct tfoot td{font-weight:700;background:#fafbfc;border-bottom:0}.pct .bad{color:var(--bad);font-weight:600}.pcl{max-width:300px;overflow:hidden;text-overflow:ellipsis}',
  '.pcbar{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--bg);overflow:hidden;vertical-align:middle;margin-right:6px}.pcbar i{display:block;height:100%;background:var(--ok)}.pcst{max-width:130px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle}',
  '.pcreg .rgh{display:none}.pcreg .rgc{border:0}.pcreg .rgb{background:none;padding:0}',
- 'body.pc[data-tab=borders] #view{display:block}body.pc[data-tab=reg] #view{grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}body.pc[data-tab=reg] #view>section:first-child{grid-column:1;min-width:0}body.pc[data-tab=reg] #view>.pcside{grid-column:2;grid-row:1}',
+ 'body.pc[data-pctab=borders] #view,body.pc[data-pctab=staff] #view{display:block}body.pc[data-pctab=staff] #view{max-width:1560px;margin:0}.pcleft{min-width:0}.pcleft>.tile+.tile,.pcleft>section+section{margin-top:10px}.pct .lnk{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}.pct .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--grey);vertical-align:middle}.pct .dot.on{background:var(--ok)}.pct .good{color:var(--ok);font-weight:600}.pccard .pc-nav{display:none}.pchead+section{margin-bottom:12px}body.pc[data-pctab=reg] #view{grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}body.pc[data-pctab=reg] #view>section:first-child{grid-column:1;min-width:0}body.pc[data-pctab=reg] #view>.pcside{grid-column:2;grid-row:1}',
  'body.pc .rgchs{flex-wrap:wrap;overflow:visible}body.pc .rgk>div{padding:9px 12px}body.pc .rgk b{font-size:20px}body.pc .rgk span{font-size:12.5px}body.pc .pcx{display:none}body.pc .pco{display:inline}',
  'body.pc .rgls .rgh,body.pc .rgth .rgh{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}body.pc .rgs{display:grid;grid-template-columns:150px 60px 90px 100px 90px;gap:10px;justify-items:end}body.pc .rgs>:first-child{justify-self:start;max-width:150px;overflow:hidden;text-overflow:ellipsis}',
  '.rgth{border:0!important;background:none!important}.rgth .rgh{font-size:12px;color:var(--mute);cursor:default;padding-top:2px;padding-bottom:2px}',

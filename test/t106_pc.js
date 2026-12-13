@@ -1,4 +1,4 @@
-// t106_pc: Akrix Job — T-106 (Дмитрий 12.12): ПК-раскладка руководителя («Заказы», «Реестр») и поиск (фильтр сразу, ×, Esc, регистр, номер без пробела, латиница, раскладка). Телефон — тот же поиск.
+// t106_pc: Akrix Job — T-106 + T-109 этап 2 «Люди» (Дмитрий 12.12): ПК-раскладка руководителя («Заказы», «Реестр») и поиск (фильтр сразу, ×, Esc, регистр, номер без пробела, латиница, раскладка). Телефон — тот же поиск.
 //  node test/t106_pc.js  (нужен playwright; сервер — настоящий Code.gs в браузере, данные — из tjob_reg.py)
 const {chromium}=require('playwright'),fs=require('fs');
 const path=require('path'),ROOT=path.resolve(__dirname,'..');
@@ -42,5 +42,27 @@ for(const [w,h,tag] of [[390,844,'тел'],[1440,900,'ПК']]){
   await p.setViewportSize({width:1300,height:800}); await p.waitForTimeout(600); ck('расширение → ПК-раскладка', await p.evaluate(()=>document.body.classList.contains('pc')));
   await p.click('#role-emp'); await p.waitForTimeout(400); ck('ПК: режим сотрудника — без ПК-раскладки', await p.evaluate(()=>!document.body.classList.contains('pc')));
  }
+}
+{ const p=await pg(390,844); await p.evaluate(()=>{S.role='boss';S.tab='staff';render();}); await p.waitForTimeout(400);
+ await p.click('button.t1r[data-act=person] >> nth=1'); await p.waitForTimeout(300); ck('тел: кнопки data-act работают (карточка сотрудника) — регрессия 12.12', await p.evaluate(()=>!!S.person));
+ await p.evaluate(()=>{S.person=null;S.role='emp';S.tab='today';render();}); await p.waitForTimeout(300); const sb=await p.$('[data-act=shift]'); if(sb){ await sb.click(); await p.waitForTimeout(400); }
+ ck('тел: «Начать смену» срабатывает', await p.evaluate(()=>!!S.onShift)); }
+{ const p=await pg(1440,900); /* T-109 этап 2 «Люди» */
+await p.evaluate(()=>{S.role='boss';S.tab='staff';render();});await p.waitForTimeout(600);
+ck('Люди ПК: таблица сотрудников', await p.evaluate(()=>document.querySelectorAll('.pct tbody tr[data-act=person]').length)===3);
+await p.click('.pct tbody tr[data-act=person] >> nth=1');await p.waitForTimeout(500);
+ck('строка → карточка справа', await p.evaluate(()=>!!document.querySelector('.pcside .pccard .pc-tabs')&&S.person===WORKERS[1]));
+
+await p.click('.pcside [data-act=ptab][data-k=acc]');await p.waitForTimeout(400);ck('вкладка «Счёт» в карточке', await p.evaluate(()=>S.ptab==='acc'&&!!document.querySelector('.pcside .pccard')));
+await p.click('.pct th [data-k=pay]');await p.waitForTimeout(300);ck('сортировка по «к выплате»', await p.evaluate(()=>S.sSort==='pay'));
+await p.click('[data-pc=s][data-v=rep]');await p.waitForTimeout(300);ck('«Отчёты» — список слева, карточка остаётся', await p.evaluate(()=>!!document.querySelector('.pcleft .rep1')&&!!document.querySelector('.pcside .pccard')));
+await p.click('.pcleft .rep1 >> nth=0');await p.waitForTimeout(500);ck('отчёт открыт слева', await p.evaluate(()=>S.rep==='works'&&!!document.querySelector('.pcleft .rh')));
+
+await p.click('[data-pc=s][data-v=st]');await p.waitForTimeout(300);ck('«Ведомости»', await p.evaluate(()=>/Ведомост/.test(document.querySelector('.pcleft').textContent)));
+await p.click('[data-pc=s][data-v=acc]');await p.waitForTimeout(800);ck('«Доступ»', await p.evaluate(()=>S.stOpen===true&&document.querySelector('.pcleft').textContent.length>20));
+
+await p.click('[data-pc=s][data-v=sk]');await p.waitForTimeout(400);ck('«Навыки»', await p.evaluate(()=>/Навык/.test(document.querySelector('.pcleft').textContent)));
+
+const sk=await p.$('.pcleft [data-act=skClose]'); if(sk){await sk.click();await p.waitForTimeout(300);ck('«← Люди» в навыках → таблица', await p.evaluate(()=>S.pcS==='ppl'&&!!document.querySelector('.pct')));}
 }
 console.log('ошибки страницы',errs.slice(0,3),'итог',ok,'/',ok+bad);await b.close();process.exit(bad?1:0)})();
