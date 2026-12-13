@@ -43,4 +43,8 @@ for(const [w,h,tag] of [[390,844,'тел'],[1440,900,'ПК']]){
   await p.click('#role-emp'); await p.waitForTimeout(400); ck('ПК: режим сотрудника — без ПК-раскладки', await p.evaluate(()=>!document.body.classList.contains('pc')));
  }
 }
+{ const p=await pg(390,844); await p.evaluate(()=>{S.role='boss';S.tab='staff';render();}); await p.waitForTimeout(400);
+ await p.click('button.t1r[data-act=person] >> nth=1'); await p.waitForTimeout(300); ck('тел: кнопки data-act работают (карточка сотрудника) — регрессия 12.12', await p.evaluate(()=>!!S.person));
+ await p.evaluate(()=>{S.person=null;S.role='emp';S.tab='today';render();}); await p.waitForTimeout(300); const sb=await p.$('[data-act=shift]'); if(sb){ await sb.click(); await p.waitForTimeout(400); }
+ ck('тел: «Начать смену» срабатывает', await p.evaluate(()=>!!S.onShift)); }
 console.log('ошибки страницы',errs.slice(0,3),'итог',ok,'/',ok+bad);await b.close();process.exit(bad?1:0)})();
