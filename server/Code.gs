@@ -146,7 +146,7 @@ const API = {
       orderHead: o.getRange(1, 1, 1, 26).getValues()[0],
       orders: read_(SH.orders, 2, 26),
       extras: read_(SH.extras, 2, 5), modules: read_(SH.modules, 2, 5), tasks: read_(SH.tasks, 2, 5), lib: read_(SH.lib, 2, 2),
-      shifts: read_(SH.shifts, 2, 12), marks: read_(SH.marks, 2, 12).filter(r => r[11] !== 'да'),
+      shifts: read_(SH.shifts, 2, 12), marks: read_(SH.marks, 2, 12).filter(r => r[11] !== 'да'), mgrp: (function(){ const g = {}; try { read_(SH.marks, 2, 13).forEach(r => { if (String(r[12] || '').trim() && r[11] !== 'да') g[r[13]] = String(r[12]); }); } catch (e) {} return g; })(),   /* T-124: строка отметки → группа */
       plans: read_(SH.plans, 2, 6), takes: read_(SH.takes, 2, 5), kit: read_(SH.kit, 2, 7).filter(r => r[6] !== 'да'), notes: read_(SH.notes, 2, 5), buy: read_(SH.buy, 2, 8), buyOrd: read_(SH.buy, 2, 10).map(r => [r[10], r[8], r[9]]).filter(r => r[1] !== '' || r[2] !== ''), buyCat: sh_(SH.buyCat) ? read_(SH.buyCat, 2, 2) : [], time: sh_(SH.time) ? read_(SH.time, 2, 11) : [], skills: skills_(), skillLog: sh_(SH.skillLog) ? read_(SH.skillLog, 2, 6) : [], fixes: sh_(SH.fix) ? read_(SH.fix, 2, 11).filter(r => r[5] !== 'удалена') : [],
       parts: sh_(SH.parts) ? read_(SH.parts, 2, 8).map(r => [String(r[0]).trim(), String(r[2]), String(r[3]), String(r[6]), +String(r[7]).replace(',', '.') || 0]) : [],
       drilled: sh_(SH.drill) ? read_(SH.drill, 2, 16).map(r => [String(r[2]).trim(), String(r[6]), String(r[12]), String(r[9]), String(r[15])]) : [] };
@@ -699,8 +699,10 @@ function markOne_(me, b, ex){ let who = me.id;
   const dOk = b.mode === 'boss' && /^\d{4}-\d\d-\d\d$/.test(String(b.date || '')) && String(b.date) <= today_() && String(b.date) >= Utilities.formatDate(new Date(Date.now() - 45 * 864e5), TZ, 'yyyy-MM-dd')
     && (isBoss_(me.id) || read_(SH.takes, 2, 5).some(x => String(x[1]) === me.id && String(x[2]).trim() === String(b.order).trim() && /\.(mont|kompl)$/.test(String(x[3]))));   // AUD 30.11: дату задним числом — руководитель или монтажник этого заказа, не глубже 45 дней
   const dt = dOk ? String(b.date) + ' ' + hm_() : now_();   // MNT2 30.11: закрытие за других — реальная дата сдачи операции
-  const line = [dt, who, b.order, b.grp, b.op, b.unit, b.pct, b.amount, 0, b.partner || '', b.mode || '', ''], row = append_(SH.marks, line);
-  if (ex) ex.push(line.concat([row])); return { row, at: hm_() }; }
+  const gt = String(b.gtag || '').slice(0, 300), line = [dt, who, b.order, b.grp, b.op, b.unit, b.pct, b.amount, 0, b.partner || '', b.mode || '', ''].concat(gt ? [gt] : []);   /* T-124: столбец M «Группа» — отметка сделана группой операций клиента */
+  if (gt){ const sm = sh_(SH.marks); if (!String(sm.getRange(1, 13).getValues()[0][0])) sm.getRange(1, 13).setValue('Группа'); }
+  const row = append_(SH.marks, line);
+  if (ex) ex.push(line.slice(0, 12).concat([row])); return { row, at: hm_() }; }
 function staffById_(id){ return read_(SH.staff, 2, 7).find(r => String(r[0]) === String(id)); }
 function opName_(order, key){ const p = String(key).split('.'), grp = p[0], code = p[1]; if (code === 'sborka_obj') return 'Сборка на объекте'; if (code === 'pogr') return 'Погрузка и доставка';
   if (/^x\d+$/.test(code)){ const ex = sh_(SH.extras); try { return String(ex.getRange(+code.slice(1), 3).getValue()) || code; } catch (e) { return code; } }

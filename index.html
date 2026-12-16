@@ -966,6 +966,7 @@ function build(D){
   PARTS={}; (D.parts||[]).forEach(([oid,mod,key,g])=>{ const k=oid+'|'+g+'|'+mod; (PARTS[k]=PARTS[k]||[]).push(key); });   // детали модуля по группе (из конструктора)
   DRILLED={}; (D.drilled||[]).forEach(([oid,key,op,end,mk])=>{ DRILLED[oid+'|'+key]={op, end, hand:mk==='hand'}; });   // журнал станка: отсверленные детали
   FIXES=(D.fixes||[]).map(r=>({at:String(r[0]), order:String(r[1]).trim(), by:String(r[2]), text:String(r[3]), type:String(r[4]||'хвост'), st:String(r[5]||'открыта'), doneAt:String(r[6]||''), doneBy:String(r[7]||''), who:String(r[8]||''), pay:num(r[9])||0, row:r[11]}));
+  window.GRPM={}; D.marks.forEach(r=>{ const t=(D.mgrp||{})[r[12]]; if(t) GRPM[String(r[2]).trim()+'|'+r[3]+'.'+r[4]]=String(t); });   // T-124: операции, отмеченные группой
   D.marks.forEach(r=>{ const [dt,who,oid,grp,opc,unit,pct,amount,,partner,mode,,row]=r, o=ord(oid), l=lineOf(o,grp); if(!l) return;
     const UL=unitsOf(l,opc);   // T-13: у сборки по модулям — свой список (ящики отдельно)
     let ui=UL.findIndex(u=>u.name===String(unit)); if(ui<0&&UL.length===1) ui=0;
@@ -1267,10 +1268,10 @@ function taskRow(o,line,op,t,boss){
   const ppl=[...(PART[o.id+'|'+k]||[])].filter(p=>boss||p!==ME), open=S.joinOpen===o.id+'|'+k+(boss?'|b':'');
   return `<div class="trow ${run?'run':''} ${done?'tdone':''}">
       <input type="checkbox" class="ochk tchk" aria-label="Готово" data-o="${oi}" data-op="${k}" ${boss?'data-boss="1"':''} ${done?'checked':''} ${lock?'disabled':''}>
-      <div class="tmain"><span class="tn">${op[1]}</span><span class="ts"><span class="onum num"><b>${fmt0(payParts(opAmount(o,line,op),op,prisPct(o,line,op)).fix)} ₾</b></span> <span class="mute num tnorm">⏱ ${fmtHM(payParts(opAmount(o,line,op),op,prisPct(o,line,op)).fix/opRate(op[0]))}</span>${boss&&pr>0&&pr<100?` <span class="mute num">${Math.round(pr)}%</span>`:''}</span></div>
+      <div class="tmain"><span class="tn">${op[1]}${(window.GRPM||{})[o.id+'|'+k]?` <span class="gtagc" title="${esc('Отмечено группой: '+GRPM[o.id+'|'+k])}">👥 группа</span>`:''}</span><span class="ts"><span class="onum num"><b>${fmt0(payParts(opAmount(o,line,op),op,prisPct(o,line,op)).fix)} ₾</b></span> <span class="mute num tnorm">⏱ ${fmtHM(payParts(opAmount(o,line,op),op,prisPct(o,line,op)).fix/opRate(op[0]))}</span>${boss&&pr>0&&pr<100?` <span class="mute num">${Math.round(pr)}%</span>`:''}</span></div>
       ${modBtn(o,line,op,boss)}
       ${(c=>`<button type="button" class="tppl-btn ${c.empty?'mkadd':'mks'} ${open?'open':''}" data-act="joinOpen" data-k="${esc(o.id+'|'+k+(boss?'|b':''))}" aria-label="Участники задачи">${c.html}</button>`)(mkCell(o.id,k))}
-      <button type="button" class="tplay ${run?'on':''}" data-act="${run?'workStop':'workStart'}" data-o="${oi}" data-op="${k}" ${run||(S.onShift&&!done)?'':'disabled'} aria-label="${run?'Пауза':'Приступить'}">${run?'⏸':'▶'}</button>
+      ${boss?grpBtn(o,k):`<button type="button" class="tplay ${run?'on':''}" data-act="${run?'workStop':'workStart'}" data-o="${oi}" data-op="${k}" ${run||(S.onShift&&!done)?'':'disabled'} aria-label="${run?'Пауза':'Приступить'}">${run?'⏸':'▶'}</button>`}   <!-- T-124: руководителю — «в группу» вместо ▶ -->
       ${open?vJoin(o,oi,k,Object.assign({},t,{boss})):''}</div>${S.modOpen===o.id+'|'+k+(boss?'|b':'')&&modOn(line,op)?vMods(o,oi,line,op,boss):''}`; }
 /* ===== BLOCK: T-13 МОДУЛИ ОПЕРАЦИИ — список модулей изделия: отметка «сделано», кто делал, сумма модуля; итог по людям и не распределённый остаток ===== */
 function modWith(o,key,boss){ const v=(S.modWith||{})[o.id+'|'+key]; return v?v.slice():boss?[]:[ME]; }   // выбранные исполнители (сотрудник — по умолчанию сам)
@@ -1791,7 +1792,8 @@ function render(){
   const tapeX={}; document.querySelectorAll('.ptape').forEach(x=>tapeX[x.id]=x.scrollLeft);
   const keep=Object.assign({}, render._keep||{}, formKeep());   // KEEP 29.11: введённое в поля (метка, имя…) переживает перерисовку от синхронизации
   document.body.classList.toggle('pc', pcOn()); document.body.dataset.pctab=S.settings?'settings':S.tab;   /* не data-tab: его ищет обработчик вкладок через closest('[data-tab]') */   // T-106: ПК-раскладка руководителя
-  document.getElementById('view').innerHTML=(S.settings?vSettings():v())+(S.role==='emp'?vStartPick():'')+(S.role==='boss'?vNewOrder():'');
+  document.getElementById('view').innerHTML=(S.settings?vSettings():v())+(S.role==='emp'?vStartPick():'')+(S.role==='boss'?vNewOrder()+vGrpBar()+vGrpSheet():'');   /* T-124: группа операций */
+  document.body.classList.toggle('grpon', S.role==='boss'&&grpGet().items.length>0);
   pcAfter(); formRestore(keep); if(render._keep&&Object.keys(render._keep).some(id=>document.getElementById(id))) render._keep=null;
   stickTops(); document.querySelectorAll('.ptape').forEach(x=>{ if(tapeX[x.id]!=null) x.scrollLeft=tapeX[x.id]; });
   bindUnits(); bindPlan();
@@ -2564,6 +2566,69 @@ function cehDo(oi){ const o=ORDERS[oi], ops=cehOpenOps(o); let n=0;
   S.cehClose=null; S.cehSel=null; toast('Цех закрыт · '+n+' опер.'); }
 document.addEventListener('change',e=>{ const t=e.target.closest&&e.target.closest('[data-cehu]'); if(!t||!S.cehSel) return; const v=S.cehSel.v[t.dataset.cehu]; if(!v) return; (v.u=v.u||{})[t.dataset.u]=t.value; render(); });   // T-13: кто собрал модуль
 document.addEventListener('change',e=>{ const t=e.target.closest&&e.target.closest('[data-cehdate]'); if(!t||!S.cehSel) return; const v=S.cehSel.v[t.dataset.cehdate]; if(v&&t.value) v.date=t.value>iso(TODAY)?iso(TODAY):t.value; });
+/* ============ BLOCK: T-124 ГРУППА ОПЕРАЦИЙ (Дмитрий 16.12) — руководитель: в карточке заказа кнопка «в группу» вместо ▶ (оплата — за выполненный объём, счётчик не нужен).
+   Группа — операции одного клиента из разных его заказов (любые: сортировка, присадка, сборка, монтаж — T-67, объединение для монтажа). Кнопка операции в группе — жёлтая.
+   Полоса внизу «Группа · клиент · N опер.» → лист: операции по заказам, кто делал, дата → отметка всего разом (как «готово» руководителя / «Закрыть цех»).
+   Общие операции — доли поровну между отмеченными; по модулям — каждый модуль на выбранных (присадка — до 2, поровну; сборка, монтаж — 1). Группа живёт до отметки (сессия вкладки). ============ */
+const GRP_K='akxGrp';
+function grpGet(){ if(!S.grp){ let v=null; try{ v=JSON.parse(sessionStorage.getItem(GRP_K)||'null'); }catch(e){} S.grp=v&&Array.isArray(v.items)?v:{client:'',items:[]}; } return S.grp; }
+function grpSave(){ try{ sessionStorage.setItem(GRP_K, JSON.stringify(S.grp)); }catch(e){} }
+const grpHas=(oid,k)=>grpGet().items.includes(oid+'|'+k);
+const grpItems=()=>grpGet().items.map(s=>{ const i=s.indexOf('|'), o=ORDERS.find(x=>x.id===s.slice(0,i)), k=s.slice(i+1); if(!o) return null; const f=findOp(o,k); return f&&f.op?{s,o,k,l:f.line,op:f.op}:null; }).filter(Boolean);
+const grpLeft=x=>{ const mo=modOn(x.l,x.op); if(mo) return unitsOf(x.l,x.op[0]).filter(u=>!u.done[x.op[0]]&&sbFree(x.l,x.op[0],u)).reduce((s,u)=>s+modPay(x.o,x.l,x.op,u),0);
+  return payParts(opAmount(x.o,x.l,x.op)*(1-(x.l.prog[x.op[0]]||0)/100),x.op,prisPct(x.o,x.l,x.op)).fix; };
+function grpBtn(o,k){ const on=grpHas(o.id,k); return `<button type="button" class="tgrp ${on?'on':''}" data-grp="${esc(o.id+'|'+k)}" aria-pressed="${on}" aria-label="${on?'Убрать из группы':'Добавить в группу'}" title="${on?'В группе — нажми, чтобы убрать':'Добавить в группу операций клиента'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="13" height="13" rx="2.5"/><path d="M8 8V5.5A2.5 2.5 0 0 1 10.5 3H18.5A2.5 2.5 0 0 1 21 5.5V13.5A2.5 2.5 0 0 1 18.5 16H16"/>${on?'':'<path d="M9.5 11.5v6M6.5 14.5h6"/>'}</svg></button>`; }
+function grpToggle(s){ const g=grpGet(), i=s.indexOf('|'), o=ORDERS.find(x=>x.id===s.slice(0,i)); if(!o) return;
+  if(g.items.includes(s)){ g.items=g.items.filter(x=>x!==s); if(!g.items.length) g.client=''; }
+  else { if(g.client&&g.client!==o.client&&g.items.length){ toast('Новая группа: '+o.client+' (прежняя — '+g.client+' — очищена)'); g.items=[]; } g.client=o.client; g.items.push(s); }
+  grpSave(); render(); }
+function vGrpBar(){ if(S.role!=='boss') return ''; const L=grpItems(); if(!L.length) return '';
+  const sum=L.reduce((a,x)=>a+grpLeft(x),0), no=new Set(L.map(x=>x.o.id)).size;
+  return `<button type="button" class="grpbar" data-grpact="open"><span class="gl">Группа · <b>${esc(grpGet().client)}</b></span><span class="gs">${L.length} опер. · ${no} зак. · <b class="num">${fmt0(sum)} ₾</b></span><span class="gg">Отметить ›</span></button>`; }
+function vGrpSheet(){ if(S.role!=='boss'||!S.grpOpen) return ''; const L=grpItems(); if(!L.length){ S.grpOpen=false; return ''; }
+  const W=S.grpWho||(S.grpWho=[]), dt=S.grpDate||iso(TODAY), by={};
+  L.forEach(x=>{ (by[x.op[1]]=by[x.op[1]]||[]).push(x); });
+  const mx=Math.min(...L.filter(x=>modOn(x.l,x.op)).map(x=>MOD_MAX(x.op[0])).concat([99]));
+  const rows=Object.entries(by).map(([n,xs])=>`<div class="gop"><div class="gon">${esc(n)}</div>${xs.map(x=>{ const done=(x.l.prog[x.op[0]]||0)>=100, mo=modOn(x.l,x.op);
+    return `<div class="gor ${done?'dn':''}"><span class="gn"><b>${esc(x.o.product)}</b> <span class="small mute">${esc(x.o.id)}${mo?' · 🧩 по модулям':''}${done?' · уже выполнено':''}</span></span><span class="num small">${done?'—':fmt0(grpLeft(x))+' ₾'}</span><button type="button" class="gx" data-grp="${esc(x.s)}" aria-label="Убрать из группы">✕</button></div>`; }).join('')}</div>`).join('');
+  const todo=L.filter(x=>(x.l.prog[x.op[0]]||0)<100), sum=todo.reduce((a,x)=>a+grpLeft(x),0), over=mx<99&&W.length>mx;
+  return `<div class="sheetbg" data-grpact="close"></div><div class="sheet gsheet"><div class="th"><h2>Группа · ${esc(grpGet().client)}</h2><button class="tpx" data-grpact="close" aria-label="Закрыть">✕</button></div>
+    <div class="gbody">${rows}
+    <div class="gh">Кто делал · общие операции — поровну</div><div class="crewc">${WORKERS.map(p=>`<button type="button" class="skchip" data-grpwho="${esc(p)}" aria-pressed="${W.includes(p)}">${esc(PEOPLE[p]||p)}</button>`).join('')}</div>
+    ${L.some(x=>modOn(x.l,x.op))?`<div class="small ${over?'bad':'mute'}">🧩 По модулям: модуль — ${mx>=2?'одному или двоим (присадка, поровну)':'одному человеку'}${over?' — выбрано больше, отметятся первые '+mx:''}.</div>`:''}
+    <label class="ccd">Дата<input type="date" id="grp-date" value="${dt}" max="${iso(TODAY)}"></label></div>
+    <div class="gfoot"><button class="btn ghost small" data-grpact="clear">Очистить группу</button><button class="btn" data-grpact="do" ${todo.length&&W.length?'':'disabled'}>Отметить ${todo.length} опер. · ${fmt0(sum)} ₾</button></div></div>`; }
+function grpDo(){ const L=grpItems().filter(x=>(x.l.prog[x.op[0]]||0)<100), W=(S.grpWho||[]).slice(), date=S.grpDate||iso(TODAY); if(!L.length||!W.length) return; let n=0;
+  const gtag=date.slice(8,10)+'.'+date.slice(5,7)+' · '+[...new Set(L.map(x=>x.o.id+' '+x.o.product))].join(', ');   // метка группы: дата и изделия
+  L.forEach(x=>{ const o=x.o, mo=modOn(x.l,x.op), ex=mo?W.slice(0,MOD_MAX(x.op[0])):W, key=o.id+'|'+x.k, cur=PART[key]||(PART[key]=new Set()); (window.GRPM=window.GRPM||{})[key]=gtag;
+    ex.forEach(p=>{ if(!cur.has(p)){ cur.add(p); if(p!==ME) api('join',{order:o.id, op:x.k, who:p}).catch(fail); else api('take',{order:o.id, op:x.k}).catch(fail); } });
+    if(!mo&&!SHARE[key]&&ex.length>1){ const sh={}; ex.forEach(p=>sh[p]=Math.round(10000/ex.length)/100); const d=100-Object.values(sh).reduce((a,b)=>a+b,0); sh[ex[0]]=Math.round((sh[ex[0]]+d)*100)/100; SHARE[key]=sh; api('shareSet',{order:o.id, op:x.k, shares:sh}).catch(fail); }
+    const UL=unitsOf(x.l,x.op[0]), tot=UL.reduce((s,u)=>s+u.a,0), partner=mo?ex.join(','):'';
+    UL.forEach(u=>{ if(u.done[x.op[0]]||!sbFree(x.l,x.op[0],u)) return; const fix=mo?modPay(o,x.l,x.op,u):payParts(opAmount(o,x.l,x.op)*u.a/tot,x.op,prisPct(o,x.l,x.op)).fix;
+      const d=u.done[x.op[0]]={who:ME, mode:'boss', partner, at:date+' '+hm(nowMin())};
+      d.rowP=markQ({order:o.id, grp:x.l.cat, op:x.op[0], unit:u.name, pct:Math.round(u.a/tot*10000)/100, amount:Math.round(fix*100)/100, partner, mode:'boss', date, gtag}).then(r=>(d.row=r.row)); d.rowP.catch(fail); });
+    syncProg(x.l); n++; });
+  const g=grpGet(); g.items=[]; g.client=''; grpSave(); S.grpOpen=false; toast('Отмечено: '+n+' опер. · '+W.map(p=>NAME[p]||p).join(', ')); render(); }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-grp],[data-grpact],[data-grpwho]'); if(!t) return; e.stopPropagation();
+  if(t.dataset.grp){ grpToggle(t.dataset.grp); return; }
+  if(t.dataset.grpwho){ const W=S.grpWho||(S.grpWho=[]), p=t.dataset.grpwho, i=W.indexOf(p); if(i>=0) W.splice(i,1); else W.push(p); render(); return; }
+  const a=t.dataset.grpact; if(a==='open') S.grpOpen=true; if(a==='close') S.grpOpen=false; if(a==='clear'){ const g=grpGet(); g.items=[]; g.client=''; grpSave(); S.grpOpen=false; }
+  if(a==='do'){ grpDo(); return; } render(); },true);
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('.gtagc'); if(!t) return; e.preventDefault(); e.stopPropagation(); toast(t.title); },true);
+document.addEventListener('change',e=>{ if(e.target.id!=='grp-date') return; const v=e.target.value; S.grpDate=v&&v<=iso(TODAY)?v:iso(TODAY); });
+(()=>{ const st=document.createElement('style'); st.textContent=[
+ '.tgrp{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--tile);color:var(--mute);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}',
+ '.tgrp.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}',
+ '.gtagc{display:inline-block;font-size:11px;font-weight:500;color:var(--acc-text);background:var(--acc-soft);border-radius:6px;padding:0 5px;vertical-align:1px;cursor:help}',
+ '.grpbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:15;width:min(520px,calc(100% - 24px));display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:0;border-radius:14px;padding:10px 14px;background:var(--acc);color:var(--acc-ink);font:inherit;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.18);text-align:left}',
+ '.grpbar .gl{flex:1 1 auto}.grpbar .gg{font-weight:700}body.pc .grpbar{bottom:20px;left:calc(50% + 105px)}',
+ '.gsheet{max-height:86vh;display:flex;flex-direction:column;gap:8px}.gsheet .th{display:flex;justify-content:space-between;align-items:center}.gsheet h2{color:var(--ink);font-size:17px;font-weight:700}',
+ '.gbody{overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:0}.gop{border:1px solid var(--line);border-radius:12px;padding:6px 10px}.gon{font-weight:600;font-size:14px;padding:2px 0 4px}',
+ '.gor{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line)}.gor .gn{flex:1;min-width:0}.gor.dn{opacity:.5}.gx{border:0;background:var(--bg);border-radius:8px;width:30px;height:30px;flex:none}',
+ '.gh{font-size:13px;color:var(--mute);margin-top:4px}.gfoot{display:grid;grid-template-columns:auto 1fr;gap:8px}',
+ 'body.grpon{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}'].join('');
+ document.head.appendChild(st); })();
+/* ============ END BLOCK: T-124 ГРУППА ОПЕРАЦИЙ ============ */
 /* ===== BLOCK: ДОДЕЛКИ — хвосты, «взять с собой», гарантия; по любому заказу, в т.ч. сданному ===== */
 const FIX_T={'хвост':['🔧','Хвост'],'взять':['📦','Взять с собой'],'гарантия':['🛡','Гарантия']};
 const fixOpen = id => FIXES.filter(f=>f.order===id&&f.st==='открыта');
@@ -3057,7 +3122,7 @@ document.addEventListener('click',e=>{
   if(a==='shift'){
     if(!S.onShift){   // сразу: смена на экране и выбор задачи; запись на сервер — в фоне
       const at=hm(nowMin()), again=S.segs&&S.segs.length, seg={s:at,e:''}; S.segs=(S.segs||[]).concat([seg]); S.onShift=true; S.shiftDone=false; if(!again) S.startAt=at;
-      toast(again?'С возвращением — смена продолжается':'Смена начата'); if(S.role==='emp'&&!S.active&&myOpenTasks().length) S.startPick={list:true}; render();
+      toast(again?'С возвращением — смена продолжается':'Смена начата'); render();   /* Дмитрий 16.12: окна «Чем займёшься?» при открытии смены нет — оплата за выполненный объём */
       geo().then(g=>api('shiftStart',{geo:g})).then(r=>{ seg.s=r.at; if(!again){ S.startAt=r.at; S.arrLate=+r.late||0; S.arrNote=r.plan?'план':''; } if(!sheetOpen()) render(); })
         .catch(e=>{ S.segs=S.segs.filter(x=>x!==seg); S.onShift=false; S.startPick=null; fail(e); }); return; }
     else { S.closing=true; }
