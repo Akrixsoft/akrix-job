@@ -46,7 +46,13 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
   await E(()=>{S.role='emp';S.tab='today';S.onShift=false;render();}); await p.waitForTimeout(200); const sb=await p.$('[data-act=shift]'); if(sb){ await sb.click(); await p.waitForTimeout(600); }
   ck(tag+': при открытии смены нет окна «Чем займёшься?»', await E(()=>!S.startPick&&!/Чем займёшься/.test(document.getElementById('view').textContent)));
   await E(()=>{S.role='emp';S.tab='orders';render();}); await p.waitForTimeout(300);
-  ck(tag+': у сотрудника ▶ остался', await E(()=>!document.querySelector('.tgrp')));
+  await E(()=>{S.role='emp';S.tab='orders';S.openOrd='Б 0912';render(); document.querySelectorAll('details').forEach(d=>d.open=true);}); await p.waitForTimeout(300);
+  ck(tag+': у сотрудника ▶ нет, есть «в группу»', await E(()=>!document.querySelector('.tplay')&&!!document.querySelector('.tgrp')), await E(()=>document.querySelectorAll('.tplay').length+'/'+document.querySelectorAll('.tgrp').length));
+  if(tag==='тел'){ await E(()=>{ grpToggle('Б 0912|korpus.dost'); S.grpOpen=true; render(); }); await p.waitForTimeout(200);
+    ck('сотрудник: лист группы, отметивший — он сам, даты нет', await E(()=>!!document.querySelector('.gsheet')&&!document.getElementById('grp-date')&&S.grpWho.includes(ME)));
+    const n0=await E(()=>REQ.length); await E(()=>{ S.onShift=true; render(); }); await p.click('[data-grpact=do]'); await p.waitForTimeout(1500);
+    const fl=(await E(n=>REQ.slice(n).filter(q=>q.action==='mark'||q.action==='markMany'),n0)).flatMap(q=>q.items||[q]);
+    ck('сотрудник: доставка Б 0912 отмечена группой', fl.some(q=>q.order==='Б 0912'&&q.op==='dost'&&q.gtag), JSON.stringify(fl).slice(0,300)); }
   await c.close(); }
  console.log('ошибки',errs.slice(0,3),'итог',ok,'/',ok+bad);await b.close();process.exit(bad?1:0)})();
 var REQ0;
