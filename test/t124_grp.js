@@ -39,7 +39,7 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
   ck(tag+': присадка по модулям — оба модуля на двоих', flat.filter(q=>q.order==='К 2112'&&q.op==='pris').length===2&&flat.filter(q=>q.order==='К 2112'&&q.op==='pris').every(q=>q.partner===ws.join(',')), JSON.stringify(flat.filter(q=>q.op==='pris')));
   ck(tag+': метка группы ушла на сервер (столбец M)', flat.some(q=>q.order==='К 2111'&&/К 2111/.test(q.gtag||'')&&/К 2112/.test(q.gtag||'')), JSON.stringify(flat[0]));
   ck(tag+': сервер записал «Группа» в лист «Отметки»', await E(()=>BOOK.s['Отметки'].d[0][12]==='Группа'&&BOOK.s['Отметки'].d.some(r=>/К 2112/.test(String(r[12]||'')))));
-  await open('К 2111'); ck(tag+': в строке операции — значок «👥 группа»', await E(()=>/группа/.test(document.querySelector('.gtagc')?.textContent||'')));
+  await open('К 2111'); ck(tag+': в строке операции — значок 👥 без слова', await E(()=>(document.querySelector('.gtagc')?.textContent||'')==='👥'));
   await E(()=>reload()); await p.waitForTimeout(1500); await open('К 2112'); ck(tag+': значок держится после перечитки с сервера', await E(()=>!!document.querySelector('.gtagc')));
   ck(tag+': группа очищена, полосы нет', await E(()=>grpItems().length===0&&!document.querySelector('.grpbar')));
   ck(tag+': операции выполнены (100%)', await E(()=>{const a=ORDERS.find(o=>o.id==='К 2111'),bb=ORDERS.find(o=>o.id==='К 2112');return a.lines[0].prog.sort>=100&&bb.lines[0].prog.sort>=100&&bb.lines[0].prog.pris>=100;}));
