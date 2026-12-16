@@ -8,7 +8,7 @@
 const APP_URL = 'https://akrixsoft.github.io/akrix-job/';   // адрес мини-приложения (GitHub Pages)
 const TZ = 'Asia/Tbilisi';
 const SH = { params:'Параметры', staff:'Сотрудники', orders:'Заказы', extras:'Доп. обработки', modules:'Модули', tasks:'Задачи',
-  ops:'Операции', lib:'Библиотека монтажа', shifts:'Смены', marks:'Отметки', plans:'Планы', takes:'Взятые задачи', kit:'Комплект', notes:'Заметки монтажа', buy:'Закупка', buyCat:'Справочник закупки', time:'Время', skills:'Навыки', pays:'Выплаты', skillLog:'Навыки — история', fix:'Доделки', drill:'Станок — журнал', parts:'Детали' };
+  ops:'Операции', lib:'Библиотека монтажа', shifts:'Смены', marks:'Отметки', plans:'Планы', takes:'Взятые задачи', kit:'Комплект', notes:'Заметки монтажа', buy:'Закупка', buyCat:'Справочник закупки', time:'Время', skills:'Навыки', pays:'Выплаты', skillLog:'Навыки — история', fix:'Доделки', drill:'Станок — журнал', parts:'Детали' , opgrp:'Группы операций' };
 const ORD = { id:0, client:1, product:2, sys:3, kind:4, cost:5, term:6, ship:7, ceh:8, done:9, team:10, status:11, mat0:12, matN:21, off:21, mountAt:22, prisManual:23, master:24, shopPct:25 };
 const BOSS_ROLES = ['руководитель', 'администратор'];   // полный доступ: заказы, фонд, люди, закупка
 
@@ -149,6 +149,7 @@ const API = {
       shifts: read_(SH.shifts, 2, 12), marks: read_(SH.marks, 2, 12).filter(r => r[11] !== 'да'), mgrp: (function(){ const g = {}; try { read_(SH.marks, 2, 13).forEach(r => { if (String(r[12] || '').trim() && r[11] !== 'да') g[r[13]] = String(r[12]); }); } catch (e) {} return g; })(),   /* T-124: строка отметки → группа */
       plans: read_(SH.plans, 2, 6), takes: read_(SH.takes, 2, 5), kit: read_(SH.kit, 2, 7).filter(r => r[6] !== 'да'), notes: read_(SH.notes, 2, 5), buy: read_(SH.buy, 2, 8), buyOrd: read_(SH.buy, 2, 10).map(r => [r[10], r[8], r[9]]).filter(r => r[1] !== '' || r[2] !== ''), buyCat: sh_(SH.buyCat) ? read_(SH.buyCat, 2, 2) : [], time: sh_(SH.time) ? read_(SH.time, 2, 11) : [], skills: skills_(), skillLog: sh_(SH.skillLog) ? read_(SH.skillLog, 2, 6) : [], fixes: sh_(SH.fix) ? read_(SH.fix, 2, 11).filter(r => r[5] !== 'удалена') : [],
       parts: sh_(SH.parts) ? read_(SH.parts, 2, 8).map(r => [String(r[0]).trim(), String(r[2]), String(r[3]), String(r[6]), +String(r[7]).replace(',', '.') || 0]) : [],
+      opgrp: (function(){ const m = {}; if (sh_(SH.opgrp)) read_(SH.opgrp, 2, 4).forEach(r => { m[String(r[2])] = String(r[3] || '').split(' ; ').filter(String); }); return Object.keys(m).filter(k => m[k].length > 1).map(k => [k, m[k]]); })(),   /* T-124: группы операций */
       drilled: sh_(SH.drill) ? read_(SH.drill, 2, 16).map(r => [String(r[2]).trim(), String(r[6]), String(r[12]), String(r[9]), String(r[15])]) : [] };
   },
   /* ---- смена ---- */
@@ -333,6 +334,10 @@ const API = {
     append_(SH.takes, [now_(), me.id, b.order, b.op, 'отменил']); taskMsg_(me.id); return {}; },
   unjoin(me, b){ append_(SH.takes, [now_(), b.who, b.order, b.op, 'отключён ' + me.id]); taskMsg_(String(b.who)); return {}; },
   /* доли участников: задаёт позвавший (взявший задачу) или руководитель; 'доли S1:70,S3:30' или 'доли сброс' */
+  /* T-124 ГРУППЫ ОПЕРАЦИЙ (16.12): группа = одна операция в нескольких заказах клиента; журнал — последняя строка по id действует, пустой состав = группа снята */
+  opGrpSet(me, b){ const id = String(b.id || '').slice(0, 40) || ('g' + Date.now().toString(36)); const it = (b.items || []).map(String).slice(0, 40);
+    let s = sh_(SH.opgrp); if (!s){ s = book_().insertSheet(SH.opgrp); s.appendRow(['Когда', 'Кто', 'Группа', 'Состав (заказ|операция)']); s.setFrozenRows(1); }
+    s.appendRow([now_(), me.id, id, it.join(' ; ')]); return { id: id }; },
   shareSet(me, b){ const e = Object.entries(b.shares || {}).filter(x => +x[1] > 0);
     if (e.length && Math.abs(e.reduce((a, x) => a + +x[1], 0) - 100) > 0.5) throw new Error('Доли должны давать 100%');
     append_(SH.takes, [now_(), me.id, b.order, b.op, 'доли ' + (e.length ? e.map(x => x[0] + ':' + Math.round(+x[1] * 100) / 100).join(',')   /* SHARE-IN 25.11: дробные доли (33,33) */ : 'сброс')]); return {}; },

@@ -1,4 +1,4 @@
-// t124_grp: Akrix Job — T-124 (Дмитрий 16.12): группа операций клиента — «в группу» вместо ▶ у руководителя, полоса группы, лист, отметка разом (общие и по модулям).
+// t124_grp: Akrix Job — T-124 v2 (Дмитрий 16.12): группы по операции — тап: выбор изделий клиента, двойной тап: убрать, сумма группы, галка — во всей группе (общие и по модулям).
 //  node test/t124_grp.js  (playwright; сервер — настоящий Code.gs в браузере, база — из tjob_reg.py + заказы одного клиента)
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..'),GS=fs.readFileSync(ROOT+'/server/Code.gs','utf8'),SRC=fs.readFileSync(ROOT+'/test/tjob_reg.py','utf8');
@@ -16,43 +16,45 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
   const c=await b.newContext({viewport:{width:w,height:h}});await c.addInitScript(INIT);const p=await c.newPage();p.on('pageerror',e=>errs.push(String(e)));
   await p.goto('file://'+ROOT+'/index.html?key='+'a'.repeat(48));await p.waitForTimeout(1800);
   const E=(f,a)=>p.evaluate(f,a);
-  const open=async id=>{ await E(id=>{S.role='boss';S.tab='borders';S.openOrd=id;S.grpOpen=false;render();},id); await p.waitForTimeout(300); };
+  const open=async (id,role='boss')=>{ await E(([id,role])=>{S.role=role;S.tab=role==='boss'?'borders':'orders';S.openOrd=id;S.grpPick=null;render(); document.querySelectorAll('details').forEach(d=>d.open=true);},[id,role]); await p.waitForTimeout(300); };
+  const marks=async n=>(await E(n=>REQ.slice(n).filter(q=>q.action==='mark'||q.action==='markMany'),n)).flatMap(q=>q.items||[q]);
   await open('К 2111');
-  ck(tag+': у руководителя вместо ▶ — кнопка «в группу»', await E(()=>!!document.querySelector('.tgrp[data-grp="К 2111|korpus.sort"]')&&!document.querySelector('.pccard .tplay, .regc .tplay')));
-  await p.click('.tgrp[data-grp="К 2111|korpus.sort"]'); await p.waitForTimeout(200);
-  ck(tag+': операция в группе — кнопка жёлтая', await E(()=>document.querySelector('.tgrp[data-grp="К 2111|korpus.sort"]').classList.contains('on')));
-  ck(tag+': полоса группы видна', await E(()=>/Костя/.test(document.querySelector('.grpbar')?.textContent||'')));
-  await open('К 2112'); await p.click('.tgrp[data-grp="К 2112|korpus.sort"]'); await p.click('.tgrp[data-grp="К 2112|korpus.pris"]'); await p.waitForTimeout(200);
-  ck(tag+': в группе 3 операции двух заказов', await E(()=>grpItems().length===3&&/3 опер\. · 2 зак\./.test(document.querySelector('.grpbar').textContent)));
-  if(tag==='тел'){ await open('Б 0912'); await p.click('.tgrp[data-grp="Б 0912|korpus.sort"]'); await p.waitForTimeout(200);
-    ck('другой клиент — новая группа', await E(()=>grpGet().client==='Бека'&&grpItems().length===1));
-    await p.click('.tgrp[data-grp="Б 0912|korpus.sort"]'); await open('К 2111'); await p.click('.tgrp[data-grp="К 2111|korpus.sort"]'); await open('К 2112'); await p.click('.tgrp[data-grp="К 2112|korpus.sort"]'); await p.click('.tgrp[data-grp="К 2112|korpus.pris"]'); await p.waitForTimeout(200); }
-  await p.click('.grpbar'); await p.waitForTimeout(300);
-  ck(tag+': лист группы открыт, кнопка неактивна без людей', await E(()=>!!document.querySelector('.gsheet')&&document.querySelector('[data-grpact=do]').disabled));
-  if(tag==='тел') await p.screenshot({path:require('os').tmpdir()+'/t124_sheet.png'});
-  const ws=await E(()=>WORKERS.slice(0,2)); for(const x of ws) await p.click(`[data-grpwho="${x}"]`);
-  await p.fill('#grp-date','2026-12-15'); await p.dispatchEvent('#grp-date','change'); await p.waitForTimeout(200);
-  REQ0=await E(()=>REQ.length); await p.click('[data-grpact=do]'); await p.waitForTimeout(1500);
-  const R=await E(n=>REQ.slice(n).filter(q=>q.action==='mark'||q.action==='markMany'),REQ0);
-  const flat=R.flatMap(q=>q.items||[q]);
-  ck(tag+': сортировка отмечена в обоих заказах с датой 15.12', ['К 2111','К 2112'].every(o=>flat.some(q=>q.order===o&&q.op==='sort'&&q.mode==='boss'&&(q.date==='2026-12-15'))), JSON.stringify(flat).slice(0,400));
-  ck(tag+': присадка по модулям — оба модуля на двоих', flat.filter(q=>q.order==='К 2112'&&q.op==='pris').length===2&&flat.filter(q=>q.order==='К 2112'&&q.op==='pris').every(q=>q.partner===ws.join(',')), JSON.stringify(flat.filter(q=>q.op==='pris')));
-  ck(tag+': метка группы ушла на сервер (столбец M)', flat.some(q=>q.order==='К 2111'&&/К 2111/.test(q.gtag||'')&&/К 2112/.test(q.gtag||'')), JSON.stringify(flat[0]));
-  ck(tag+': сервер записал «Группа» в лист «Отметки»', await E(()=>BOOK.s['Отметки'].d[0][12]==='Группа'&&BOOK.s['Отметки'].d.some(r=>/К 2112/.test(String(r[12]||'')))));
-  await open('К 2111'); ck(tag+': в строке операции — значок 👥 без слова', await E(()=>(document.querySelector('.gtagc')?.textContent||'')==='👥'));
-  await E(()=>reload()); await p.waitForTimeout(1500); await open('К 2112'); ck(tag+': значок держится после перечитки с сервера', await E(()=>!!document.querySelector('.gtagc')));
-  ck(tag+': группа очищена, полосы нет', await E(()=>grpItems().length===0&&!document.querySelector('.grpbar')));
-  ck(tag+': операции выполнены (100%)', await E(()=>{const a=ORDERS.find(o=>o.id==='К 2111'),bb=ORDERS.find(o=>o.id==='К 2112');return a.lines[0].prog.sort>=100&&bb.lines[0].prog.sort>=100&&bb.lines[0].prog.pris>=100;}));
+  ck(tag+': вместо ▶ — кнопка группы, нижней полосы нет', await E(()=>!!document.querySelector('.tgrp[data-grp="К 2111|korpus.sort"]')&&!document.querySelector('.tplay')&&!document.querySelector('.grpbar')));
+  await p.click('.tgrp[data-grp="К 2111|korpus.sort"]'); await p.waitForTimeout(250);
+  ck(tag+': тап — список той же операции у клиента', await E(()=>{ const L=[...document.querySelectorAll('.gsheet [data-grpsel]')].map(x=>x.dataset.grpsel); return L.includes('К 2111|korpus.sort')&&L.includes('К 2112|korpus.sort')&&!L.some(x=>x.startsWith('Б 0912')); }));
+  ck(tag+': своё изделие отмечено и заблокировано', await E(()=>{ const x=document.querySelector('[data-grpsel="К 2111|korpus.sort"]'); return x.checked&&x.disabled; }));
+  if(tag==='тел') await p.screenshot({path:require('os').tmpdir()+'/t124_pick.png'});
+  let n0=await E(()=>REQ.length);
+  await p.click('[data-grpsel="К 2112|korpus.sort"]'); await p.waitForTimeout(150); await p.click('[data-grpact=save]'); await p.waitForTimeout(800);
+  ck(tag+': группа сохранена на сервер', await E(n=>REQ.slice(n).some(q=>q.action==='opGrpSet'&&q.items.length===2)&&BOOK.s['Группы операций']&&BOOK.s['Группы операций'].d.length>=2,n0));
+  ck(tag+': кнопка жёлтая, строка «👥 + Шкаф К 2112»', await E(()=>document.querySelector('.tgrp[data-grp="К 2111|korpus.sort"]').classList.contains('on')&&/К 2112/.test(document.querySelector('.tgrp[data-grp="К 2111|korpus.sort"]').closest('.trow').querySelector('.gline')?.textContent||'')));
+  const sums=await E(()=>{ const r=document.querySelector('.tgrp[data-grp="К 2111|korpus.sort"]').closest('.trow'); const a=ORDERS.find(o=>o.id==='К 2111'), bb=ORDERS.find(o=>o.id==='К 2112');
+    const f=(o)=>{ const x=grpX(o.id+'|korpus.sort'); return grpFull(x); }; return {txt:r.querySelector('.onum').textContent, a:f(a), b:f(bb)}; });
+  ck(tag+': сумма — за группу, своя мелко', sums.txt.includes(Math.round(sums.a+sums.b)+' ₾')&&sums.txt.includes('своя '+Math.round(sums.a)), JSON.stringify(sums));
+  await open('К 2112'); ck(tag+': у второго изделия — та же группа', await E(()=>document.querySelector('.tgrp[data-grp="К 2112|korpus.sort"]').classList.contains('on')&&/К 2111/.test(document.querySelector('.tgrp[data-grp="К 2112|korpus.sort"]').closest('.trow').querySelector('.gline')?.textContent||'')));
+  await E(()=>reload()); await p.waitForTimeout(1500); await open('К 2111');
+  ck(tag+': группа держится после перечитки с сервера', await E(()=>!!grpOf('К 2111|korpus.sort')&&grpOf('К 2112|korpus.sort').items.length===2));
+  if(tag==='тел') await p.screenshot({path:require('os').tmpdir()+'/t124_row.png'});
+  // галка у одного — отметка у всей группы
+  const who=await E(()=>WORKERS[0]); await E(w=>{ PART['К 2111|korpus.sort']=new Set([w]); render(); document.querySelectorAll('details').forEach(d=>d.open=true); },who);
+  n0=await E(()=>REQ.length); await p.click('.tchk[data-op="korpus.sort"][data-boss]'); await p.waitForTimeout(1500);
+  let fl=await marks(n0);
+  ck(tag+': галка — сортировка в обоих заказах, метка 👥', ['К 2111','К 2112'].every(o=>fl.some(q=>q.order===o&&q.op==='sort'&&/К 2111/.test(q.gtag||'')&&/К 2112/.test(q.gtag||''))), JSON.stringify(fl).slice(0,400));
+  const own=await E(()=>['К 2111','К 2112'].map(id=>Math.round(grpFull(grpX(id+'|korpus.sort'))*100)/100));
+  ck(tag+': в оплату — своя сумма каждого заказа (без двойного счёта)', ['К 2111','К 2112'].every((o,i)=>Math.abs(fl.filter(q=>q.order===o&&q.op==='sort').reduce((a,q)=>a+q.amount,0)-own[i])<0.05), JSON.stringify([own,fl.map(q=>q.order+':'+q.amount)]));
+  ck(tag+': участник перенесён во второй заказ', await E(w=>PART['К 2112|korpus.sort']&&PART['К 2112|korpus.sort'].has(w),who));
+  ck(tag+': обе 100%', await E(()=>['К 2111','К 2112'].every(id=>ORDERS.find(o=>o.id===id).lines[0].prog.sort>=100)));
+  // двойной тап — убрать из группы
+  await E(()=>{ grpSet(null,['К 2111|korpus.pris','К 2112|korpus.pris']); render(); document.querySelectorAll('details').forEach(d=>d.open=true); }); await p.waitForTimeout(200);
+  n0=await E(()=>REQ.length); await p.dblclick('.tgrp[data-grp="К 2111|korpus.pris"]'); await p.waitForTimeout(700);
+  ck(tag+': двойной тап — изделие убрано, группа из одного снята', await E(n=>!grpOf('К 2111|korpus.pris')&&!grpOf('К 2112|korpus.pris')&&REQ.slice(n).some(q=>q.action==='opGrpSet'&&q.items.length===0)&&!document.querySelector('.gsheet'),n0));
+  // сотрудник: та же кнопка и групповая галка
   await E(()=>{S.role='emp';S.tab='today';S.onShift=false;render();}); await p.waitForTimeout(200); const sb=await p.$('[data-act=shift]'); if(sb){ await sb.click(); await p.waitForTimeout(600); }
   ck(tag+': при открытии смены нет окна «Чем займёшься?»', await E(()=>!S.startPick&&!/Чем займёшься/.test(document.getElementById('view').textContent)));
-  await E(()=>{S.role='emp';S.tab='orders';render();}); await p.waitForTimeout(300);
-  await E(()=>{S.role='emp';S.tab='orders';S.openOrd='Б 0912';render(); document.querySelectorAll('details').forEach(d=>d.open=true);}); await p.waitForTimeout(300);
-  ck(tag+': у сотрудника ▶ нет, есть «в группу»', await E(()=>!document.querySelector('.tplay')&&!!document.querySelector('.tgrp')), await E(()=>document.querySelectorAll('.tplay').length+'/'+document.querySelectorAll('.tgrp').length));
-  if(tag==='тел'){ await E(()=>{ grpToggle('Б 0912|korpus.dost'); S.grpOpen=true; render(); }); await p.waitForTimeout(200);
-    ck('сотрудник: лист группы, отметивший — он сам, даты нет', await E(()=>!!document.querySelector('.gsheet')&&!document.getElementById('grp-date')&&S.grpWho.includes(ME)));
-    const n0=await E(()=>REQ.length); await E(()=>{ S.onShift=true; render(); }); await p.click('[data-grpact=do]'); await p.waitForTimeout(1500);
-    const fl=(await E(n=>REQ.slice(n).filter(q=>q.action==='mark'||q.action==='markMany'),n0)).flatMap(q=>q.items||[q]);
-    ck('сотрудник: доставка Б 0912 отмечена группой', fl.some(q=>q.order==='Б 0912'&&q.op==='dost'&&q.gtag), JSON.stringify(fl).slice(0,300)); }
+  await E(()=>{ S.onShift=true; grpSet(null,['К 2111|korpus.dost','К 2112|korpus.dost']); }); await open('К 2111','emp');
+  ck(tag+': сотрудник: ▶ нет, кнопка группы жёлтая', await E(()=>!document.querySelector('.tplay')&&!!document.querySelector('.tgrp.on[data-grp="К 2111|korpus.dost"]')));
+  n0=await E(()=>REQ.length); await p.click('.tchk[data-op="korpus.dost"]:not([data-boss])'); await p.waitForTimeout(1500); fl=await marks(n0);
+  ck(tag+': сотрудник: доставка отмечена в обоих заказах группы', ['К 2111','К 2112'].every(o=>fl.some(q=>q.order===o&&q.op==='dost'&&q.gtag)), JSON.stringify(fl).slice(0,300));
   await c.close(); }
  console.log('ошибки',errs.slice(0,3),'итог',ok,'/',ok+bad);await b.close();process.exit(bad?1:0)})();
 var REQ0;
