@@ -791,7 +791,7 @@ let PEND=0, RELOAD_WANT=false, WGEN=0;   /* WGEN — счётчик своих �
 function wantReload(){ if(PEND>0) RELOAD_WANT=true; else setTimeout(()=>reload(),300); }
 function apiDone(){ if(--PEND<=0){ PEND=0; if(RELOAD_WANT){ RELOAD_WANT=false; setTimeout(()=>reload(),300); } } }
 let MQ=[], MANY=true;
-function markQ(P){ return new Promise((res,rej)=>{ MQ.push({P:Object.assign({dedupe:1},P,window.GTAG&&!P.gtag?{gtag:window.GTAG}:{},{auto:P.auto||undefined}),res,rej}); if(MQ.length===1) Promise.resolve().then(markFlush); }); }
+function markQ(P){ return new Promise((res,rej)=>{ MQ.push({P:Object.assign({dedupe:1},P,window.GTAG&&!P.gtag?{gtag:window.GTAG}:{},window.GDATE&&!P.date?{date:window.GDATE}:{},{auto:P.auto||undefined}),res,rej}); if(MQ.length===1) Promise.resolve().then(markFlush); }); }
 function markFlush(){ const L=MQ; MQ=[]; if(!L.length) return;
   const one=x=>api('mark',Object.assign({},x.P,{auto:true})).then(r=>{ if(r&&r.dup) wantReload(); x.res(r); },x.rej);   // старый сервер: auto — проверка дубля, исполнитель — я (who не задан)
   if(!MANY||L.length===1){ L.forEach(one); return; }
@@ -2601,16 +2601,25 @@ function vGrpPick(){ const s=S.grpPick; if(!s) return ''; const x0=grpX(s); if(!
     <div class="gsum">В группе ${L.length} · <b class="num">${fmt0(sum)} ₾</b> <span class="small mute">— сумма для показа; оплата — по каждому заказу отдельно</span></div>
     <div class="gfoot">${g?'<button class="btn ghost small" data-grpact="clear">Убрать группу</button>':'<span></span>'}<button class="btn" data-grpact="save" ${L.length>1||g?'':'disabled'}>Сохранить</button></div></div>`; }
 /* галка у изделия группы → та же отметка у остальных изделий группы (не выполненных); null — изделие не в группе */
+/* 17.12: группа = одни и те же люди. Разнести участников и отметку с изделия-источника на остальные (не выполненные) изделия группы */
+const grpPpl=s=>[...(PART[s]||[])].sort().join(',');
+function grpSpread(src,targets,boss,date,self){ const W=[...new Set([...(PART[src]||[])].concat(self?[ME]:[]))]; if(!W.length||!targets.length) return 0;   // self — сотрудник сам отметил источник
+  if(!boss&&(!S.onShift||!W.includes(ME))) return 0;   // сотрудник отмечает только свою работу и на смене
+  const all=[src].concat(targets.map(x=>x.s)), gtag=(date||iso(TODAY)).slice(8,10)+'.'+(date||iso(TODAY)).slice(5,7)+' · '+all.map(x=>{ const y=grpX(x); return y?y.o.id+' '+y.o.product:''; }).join(', ');
+  const G=(window.GRPM=window.GRPM||{}); G[src]=gtag; window.GTAG=gtag; window.GDATE=boss&&date&&date<iso(TODAY)?date:null; let n=0;
+  try{ targets.forEach(x=>{ const cur=PART[x.s]||(PART[x.s]=new Set()); W.forEach(p=>{ if(!cur.has(p)){ cur.add(p); if(p!==ME) api('join',{order:x.o.id, op:x.k, who:p}).catch(fail); else api('take',{order:x.o.id, op:x.k}).catch(fail); } });   // те же участники
+      if(SHARE[src]&&!SHARE[x.s]){ SHARE[x.s]=Object.assign({},SHARE[src]); api('shareSet',{order:x.o.id, op:x.k, shares:SHARE[x.s]}).catch(fail); }
+      const i=ORDERS.indexOf(x.o); if(boss){ if(bossTick(i,x.k,true)){ G[x.s]=gtag; n++; } } else { tickWhole(i,x.k,true); G[x.s]=gtag; n++; } }); }
+  finally{ window.GTAG=null; window.GDATE=null; }
+  return n; }
+const grpDate=x=>{ const d=unitsOf(x.l,x.op[0]).map(u=>u.done[x.op[0]]).find(Boolean); return d&&d.at?d10(String(d.at)):''; };   // дата отметки источника
+/* галка у изделия группы → та же отметка у остальных изделий группы (не выполненных); null — изделие не в группе */
 function grpTick(oi,k,boss){ const o=ORDERS[oi], s=o.id+'|'+k, g=grpOf(s); if(!g) return null;
   const L=g.items.map(grpX).filter(x=>x&&x.s!==s&&!grpDone(x)); if(!L.length) return null;
-  const W=[...(PART[s]||[])], date=iso(TODAY), gtag=date.slice(8,10)+'.'+date.slice(5,7)+' · '+[o.id+' '+o.product].concat(L.map(x=>x.o.id+' '+x.o.product)).join(', ');
-  window.GTAG=gtag; const G=(window.GRPM=window.GRPM||{});
-  try{ if(boss){ if(!bossTick(oi,k,true)) return false; } else tickWhole(oi,k,true); G[s]=gtag;   // сначала своё изделие; не вышло — остальные не трогаем
-    L.forEach(x=>{ const cur=PART[x.s]||(PART[x.s]=new Set()); W.forEach(p=>{ if(!cur.has(p)){ cur.add(p); if(p!==ME) api('join',{order:x.o.id, op:x.k, who:p}).catch(fail); else api('take',{order:x.o.id, op:x.k}).catch(fail); } });   // те же участники
-      if(SHARE[s]&&!SHARE[x.s]){ SHARE[x.s]=Object.assign({},SHARE[s]); api('shareSet',{order:x.o.id, op:x.k, shares:SHARE[x.s]}).catch(fail); }
-      const i=ORDERS.indexOf(x.o); if(boss){ if(bossTick(i,x.k,true)) G[x.s]=gtag; } else { tickWhole(i,x.k,true); G[x.s]=gtag; } }); }
-  finally{ window.GTAG=null; }
-  toast('👥 Отмечено в группе: '+(L.length+1)+' изд.'); return true; }
+  if(boss&&!(PART[s]&&PART[s].size)){ toast('Сначала отметь, кто делал — нажми на человечков'); return false; }
+  window.GTAG=iso(TODAY).slice(8,10)+'.'+iso(TODAY).slice(5,7)+' · '+[o.id+' '+o.product].concat(L.map(x=>x.o.id+' '+x.o.product)).join(', ');
+  try{ if(boss){ if(!bossTick(oi,k,true)) return false; } else tickWhole(oi,k,true); } finally{ window.GTAG=null; }   // сначала своё изделие; не вышло — остальные не трогаем
+  const n=grpSpread(s,L,boss,'',!boss); toast('👥 Отмечено в группе: '+(n+1)+' изд.'); return true; }
 let grpTap={s:'',t:0,h:0};   // тап / двойной тап по кнопке группы
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-grp],[data-grpact],[data-grpsel]'); if(!t) return;
   if(t.dataset.grpsel){ const sel=S.grpSel||(S.grpSel=new Set()); if(e.target.checked) sel.add(t.dataset.grpsel); else sel.delete(t.dataset.grpsel); render(); return; }
@@ -2619,7 +2628,13 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
     if(grpTap.s===s&&now-grpTap.t<380){ clearTimeout(grpTap.h); grpTap={s:'',t:0,h:0}; const g=grpOf(s); if(g){ grpSet(g.id,g.items.filter(x=>x!==s)); toast('Убрано из группы'); render(); } return; }
     clearTimeout(grpTap.h); grpTap={s,t:now,h:setTimeout(()=>{ grpTap={s:'',t:0,h:0}; S.grpPick=s; S.grpSel=null; render(); },grpOf(s)?380:0)}; return; }
   const a=t.dataset.grpact, s=S.grpPick, g=s&&grpOf(s);
-  if(a==='save'&&s){ const it=[...(S.grpSel||[])].filter(x=>x===s||grpX(x)); if(!it.includes(s)) it.unshift(s); grpSet(g&&g.id,it); toast(it.length>1?'Группа: '+it.length+' изд.':'Группа снята'); }
+  if(a==='save'&&s){ const it=[...(S.grpSel||[])].filter(x=>x===s||grpX(x)); if(!it.includes(s)) it.unshift(s);
+    const X=it.map(grpX).filter(Boolean), withP=X.filter(x=>grpPpl(x.s)), pp=[...new Set(withP.map(x=>grpPpl(x.s)))];
+    if(it.length>1&&pp.length>1){ toast('Разные участники — группу не создаём ('+withP.map(x=>x.o.id+': '+[...PART[x.s]].map(p=>PEOPLE[p]||p).join(', ')).join(' · ')+')'); return; }   // 17.12: группа — одни и те же люди
+    grpSet(g&&g.id,it); let n=0;
+    const src=X.find(x=>grpDone(x)&&grpPpl(x.s)), todo=X.filter(x=>!grpDone(x));
+    if(it.length>1&&src&&todo.length) n=grpSpread(src.s,todo,S.role==='boss',grpDate(src));   // выполнено в одном — разнести на остальные
+    toast(it.length>1?'Группа: '+it.length+' изд.'+(n?' · отмечено ещё '+n:''):'Группа снята'); }
   if(a==='clear'&&g){ grpSet(g.id,[]); toast('Группа снята'); }
   S.grpPick=null; S.grpSel=null; render(); },true);
 document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('.gtagc'); if(!t) return; e.preventDefault(); e.stopPropagation(); toast(t.title); },true);
@@ -3506,7 +3521,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1797537092';
+const BUILD='1797538096';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
