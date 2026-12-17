@@ -128,6 +128,7 @@ function doPost0_(e){
   } catch (err) { out = { ok: false, error: String(err && err.message || err) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
+const opAl_ = c => c === 'kromki' ? 'clean' : c;   /* 17.12: код операции kromki → clean, старый — синоним */
 function bossOnly_(f){ f.boss = true; return f; }
 /* ===== BLOCK: SYNC — счётчик изменений: любая запись +1; клиенты опрашивают его и перечитывают таблицу только при изменении ===== */
 const RO_ = { boot: 1, mini: 1, pairCode: 1, staffList: 1, orderList: 1, jobRefs: 1 };
@@ -212,8 +213,8 @@ const API = {
     return { accepted: rows.length, duplicates: ev.length - rows.length, mismatches: mism }; },
   /* ---- конструктор: список заказов с модулями и привязка проекта (mode 'link') ---- */
   orderList(me){ const mods = sh_(SH.modules), mr = read_(SH.modules, 2, 7), marks = read_(SH.marks, 2, 12).filter(r => r[11] !== 'да');
-    const opsN = {}; read_(SH.ops, 2, 5).forEach(r => { const g = String(r[1]).trim(); if (g && r[4]) (opsN[g] = opsN[g] || {})[String(r[4]).trim()] = 1; });
-    const done = {}; marks.forEach(r => { const k = String(r[2]).trim() + '|' + String(r[3]).trim() + '|' + String(r[5]).trim(); (done[k] = done[k] || {})[String(r[4]).trim()] = 1; });
+    const opsN = {}; read_(SH.ops, 2, 5).forEach(r => { const g = String(r[1]).trim(); if (g && r[4]) (opsN[g] = opsN[g] || {})[opAl_(String(r[4]).trim())] = 1; });
+    const done = {}; marks.forEach(r => { const k = String(r[2]).trim() + '|' + String(r[3]).trim() + '|' + String(r[5]).trim(); (done[k] = done[k] || {})[opAl_(String(r[4]).trim())] = 1; });
     const code = n => { const m = String(n).match(/[СC]\d+\s*·\s*[МM]\d+|[МM]\d+/); return m ? m[0].replace(/\s/g, '') : ''; };
     const orders = read_(SH.orders, 2, 27).filter(r => String(r[0]).trim() && String(r[11]).trim() !== 'сдан' && !/^пример/.test(String(r[0])));
     return { orders: orders.map(r => { const id = String(r[0]).trim();
@@ -714,7 +715,7 @@ function markOne_(me, b, ex){ let who = me.id;
 function staffById_(id){ return read_(SH.staff, 2, 7).find(r => String(r[0]) === String(id)); }
 function opName_(order, key){ const p = String(key).split('.'), grp = p[0], code = p[1]; if (code === 'sborka_obj') return 'Сборка на объекте'; if (code === 'pogr') return 'Погрузка и доставка';
   if (/^x\d+$/.test(code)){ const ex = sh_(SH.extras); try { return String(ex.getRange(+code.slice(1), 3).getValue()) || code; } catch (e) { return code; } }
-  const r = read_(SH.ops, 2, 6).find(x => String(x[1]).trim() === grp && String(x[4]).trim() === code); return r ? String(r[5]) : code; }
+  const r = read_(SH.ops, 2, 6).find(x => String(x[1]).trim() === grp && (String(x[4]).trim() === code || (code === 'clean' && String(x[4]).trim() === 'kromki')));   /* 17.12: kromki → clean, старый код — синоним */ return r ? String(r[5]) : code; }
 function myTasks_(id){ const t = today_(), keys = {}, add = (o, op) => { o = String(o).trim(); op = String(op).trim(); if (o && op) keys[o + '|' + op] = 1; };
   read_(SH.tasks, 2, 5).forEach(r => { if (String(r[2]).trim() !== id) return; if (String(r[4] || '').indexOf('план') === 0 && String(r[3]).slice(0, 10) > t) return; add(r[0], r[1]); });
   const last = {}; read_(SH.takes, 2, 5).forEach(r => { const a = String(r[4]); if (a.indexOf('доли ') === 0 || String(r[1]) !== id) return; last[String(r[2]).trim() + '|' + String(r[3]).trim()] = a; });
@@ -940,7 +941,7 @@ Object.assign(API, (function(){ const L0 = API.finList, A0 = API.finAdd;
 
 /* ============ BLOCK: V-57 ПРИЁМ ДАННЫХ (17.12, формат согласован с FDC и R&D) — направления заказа из конструктора, план модулей из Drilling ============
    «Направления» — только дописывается; действует последняя партия заказа (по «Когда»). dir: plity | light | glass | top | alu | rail; warn — расхождение Σ price с ценой заказа > 1 ₾.
-   t:'plan' (cncLog) → строка модуля в «Модули» (заказ + id конструктора): ftSec, millSec, ftSecFront, millSecFront, torParts, когда; повтор заменяет. ============ */
+   t:'plan' (cncLog) → строка модуля в «Модули» (заказ + id конструктора): ftSec, millSec, ftSecFront, millSecFront, edgeParts, когда; повтор заменяет. ============ */
 SH.dirs = 'Направления';
 const DIRS_H = ['Когда', 'Заказ', 'Изделие', 'Направление', 'Себестоимость', 'Цена', 'Вручную (id позиций)', 'Предупреждение'];
 const DIR_OK = ['plity', 'light', 'glass', 'top', 'alu', 'rail'];
@@ -957,7 +958,7 @@ function planPut_(e){ const was = RD_ON; RD_ON = false; try { return planPut0_(e
 function planPut0_(e){ const oid = String(e.order || '').trim(), mid = String((e.module && e.module.id) || e.module || ''); if (!oid || !mid) return 'plan без заказа или модуля';
   const sm = sh_(SH.modules); if (!String(sm.getRange(1, 8).getValues()[0][0])) sm.getRange(1, 8, 1, PLAN_H.length).setValues([PLAN_H]);
   const rows = read_(SH.modules, 2, 7).filter(m => String(m[0]).replace(/^'/, '').trim() === oid && String(m[6]) === mid); if (!rows.length) return 'plan: нет модуля ' + mid + ' в заказе ' + oid;
-  const v = [+e.ftSec || 0, +e.millSec || 0, +e.ftSecFront || 0, +e.millSecFront || 0, +e.torParts || 0, "'" + String(e.ts0 || e.ts || Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'))];
+  const v = [+e.ftSec || 0, +e.millSec || 0, +e.ftSecFront || 0, +e.millSecFront || 0, +e.edgeParts || 0, "'" + String(e.ts0 || e.ts || Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'))];
   rows.forEach(m => sm.getRange(m[7], 8, 1, v.length).setValues([v])); return ''; }
 function modPlanBoot_(){ const sm = sh_(SH.modules); if (!sm || sm.getLastColumn() < 13) return []; return read_(SH.modules, 2, 13).filter(r => String(r[12] || '').trim()).map(r => [String(r[0]).replace(/^'/, '').trim(), String(r[6]), +r[7] || 0, +r[8] || 0, +r[9] || 0, +r[10] || 0, +r[11] || 0, String(r[12]).replace(/^'/, '')]); }
 /* ============ END BLOCK: V-57 ПРИЁМ ДАННЫХ ============ */
@@ -992,8 +993,8 @@ Object.assign(API, {
     const rows = [], at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'), bad = []; let planN = 0;
     ev.forEach(e0 => { let e = e0; const id = String(e && e.eid || '').trim(); if (!id){ bad.push('без eid'); return; } if (seen[id]) return; seen[id] = 1;
       if (e.t && CNC_T.indexOf(String(e.t)) < 0) bad.push(id + ': тип ' + e.t);
-      if (e.t === 'plan'){ const w = planPut_(e0); if (w) bad.push(id + ': ' + w); else planN++; e = Object.assign({}, e0, { module: String((e0.module && e0.module.id) || e0.module || ''), x: e0.x || { code: e0.module && e0.module.code, ftSec: e0.ftSec, millSec: e0.millSec, ftSecFront: e0.ftSecFront, millSecFront: e0.millSecFront, torParts: e0.torParts, ver: e0.ver } }); }
-      if (e.t === 'run'){ if (!e.op) bad.push(id + ': run без оператора'); if (['drill', 'mill', 'tor'].indexOf(String(e.kind || '')) < 0) bad.push(id + ': run без kind (drill/mill/tor)'); if (!e.side) bad.push(id + ': run без side'); }   /* V-57: обязательные поля прогона */
+      if (e.t === 'plan'){ const w = planPut_(e0); if (w) bad.push(id + ': ' + w); else planN++; e = Object.assign({}, e0, { module: String((e0.module && e0.module.id) || e0.module || ''), x: e0.x || { code: e0.module && e0.module.code, ftSec: e0.ftSec, millSec: e0.millSec, ftSecFront: e0.ftSecFront, millSecFront: e0.millSecFront, edgeParts: e0.edgeParts, ver: e0.ver } }); }
+      if (e.t === 'run'){ if (!e.op) bad.push(id + ': run без оператора'); if (['drill', 'mill', 'edge'].indexOf(String(e.kind || '')) < 0) bad.push(id + ': run без kind (drill/mill/edge)'); if (!e.side) bad.push(id + ': run без side'); }   /* V-57: обязательные поля прогона */
       rows.push(["'" + at].concat(CNC_F.map(([f, k]) => cncCell_(f === 'eid' ? id : e[f], k)), [me.id])); });
     if (rows.length) s.getRange(s.getLastRow() + 1, 1, rows.length, CNC_H.length).setValues(rows);
     if (planN) bump_();   /* V-57: план модулей меняет boot — клиенты перечитают */

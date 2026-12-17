@@ -3506,8 +3506,14 @@ let BOOT_OK=false, bootOk=null; const BOOT_FRESH=new Promise(r=>{ bootOk=r; });
 function bootKey(){ let u=''; try{ u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user&&TG.initDataUnsafe.user.id||''; }catch(e){} return 'akxBoot:'+(u?'tg'+u:KEY?'k'+KEY.slice(0,16):'dev'); }
 function bootSave(D){ setTimeout(()=>{ try{ localStorage.setItem(bootKey(), JSON.stringify({t:Date.now(), D})); }catch(e){ try{ localStorage.removeItem(bootKey()); }catch(x){} } }, 0); }
 function bootLoad(){ try{ const c=JSON.parse(localStorage.getItem(bootKey())||'null'); return c&&c.D&&c.D.me ? c : null; }catch(e){ return null; } }
+/* ===== BLOCK: КОДЫ-СИНОНИМЫ (Дмитрий 17.12, V-57) — «Очистка, обработка кромок»: код kromki → clean. Старые записи (Операции, Отметки, Взятые задачи, отключённые операции…) читаются под новым кодом ===== */
+const OP_ALIAS={kromki:'clean'};
+function opAlias(D){ const re=new RegExp('\\b('+Object.keys(OP_ALIAS).join('|')+')\\b','g'), fix=v=>typeof v==='string'&&re.test(v)?(re.lastIndex=0,v.replace(re,m=>OP_ALIAS[m])):v;
+  const walk=x=>{ if(Array.isArray(x)){ for(let i=0;i<x.length;i++){ const v=x[i]; if(typeof v==='string'){ re.lastIndex=0; x[i]=fix(v); } else if(v&&typeof v==='object') walk(v); } } else if(x&&typeof x==='object') Object.keys(x).forEach(k=>{ const v=x[k]; if(typeof v==='string'){ re.lastIndex=0; x[k]=fix(v); } else if(v&&typeof v==='object') walk(v); }); };
+  ['ops','marks','takes','orders','tasks','plans','extras','shifts','time','mgrp','opgrp','fixes'].forEach(k=>{ if(D[k]) walk(D[k]); }); return D; }
+/* ===== END BLOCK: КОДЫ-СИНОНИМЫ ===== */
 function applyBoot(D, cached){ const y=window.scrollY, first=!ORDERS.length&&!ME;
-  build(D); if(!cached) lagSnap(); if(first&&!MYOFF.includes('splash')) splash(); if(!cached) setTimeout(autoDrill,400); if(first&&IS_BOSS&&!GO){ S.role='boss'; S.tab='borders'; }
+  opAlias(D); build(D); if(!cached) lagSnap(); if(first&&!MYOFF.includes('splash')) splash(); if(!cached) setTimeout(autoDrill,400); if(first&&IS_BOSS&&!GO){ S.role='boss'; S.tab='borders'; }
   if(first&&GO==='buy'){ S.role=IS_BOSS?'boss':'emp'; S.tab='buy'; }
   else if(first&&GO){ S.role='emp'; S.tab='today';
     if(GO==='close'&&S.onShift) S.closing=true;
@@ -3522,7 +3528,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1797544804';
+const BUILD='1797544949';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }

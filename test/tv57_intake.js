@@ -18,12 +18,12 @@ const PT = BOOK.s['Детали']; ck('«Детали»: колонка «Фас
 r = push([{ dir: 'plity', cost: 3000, price: 7000 }], 'Σ цен 7000 ≠ 10000');
 ck('warn пишется строкой «warn»', D.d.some(x => x[3] === 'warn' && /7000/.test(x[7])), D.d.slice(-2));
 const v0 = +props.VER || 0;
-r = call({ action: 'cncLog', key: KS, events: [{ eid: 'pl-1', t: 'plan', order: 'К 3001', module: { id: 'm1', code: 'М1' }, ftSec: 120.5, millSec: 30, ftSecFront: 10, millSecFront: 5, torParts: 3, ts0: '2026-12-17 10:00:00', ver: 'v2' },
+r = call({ action: 'cncLog', key: KS, events: [{ eid: 'pl-1', t: 'plan', order: 'К 3001', module: { id: 'm1', code: 'М1' }, ftSec: 120.5, millSec: 30, ftSecFront: 10, millSecFront: 5, edgeParts: 3, ts0: '2026-12-17 10:00:00', ver: 'v2' },
   { eid: 'pl-2', t: 'plan', order: 'К 3001', module: { id: 'mX' }, ftSec: 1 },
-  { eid: 'run-1', t: 'run', op: 's2', ts0: '2026-12-17 10:05:00' }, { eid: 'run-2', t: 'run', op: 's2', kind: 'tor', side: 'A,B', ts0: '2026-12-17 10:06:00' }] });
+  { eid: 'run-1', t: 'run', op: 's2', ts0: '2026-12-17 10:05:00' }, { eid: 'run-2', t: 'run', op: 's2', kind: 'edge', side: 'A,B', ts0: '2026-12-17 10:06:00' }] });
 ck('cncLog plan принят, план записан в «Модули»', r.ok && r.data.accepted === 4 && M.d[0][7] === 'План: сверление, с' && M.d.some(x => x[6] === 'm1' && x[7] === 120.5 && x[11] === 3), [r, M.d]);
 ck('plan для неизвестного модуля — предупреждение', r.data.warnings.some(w => /pl-2.*нет модуля mX/.test(w)), r.data.warnings);
-ck('run без kind и side — предупреждение; tor с side — без', r.data.warnings.some(w => /run-1.*kind/.test(w)) && r.data.warnings.some(w => /run-1.*side/.test(w)) && !r.data.warnings.some(w => /run-2/.test(w)), r.data.warnings);
+ck('run без kind и side — предупреждение; edge с side — без', r.data.warnings.some(w => /run-1.*kind/.test(w)) && r.data.warnings.some(w => /run-1.*side/.test(w)) && !r.data.warnings.some(w => /run-2/.test(w)), r.data.warnings);
 ck('план поднимает счётчик изменений', (+props.VER || 0) > v0, [v0, props.VER]);
 ck('в журнале plan: модуль строкой, данные в JSON', BOOK.s['Журнал станка'].d.some(x => x[1] === "'pl-1" && x[11] === "'m1" && /120.5/.test(x[32])), BOOK.s['Журнал станка'].d.find(x => x[1] === "'pl-1"));
 call({ action: 'cncLog', key: KS, events: [{ eid: 'pl-3', t: 'plan', order: 'К 3001', module: { id: 'm1' }, ftSec: 99, ts0: '2026-12-17 11:00:00' }] });
