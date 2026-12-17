@@ -994,7 +994,7 @@ Object.assign(API, {
     ev.forEach(e0 => { let e = e0; const id = String(e && e.eid || '').trim(); if (!id){ bad.push('без eid'); return; } if (seen[id]) return; seen[id] = 1;
       if (e.t && CNC_T.indexOf(String(e.t)) < 0) bad.push(id + ': тип ' + e.t);
       if (e.t === 'plan'){ const w = planPut_(e0); if (w) bad.push(id + ': ' + w); else planN++; e = Object.assign({}, e0, { module: String((e0.module && e0.module.id) || e0.module || ''), x: e0.x || { code: e0.module && e0.module.code, ftSec: e0.ftSec, millSec: e0.millSec, ftSecFront: e0.ftSecFront, millSecFront: e0.millSecFront, edgeParts: e0.edgeParts, ver: e0.ver } }); }
-      if (e.t === 'run'){ if (!e.op) bad.push(id + ': run без оператора'); if (['drill', 'mill', 'edge'].indexOf(String(e.kind || '')) < 0) bad.push(id + ': run без kind (drill/mill/edge)'); if (!e.side) bad.push(id + ': run без side'); }   /* V-57: обязательные поля прогона */
+      if (e.t === 'run'){ if (!e.op) bad.push(id + ': run без оператора'); if (['drill', 'mill', 'edge'].indexOf(String(e.kind || '')) < 0) bad.push(id + ': run без kind (drill/mill/edge)'); if (!e.side && e.kind !== 'edge') bad.push(id + ': run без side'); }   /* edge — торец, пласти нет (FDC v1580) */   /* V-57: обязательные поля прогона */
       rows.push(["'" + at].concat(CNC_F.map(([f, k]) => cncCell_(f === 'eid' ? id : e[f], k)), [me.id])); });
     if (rows.length) s.getRange(s.getLastRow() + 1, 1, rows.length, CNC_H.length).setValues(rows);
     if (planN) bump_();   /* V-57: план модулей меняет boot — клиенты перечитают */

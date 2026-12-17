@@ -20,7 +20,7 @@ ck('warn пишется строкой «warn»', D.d.some(x => x[3] === 'warn' 
 const v0 = +props.VER || 0;
 r = call({ action: 'cncLog', key: KS, events: [{ eid: 'pl-1', t: 'plan', order: 'К 3001', module: { id: 'm1', code: 'М1' }, ftSec: 120.5, millSec: 30, ftSecFront: 10, millSecFront: 5, edgeParts: 3, ts0: '2026-12-17 10:00:00', ver: 'v2' },
   { eid: 'pl-2', t: 'plan', order: 'К 3001', module: { id: 'mX' }, ftSec: 1 },
-  { eid: 'run-1', t: 'run', op: 's2', ts0: '2026-12-17 10:05:00' }, { eid: 'run-2', t: 'run', op: 's2', kind: 'edge', side: 'A,B', ts0: '2026-12-17 10:06:00' }] });
+  { eid: 'run-1', t: 'run', op: 's2', ts0: '2026-12-17 10:05:00' }, { eid: 'run-2', t: 'run', op: 's2', kind: 'edge', part: 'm1:L', ts0: '2026-12-17 10:06:00', x: { src: 'mark' } }] });
 ck('cncLog plan принят, план записан в «Модули»', r.ok && r.data.accepted === 4 && M.d[0][7] === 'План: сверление, с' && M.d.some(x => x[6] === 'm1' && x[7] === 120.5 && x[11] === 3), [r, M.d]);
 ck('plan для неизвестного модуля — предупреждение', r.data.warnings.some(w => /pl-2.*нет модуля mX/.test(w)), r.data.warnings);
 ck('run без kind и side — предупреждение; edge с side — без', r.data.warnings.some(w => /run-1.*kind/.test(w)) && r.data.warnings.some(w => /run-1.*side/.test(w)) && !r.data.warnings.some(w => /run-2/.test(w)), r.data.warnings);
