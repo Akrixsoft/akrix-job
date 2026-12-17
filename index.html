@@ -2593,8 +2593,8 @@ function grpLine(o,k){ const s=o.id+'|'+k, g=grpOf(s); if(!g) return '';
 function vGrpPick(){ const s=S.grpPick; if(!s) return ''; const x0=grpX(s); if(!x0){ S.grpPick=null; return ''; }
   const C=grpCands(x0.o,x0.k), sel=S.grpSel||(S.grpSel=new Set((grpOf(s)||{items:[s]}).items)), g=grpOf(s);
   const L=C.filter(x=>sel.has(x.s)), sum=L.reduce((a,x)=>a+grpFull(x),0);
-  const rows=C.map(x=>{ const me=x.s===s, dn=grpDone(x)&&!sel.has(x.s), other=ITG[x.s]&&ITG[x.s]!==(g&&g.id);
-    return `<label class="gor ${dn?'dn':''}"><input type="checkbox" class="ochk" data-grpsel="${esc(x.s)}" ${sel.has(x.s)?'checked':''} ${me||dn?'disabled':''}><span class="gn"><b>${esc(x.o.product)}</b> <span class="small mute">${esc(x.o.id)}${me?' · это изделие':''}${grpDone(x)?' · выполнено':''}${other?' · в другой группе':''}${modOn(x.l,x.op)?' · 🧩':''}</span></span><span class="num small">${fmt0(grpFull(x))} ₾</span></label>`; }).join('');
+  const rows=C.map(x=>{ const me=x.s===s, dn=false, other=ITG[x.s]&&ITG[x.s]!==(g&&g.id);
+    return `<label class="gor ${dn?'dn':''}"><input type="checkbox" class="ochk" data-grpsel="${esc(x.s)}" ${sel.has(x.s)?'checked':''} ${me?'disabled':''}><span class="gn"><b>${esc(x.o.product)}</b> <span class="small mute">${esc(x.o.id)}${me?' · это изделие':''}${grpDone(x)?' · выполнено':''}${other?' · в другой группе':''}${modOn(x.l,x.op)?' · 🧩':''}</span></span><span class="num small">${fmt0(grpFull(x))} ₾</span></label>`; }).join('');
   return `<div class="sheetbg" data-grpact="close"></div><div class="sheet gsheet"><div class="th"><h2>Группа · ${esc(x0.op[1])}</h2><button class="tpx" data-grpact="close" aria-label="Закрыть">✕</button></div>
     <div class="small mute">${esc(x0.o.client)} · отметь изделия, где эта операция делается вместе</div>
     <div class="gbody">${C.length>1?rows:'<div class="small mute">У клиента нет других заказов с этой операцией</div>'}</div>
@@ -3506,7 +3506,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1797438990';
+const BUILD='1797537092';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }

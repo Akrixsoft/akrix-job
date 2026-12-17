@@ -44,6 +44,11 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
   ck(tag+': в оплату — своя сумма каждого заказа (без двойного счёта)', ['К 2111','К 2112'].every((o,i)=>Math.abs(fl.filter(q=>q.order===o&&q.op==='sort').reduce((a,q)=>a+q.amount,0)-own[i])<0.05), JSON.stringify([own,fl.map(q=>q.order+':'+q.amount)]));
   ck(tag+': участник перенесён во второй заказ', await E(w=>PART['К 2112|korpus.sort']&&PART['К 2112|korpus.sort'].has(w),who));
   ck(tag+': обе 100%', await E(()=>['К 2111','К 2112'].every(id=>ORDERS.find(o=>o.id===id).lines[0].prog.sort>=100)));
+  // 17.12: выполненное изделие тоже добавляется в группу
+  await E(()=>{ S.grpPick='К 2111|korpus.sort'; S.grpSel=null; grpSet(grpOf('К 2111|korpus.sort').id,['К 2111|korpus.sort']); render(); }); await p.waitForTimeout(200);
+  ck(tag+': выполненное изделие в списке доступно', await E(()=>{ const x=document.querySelector('[data-grpsel="К 2112|korpus.sort"]'); return x&&!x.disabled; }));
+  await p.click('[data-grpsel="К 2112|korpus.sort"]'); await p.waitForTimeout(150); await p.click('[data-grpact=save]'); await p.waitForTimeout(300);
+  ck(tag+': группа из двух выполненных сохранена', await E(()=>(grpOf('К 2111|korpus.sort')||{items:[]}).items.length===2));
   // двойной тап — убрать из группы
   await E(()=>{ grpSet(null,['К 2111|korpus.pris','К 2112|korpus.pris']); render(); document.querySelectorAll('details').forEach(d=>d.open=true); }); await p.waitForTimeout(200);
   n0=await E(()=>REQ.length); await p.dblclick('.tgrp[data-grp="К 2111|korpus.pris"]'); await p.waitForTimeout(700);
