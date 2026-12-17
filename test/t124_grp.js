@@ -49,6 +49,16 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
   ck(tag+': выполненное изделие в списке доступно', await E(()=>{ const x=document.querySelector('[data-grpsel="К 2112|korpus.sort"]'); return x&&!x.disabled; }));
   await p.click('[data-grpsel="К 2112|korpus.sort"]'); await p.waitForTimeout(150); await p.click('[data-grpact=save]'); await p.waitForTimeout(300);
   ck(tag+': группа из двух выполненных сохранена', await E(()=>(grpOf('К 2111|korpus.sort')||{items:[]}).items.length===2));
+  // 17.12: разные люди — группу не создаём; выполнено в одном — разнести участников и отметку на остальные
+  const ww=await E(()=>WORKERS.slice(0,2));
+  await E(w=>{ PART['К 2111|korpus.mont']=new Set([w[0]]); PART['К 2112|korpus.mont']=new Set([w[1]]); S.grpPick='К 2111|korpus.mont'; S.grpSel=new Set(['К 2111|korpus.mont','К 2112|korpus.mont']); render(); },ww); await p.waitForTimeout(200);
+  await p.click('[data-grpact=save]'); await p.waitForTimeout(300);
+  ck(tag+': разные участники — группа не создана', await E(()=>!grpOf('К 2111|korpus.mont')&&!!document.querySelector('.gsheet')));
+  await E(w=>{ PART['К 2112|korpus.mont']=new Set(); S.grpPick=null; render(); document.querySelectorAll('details').forEach(d=>d.open=true); return bossTick(ORDERS.findIndex(o=>o.id==='К 2111'),'korpus.mont',true); },ww); await p.waitForTimeout(300);
+  n0=await E(()=>REQ.length);
+  await E(()=>{ S.grpPick='К 2112|korpus.mont'; S.grpSel=new Set(['К 2111|korpus.mont','К 2112|korpus.mont']); render(); }); await p.waitForTimeout(200);
+  await p.click('[data-grpact=save]'); await p.waitForTimeout(1200); fl=await marks(n0);
+  ck(tag+': выполнено в К 2111 — монтаж К 2112 отмечен на тех же', fl.some(q=>q.order==='К 2112'&&q.op==='mont'&&q.gtag)&&await E(w=>PART['К 2112|korpus.mont'].has(w[0])&&ORDERS.find(o=>o.id==='К 2112').lines[0].prog.mont>=100,ww), JSON.stringify(fl).slice(0,300));
   // двойной тап — убрать из группы
   await E(()=>{ grpSet(null,['К 2111|korpus.pris','К 2112|korpus.pris']); render(); document.querySelectorAll('details').forEach(d=>d.open=true); }); await p.waitForTimeout(200);
   n0=await E(()=>REQ.length); await p.dblclick('.tgrp[data-grp="К 2111|korpus.pris"]'); await p.waitForTimeout(700);
