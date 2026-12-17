@@ -2604,7 +2604,7 @@ function vGrpPick(){ const s=S.grpPick; if(!s) return ''; const x0=grpX(s); if(!
 /* 17.12: группа = одни и те же люди. Разнести участников и отметку с изделия-источника на остальные (не выполненные) изделия группы */
 const grpPpl=s=>[...(PART[s]||[])].sort().join(',');
 function grpSpread(src,targets,boss,date,self){ const W=[...new Set([...(PART[src]||[])].concat(self?[ME]:[]))]; if(!W.length||!targets.length) return 0;   // self — сотрудник сам отметил источник
-  if(!boss&&(!S.onShift||!W.includes(ME))) return 0;   // сотрудник отмечает только свою работу и на смене
+  if(!boss&&!W.includes(ME)) return 0;   // сотрудник разносит только свою работу — и вне смены (Дмитрий 17.12)
   const all=[src].concat(targets.map(x=>x.s)), gtag=(date||iso(TODAY)).slice(8,10)+'.'+(date||iso(TODAY)).slice(5,7)+' · '+all.map(x=>{ const y=grpX(x); return y?y.o.id+' '+y.o.product:''; }).join(', ');
   const G=(window.GRPM=window.GRPM||{}); G[src]=gtag; window.GTAG=gtag; window.GDATE=boss&&date&&date<iso(TODAY)?date:null; let n=0;
   try{ targets.forEach(x=>{ const cur=PART[x.s]||(PART[x.s]=new Set()); W.forEach(p=>{ if(!cur.has(p)){ cur.add(p); if(p!==ME) api('join',{order:x.o.id, op:x.k, who:p}).catch(fail); else api('take',{order:x.o.id, op:x.k}).catch(fail); } });   // те же участники
@@ -3521,7 +3521,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1797538096';
+const BUILD='1797538561';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }

@@ -70,6 +70,12 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
   ck(tag+': сотрудник: ▶ нет, кнопка группы жёлтая', await E(()=>!document.querySelector('.tplay')&&!!document.querySelector('.tgrp.on[data-grp="К 2111|korpus.dost"]')));
   n0=await E(()=>REQ.length); await p.click('.tchk[data-op="korpus.dost"]:not([data-boss])'); await p.waitForTimeout(1500); fl=await marks(n0);
   ck(tag+': сотрудник: доставка отмечена в обоих заказах группы', ['К 2111','К 2112'].every(o=>fl.some(q=>q.order===o&&q.op==='dost'&&q.gtag)), JSON.stringify(fl).slice(0,300));
+  // 17.12: сотрудник разносит свою работу и вне смены
+  await E(()=>{ S.onShift=false; PART['К 2111|korpus.sort']=PART['К 2111|korpus.sort']||new Set(); });
+  await E(()=>{ const a=ORDERS.find(o=>o.id==='К 2111'), b=ORDERS.find(o=>o.id==='К 2112'); [a,b].forEach(o=>{ const l=o.lines[0]; unitsOf(l,'mont').forEach(u=>delete u.done.mont); syncProg(l); }); });
+  await E(()=>{ const a=ORDERS.find(o=>o.id==='К 2111'); PART['К 2111|korpus.mont']=new Set([ME]); PART['К 2112|korpus.mont']=new Set(); const l=a.lines[0]; unitsOf(l,'mont').forEach(u=>u.done.mont={who:ME,at:iso(TODAY)+' 10:00'}); syncProg(l); grpSet(grpOf('К 2111|korpus.mont')&&grpOf('К 2111|korpus.mont').id,[]); S.grpPick='К 2112|korpus.mont'; S.grpSel=new Set(['К 2111|korpus.mont','К 2112|korpus.mont']); render(); }); await p.waitForTimeout(200);
+  n0=await E(()=>REQ.length); await p.click('[data-grpact=save]'); await p.waitForTimeout(1200); fl=await marks(n0);
+  ck(tag+': сотрудник вне смены — своя работа разнесена', fl.some(q=>q.order==='К 2112'&&q.op==='mont'), JSON.stringify(fl).slice(0,200));
   await c.close(); }
  console.log('ошибки',errs.slice(0,3),'итог',ok,'/',ok+bad);await b.close();process.exit(bad?1:0)})();
 var REQ0;
