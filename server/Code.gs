@@ -953,15 +953,21 @@ function dirsPut_(oid, dirs, warn){ let s = sh_(SH.dirs); if (!s){ s = book_().i
 function dirsBoot_(){ if (!sh_(SH.dirs)) return []; const last = {}, R = read_(SH.dirs, 2, 8), k = v => String(v).replace(/^'/, '').trim();
   R.forEach(r => { const o = k(r[1]), t = k(r[0]); if (!last[o] || t > last[o]) last[o] = t; });
   return R.filter(r => k(r[0]) === last[k(r[1])]).map(r => [k(r[1]), String(r[3]), +r[4] || 0, +r[5] || 0, String(r[6] || ''), String(r[7] || '')]); }
-/* t:'mst' (Дмитрий 18.12: статус присадки модуля вместо плана времени) → лист «Присадка модулей», только дописывается; действует последнее по ts для заказ + модуль.
-   По типу drill | mill | edge: st none|part|full|na, pct — доля слоёв (торцевая — деталей), by {opId: pct}; w — вес типа в модуле (сумма 1), wSum — ненормированный вес; модуль 'free' — свободные детали. */
+/* t:'mst' (Дмитрий 18.12: статус присадки модуля вместо плана времени; формат FDC v1581) → лист «Присадка модулей», только дописывается; действует последнее по ts для заказ + модуль.
+   Drilling шлёт счётчики по типу drill | mill | edge: {n — слоёв (торцевая — деталей), done — сделано, by {opId: слоёв}}; free:true — свободная деталь (планки, филлеры).
+   Job считает сам: st — na (n=0) | none | part | full; pct = done / n; вес типа: слой сверления 1, фрезеровки 1,5, деталь с торцевой 1 → wSum и w (сумма 1). by '' — отметка без оператора. */
 SH.mst = 'Присадка модулей';
-const MST_H = ['Когда', 'Заказ', 'Модуль (id)', 'Модуль', 'Сверление', 'Фрезеровка', 'Торцевая', 'Вес', 'Данные (JSON)'];
-const mstTxt_ = x => !x || !x.st ? '' : x.st === 'na' ? '—' : x.st + (x.pct != null && x.st === 'part' ? ' ' + Math.round(+x.pct) + '%' : '');
-function mstPut_(e){ const oid = String(e.order || '').trim(), mid = String((e.module && e.module.id) || e.module || '').replace(/^sp~/, ''); if (!oid || !mid) return 'mst без заказа или модуля';
+const MST_H = ['Когда', 'Заказ', 'Модуль (id)', 'Свободная', 'Сверление', 'Фрезеровка', 'Торцевая', 'Вес', 'Данные (JSON)'];
+const MST_W = { drill: 1, mill: 1.5, edge: 1 };
+function mstCalc_(e){ const o = { wSum: 0, w: {} };
+  ['drill', 'mill', 'edge'].forEach(t => { const x = e[t] || {}, n = Math.max(0, +x.n || 0), done = Math.min(n, Math.max(0, +x.done || 0));
+    o[t] = { n, done, by: x.by || {}, st: !n ? 'na' : !done ? 'none' : done >= n ? 'full' : 'part', pct: n ? Math.round(done / n * 1000) / 10 : 0 }; o.wSum += n * MST_W[t]; });
+  ['drill', 'mill', 'edge'].forEach(t => { o.w[t] = o.wSum ? Math.round(o[t].n * MST_W[t] / o.wSum * 1000) / 1000 : 0; }); return o; }
+const mstTxt_ = x => x.st === 'na' ? '—' : x.st === 'part' ? 'part ' + x.done + '/' + x.n : x.st + ' ' + x.n;
+function mstPut_(e){ const oid = String(e.order || '').trim(), mid = String((e.module && e.module.id) || e.module || '').replace(/^sp~/, '').replace(/#\d+$/, ''); if (!oid || !mid) return 'mst без заказа или модуля';
   let s = sh_(SH.mst); if (!s){ s = book_().insertSheet(SH.mst); s.appendRow(MST_H); s.setFrozenRows(1); }
-  const d = { w: e.w || null, wSum: +e.wSum || 0, drill: e.drill || null, mill: e.mill || null, edge: e.edge || null };
-  s.appendRow(["'" + String(e.ts || e.ts0 || Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss')), "'" + oid, "'" + mid, String((e.module && e.module.code) || (mid === 'free' ? 'свободные детали' : '')), mstTxt_(e.drill), mstTxt_(e.mill), mstTxt_(e.edge), +e.wSum || '', JSON.stringify(d)]); return ''; }
+  const c = mstCalc_(e);
+  s.appendRow(["'" + String(e.ts0 || e.ts || Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss')), "'" + oid, "'" + mid, e.free ? 'да' : '', mstTxt_(c.drill), mstTxt_(c.mill), mstTxt_(c.edge), c.wSum, JSON.stringify(Object.assign({ free: !!e.free, project: String(e.project || '') }, c))]); return ''; }
 function mstBoot_(){ if (!sh_(SH.mst)) return []; const last = {}, k = v => String(v).replace(/^'/, '').trim();
   read_(SH.mst, 2, 9).forEach(r => { const key = k(r[1]) + '|' + k(r[2]); if (!last[key] || k(r[0]) >= k(last[key][0])) last[key] = r; });
   return Object.values(last).map(r => { let d = {}; try { d = JSON.parse(String(r[8] || '{}')); } catch (err) {} return [k(r[1]), k(r[2]), k(r[0]), d]; }); }
@@ -997,7 +1003,7 @@ Object.assign(API, {
     const rows = [], at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'), bad = []; let planN = 0;
     ev.forEach(e0 => { let e = e0; const id = String(e && e.eid || '').trim(); if (!id){ bad.push('без eid'); return; } if (seen[id]) return; seen[id] = 1;
       if (e.t && CNC_T.indexOf(String(e.t)) < 0) bad.push(id + ': тип ' + e.t);
-      if (e.t === 'mst'){ const w = mstPut_(e0); if (w) bad.push(id + ': ' + w); else planN++; e = Object.assign({}, e0, { module: String((e0.module && e0.module.id) || e0.module || ''), x: e0.x || { code: e0.module && e0.module.code, w: e0.w, wSum: e0.wSum, drill: e0.drill, mill: e0.mill, edge: e0.edge } }); }
+      if (e.t === 'mst'){ const w = mstPut_(e0); if (w) bad.push(id + ': ' + w); else planN++; e = Object.assign({}, e0, { module: String((e0.module && e0.module.id) || e0.module || ''), x: e0.x || { free: !!e0.free, drill: e0.drill, mill: e0.mill, edge: e0.edge } }); }
       if (e.t === 'run'){ if (!e.op) bad.push(id + ': run без оператора'); if (['drill', 'mill', 'edge'].indexOf(String(e.kind || '')) < 0) bad.push(id + ': run без kind (drill/mill/edge)'); if (!e.side && e.kind !== 'edge') bad.push(id + ': run без side'); }   /* edge — торец, пласти нет (FDC v1580) */   /* V-57: обязательные поля прогона */
       rows.push(["'" + at].concat(CNC_F.map(([f, k]) => cncCell_(f === 'eid' ? id : e[f], k)), [me.id])); });
     if (rows.length) s.getRange(s.getLastRow() + 1, 1, rows.length, CNC_H.length).setValues(rows);

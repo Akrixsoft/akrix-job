@@ -18,18 +18,18 @@ const PT = BOOK.s['Детали']; ck('«Детали»: колонка «Фас
 r = push([{ dir: 'plity', cost: 3000, price: 7000 }], 'Σ цен 7000 ≠ 10000');
 ck('warn пишется строкой «warn»', D.d.some(x => x[3] === 'warn' && /7000/.test(x[7])), D.d.slice(-2));
 const v0 = +props.VER || 0;
-r = call({ action: 'cncLog', key: KS, events: [{ eid: 'ms-1', t: 'mst', order: 'К 3001', module: { id: 'sp~m1', code: 'М1' }, w: { drill: .7, mill: .3, edge: 0 }, wSum: 10, drill: { st: 'full', pct: 100, by: { s2: 100 } }, mill: { st: 'part', pct: 50, by: { s2: 50 } }, edge: { st: 'na' }, ts: '2026-12-18 10:00:00' },
+r = call({ action: 'cncLog', key: KS, events: [{ eid: 'ms-1', t: 'mst', order: 'К 3001', project: 'P1', module: { id: 'sp~m1' }, drill: { n: 4, done: 4, by: { s2: 4 } }, mill: { n: 2, done: 1, by: { s2: 1 } }, edge: { n: 0, done: 0 }, ts0: '2026-12-18 10:00:00' },
   { eid: 'ms-2', t: 'mst', module: { id: 'm1' } },
   { eid: 'run-1', t: 'run', op: 's2', ts0: '2026-12-17 10:05:00' }, { eid: 'run-2', t: 'run', op: 's2', kind: 'edge', part: 'm1:L', ts0: '2026-12-17 10:06:00', x: { src: 'mark' } }] });
 const MS = BOOK.s['Присадка модулей'];
-ck('cncLog mst принят, лист «Присадка модулей»: sp~ снят, статусы читаемые', r.ok && r.data.accepted === 4 && MS && MS.d.length === 2 && MS.d[1][2] === "'m1" && MS.d[1][4] === 'full' && MS.d[1][5] === 'part 50%' && MS.d[1][6] === '—' && MS.d[1][7] === 10, [r, MS && MS.d]);
+ck('cncLog mst принят, лист «Присадка модулей»: sp~ снят, статусы читаемые', r.ok && r.data.accepted === 4 && MS && MS.d.length === 2 && MS.d[1][2] === "'m1" && MS.d[1][4] === 'full 4' && MS.d[1][5] === 'part 1/2' && MS.d[1][6] === '—' && MS.d[1][7] === 7 && JSON.parse(MS.d[1][8]).w.mill === 0.429 && JSON.parse(MS.d[1][8]).mill.pct === 50, [r, MS && MS.d]);
 ck('mst без заказа — предупреждение', r.data.warnings.some(w => /ms-2.*без заказа/.test(w)), r.data.warnings);
 ck('run без kind и side — предупреждение; edge без side — без', r.data.warnings.some(w => /run-1.*kind/.test(w)) && r.data.warnings.some(w => /run-1.*side/.test(w)) && !r.data.warnings.some(w => /run-2/.test(w)), r.data.warnings);
 ck('mst поднимает счётчик изменений', (+props.VER || 0) > v0, [v0, props.VER]);
-ck('в журнале mst: модуль строкой, данные в JSON', BOOK.s['Журнал станка'].d.some(x => x[1] === "'ms-1" && /wSum/.test(x[32])), BOOK.s['Журнал станка'].d.find(x => x[1] === "'ms-1"));
-call({ action: 'cncLog', key: KS, events: [{ eid: 'ms-3', t: 'mst', order: 'К 3001', module: { id: 'm1' }, w: { drill: .7, mill: .3 }, wSum: 10, drill: { st: 'full', pct: 100, by: { s2: 100 } }, mill: { st: 'full', pct: 100, by: { s2: 50, s1: 50 } }, ts: '2026-12-18 11:00:00' },
-  { eid: 'ms-4', t: 'mst', order: 'К 3001', module: { id: 'free' }, wSum: 2, drill: { st: 'none', pct: 0 }, ts: '2026-12-18 11:00:00' }] });
+ck('в журнале mst: модуль строкой, данные в JSON', BOOK.s['Журнал станка'].d.some(x => x[1] === "'ms-1" && /"n":4/.test(x[32])), BOOK.s['Журнал станка'].d.find(x => x[1] === "'ms-1"));
+call({ action: 'cncLog', key: KS, events: [{ eid: 'ms-3', t: 'mst', order: 'К 3001', module: { id: 'm1' }, drill: { n: 4, done: 4, by: { s2: 4 } }, mill: { n: 2, done: 2, by: { s2: 1, s1: 1 } }, ts0: '2026-12-18 11:00:00' },
+  { eid: 'ms-4', t: 'mst', order: 'К 3001', module: { id: 'pl7' }, free: true, drill: { n: 2, done: 0 }, ts0: '2026-12-18 11:00:00' }] });
 r = call({ action: 'boot', key: KB });
 ck('boot: dirs — последняя партия заказа', r.ok && r.data.dirs.length === 2 && r.data.dirs.some(x => x[1] === 'plity' && x[3] === 7000) && r.data.dirs.some(x => x[1] === 'warn'), r.ok ? r.data.dirs : r);
-ck('boot: mst — последнее по модулю, free отдельно', r.ok && r.data.mst.length === 2 && r.data.mst.some(x => x[1] === 'm1' && x[3].mill.st === 'full' && x[3].mill.by.s1 === 50) && r.data.mst.some(x => x[1] === 'free' && x[3].wSum === 2), r.ok ? r.data.mst : r);
+ck('boot: mst — последнее по модулю, free отдельно', r.ok && r.data.mst.length === 2 && r.data.mst.some(x => x[1] === 'm1' && x[3].mill.st === 'full' && x[3].mill.by.s1 === 1) && r.data.mst.some(x => x[1] === 'pl7' && x[3].free && x[3].drill.st === 'none' && x[3].wSum === 2), r.ok ? r.data.mst : r);
 console.log('ИТОГ', res.filter(Boolean).length, '/', res.length); process.exit(res.every(Boolean) ? 0 : 1);
