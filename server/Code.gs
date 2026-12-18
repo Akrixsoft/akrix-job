@@ -957,19 +957,20 @@ function dirsBoot_(){ if (!sh_(SH.dirs)) return []; const last = {}, R = read_(S
 /* t:'mst' (Дмитрий 18.12: статус присадки модуля вместо плана времени; формат FDC v1581) → лист «Присадка модулей», только дописывается; действует последнее по ts для заказ + модуль.
    Drilling шлёт счётчики по типу drill | mill | edge: {n — слоёв (торцевая — деталей), done — сделано, by {opId: слоёв}}; free:true — свободная деталь (планки, филлеры).
    Job считает сам: st — na (n=0) | none | part | full; pct = done / n. Вес: с v1582 w / wSum / normH приходят готовыми (время плана; R&D 18.12), иначе запасная формула — слой сверления 1, фрезеровки 1,5, деталь с торцевой 1. by '' — отметка без оператора. */
-/* V-58 (Дмитрий 18.12, версия 4): доплата клиента за обработку — orderPush orders[i].proc [{op, dir, sec, price, pay:{операция: доля}}] → лист «Доплаты»,
-   только дописывается; действует последняя партия заказа. Σ pay ≠ 1 — строка warn. База монтажа = цена без доплат (считает клиент). */
+/* V-58 (Дмитрий 18.12, версия 6): доплата клиента за обработку на станке (150 ₾/ч) — orderPush orders[i].proc [{op, dir, sec, min, price}] → лист «Доплаты»,
+   только дописывается; действует последняя партия заказа. Распределение считает клиент: 30 ₾/ч станка — оператору ЧПУ по факту; остаток: 15% — в пул (кроме присадки), остальное — прибыль.
+   pay — необязательно; если пришёл и Σ ≠ 1 — предупреждение. База монтажа = цена без доплат. */
 SH.proc = 'Доплаты';
-const PROC_H = ['Когда', 'Заказ', 'Обработка', 'Направление', 'Время, с', 'Доплата, ₾', 'Кому (JSON)', 'Предупреждение'];
+const PROC_H = ['Когда', 'Заказ', 'Обработка', 'Направление', 'Время, с', 'Доплата, ₾', 'Кому (JSON)', 'Предупреждение', 'Станок, мин'];
 function procPut_(oid, proc){ let s = sh_(SH.proc); if (!s){ s = book_().insertSheet(SH.proc); s.appendRow(PROC_H); s.setFrozenRows(1); }
   const at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss') + '.' + String(Date.now() % 1000).padStart(3, '0');
   const rows = proc.filter(p => p && +p.price > 0).map(p => { const pay = p.pay && typeof p.pay === 'object' ? p.pay : {}, sum = Object.values(pay).reduce((a, v) => a + (+v || 0), 0);
-    return ["'" + at, "'" + oid, String(p.op || ''), String(p.dir || ''), +p.sec || 0, +p.price || 0, JSON.stringify(pay), Math.abs(sum - 1) > 0.001 ? 'Σ долей ' + Math.round(sum * 1000) / 1000 + ' ≠ 1' : '']; });
-  if (!rows.length) rows.push(["'" + at, "'" + oid, '', '', 0, 0, '{}', 'нет доплат']);
+    return ["'" + at, "'" + oid, String(p.op || ''), String(p.dir || ''), +p.sec || 0, +p.price || 0, JSON.stringify(pay), Object.keys(pay).length && Math.abs(sum - 1) > 0.001 ? 'Σ долей ' + Math.round(sum * 1000) / 1000 + ' ≠ 1' : '', +p.min || (+p.sec ? Math.round(+p.sec / 6) / 10 : 0)]; });
+  if (!rows.length) rows.push(["'" + at, "'" + oid, '', '', 0, 0, '{}', 'нет доплат', 0]);
   s.getRange(s.getLastRow() + 1, 1, rows.length, PROC_H.length).setValues(rows); }
-function procBoot_(){ if (!sh_(SH.proc)) return []; const last = {}, R = read_(SH.proc, 2, 8), k = v => String(v).replace(/^'/, '').trim();
+function procBoot_(){ if (!sh_(SH.proc)) return []; const last = {}, R = read_(SH.proc, 2, 9), k = v => String(v).replace(/^'/, '').trim();
   R.forEach(r => { const o = k(r[1]), t = k(r[0]); if (!last[o] || t > last[o]) last[o] = t; });
-  return R.filter(r => k(r[0]) === last[k(r[1])] && (+r[5] > 0 || String(r[7]))).map(r => { let pay = {}; try { pay = JSON.parse(String(r[6] || '{}')); } catch (err) {} return [k(r[1]), String(r[2]), String(r[3]), +r[4] || 0, +r[5] || 0, pay, String(r[7] || '')]; }); }
+  return R.filter(r => k(r[0]) === last[k(r[1])] && (+r[5] > 0 || String(r[7]))).map(r => { let pay = {}; try { pay = JSON.parse(String(r[6] || '{}')); } catch (err) {} return [k(r[1]), String(r[2]), String(r[3]), +r[4] || 0, +r[5] || 0, pay, String(r[7] || ''), +r[8] || 0]; }); }
 SH.mst = 'Присадка модулей';
 const MST_H = ['Когда', 'Заказ', 'Модуль (id)', 'Свободная', 'Сверление', 'Фрезеровка', 'Торцевая', 'Вес', 'Данные (JSON)'];
 const MST_W = { drill: 1, mill: 1.5, edge: 1 };
