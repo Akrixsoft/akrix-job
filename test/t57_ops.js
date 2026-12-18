@@ -22,10 +22,10 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
  const pris0=await amt('pris'), mont0=await amt('mont'), dost0=await amt('dost');
  ck('без данных: «Оператор ЧПУ» вместо присадки, новых строк нет', JSON.stringify(await names())===JSON.stringify(['Доставка деталей','Сортировка','Оператор ЧПУ','Монтаж']), await names());
  await E(()=>{ window.DIRS=[['К 2111','plity',3000,8000,'',''],['К 2111','top',300,800,'',''],['К 2111','light',600,1500,'',''],['К 2111','glass',100,400,'','']]; window.PROC=[['К 2111','Вырез мойки','plity',0,130,{},'',52.1]]; render(); });
- const B=base0-130, op=52.1/60*30, pool=(130-op)*0.15;
+ const B=base0-130, op=0, pool=130*0.15;   // V-58 v7: без прямой выплаты оператору
  ck('порядок по шагам: ЧПУ → столешница → подсветка → … → стёкла → монтаж', JSON.stringify(await names())===JSON.stringify(['Доставка деталей','Сортировка','Оператор ЧПУ','Столешница','Подсветка','Стёкла и зеркала','Монтаж']), await names());
  ck('столешница 10% цены, подсветка 15% материала, стёкла 10%', (await amt('top'))===80&&(await amt('light'))===90&&(await amt('glass'))===40, [await amt('top'),await amt('light'),await amt('glass')]);
- const pris1=await amt('pris'); ck('Оператор ЧПУ = присадка от базы без доплат + 30 ₾/ч станка', Math.abs(pris1-(B*4.61/100*0.7+op))<0.05, [pris1, B*4.61/100*0.7+op]);
+ const pris1=await amt('pris'); ck('Оператор ЧПУ = присадка от базы без доплат, без доплаты (v7)', Math.abs(pris1-B*4.61/100*0.7)<0.05, [pris1, B*4.61/100*0.7]);
  const mont1=await amt('mont'), dost1=await amt('dost');
  const sNp=0.32+0.30+5; ck('монтаж = база без доплат × 5% + доля пула + подсветка 15% + столешница 5% + стёкла 5%', Math.abs(mont1-(B*0.05+pool*5/sNp+90+40+20))<0.05, [mont1, B*0.05+pool*5/sNp+90+40+20]);
  ck('пул 15% остатка — по долям операций кроме присадки', Math.abs(dost1-(B*0.0032+pool*0.32/sNp))<0.05, [dost1, B*0.0032+pool*0.32/sNp]);
