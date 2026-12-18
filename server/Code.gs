@@ -151,7 +151,7 @@ const API = {
       plans: read_(SH.plans, 2, 6), takes: read_(SH.takes, 2, 5), kit: read_(SH.kit, 2, 7).filter(r => r[6] !== 'да'), notes: read_(SH.notes, 2, 5), buy: read_(SH.buy, 2, 8), buyOrd: read_(SH.buy, 2, 10).map(r => [r[10], r[8], r[9]]).filter(r => r[1] !== '' || r[2] !== ''), buyCat: sh_(SH.buyCat) ? read_(SH.buyCat, 2, 2) : [], time: sh_(SH.time) ? read_(SH.time, 2, 11) : [], skills: skills_(), skillLog: sh_(SH.skillLog) ? read_(SH.skillLog, 2, 6) : [], fixes: sh_(SH.fix) ? read_(SH.fix, 2, 11).filter(r => r[5] !== 'удалена') : [],
       parts: sh_(SH.parts) ? read_(SH.parts, 2, 8).map(r => [String(r[0]).trim(), String(r[2]), String(r[3]), String(r[6]), +String(r[7]).replace(',', '.') || 0]) : [],
       opgrp: (function(){ const m = {}; if (sh_(SH.opgrp)) read_(SH.opgrp, 2, 4).forEach(r => { m[String(r[2])] = String(r[3] || '').split(' ; ').filter(String); }); return Object.keys(m).filter(k => m[k].length > 1).map(k => [k, m[k]]); })(),   /* T-124: группы операций */
-      dirs: dirsBoot_(), mst: mstBoot_(),   /* V-57 */
+      dirs: dirsBoot_(), mst: mstBoot_(), proc: procBoot_(),   /* V-57, V-58 */
       drilled: sh_(SH.drill) ? read_(SH.drill, 2, 16).map(r => [String(r[2]).trim(), String(r[6]), String(r[12]), String(r[9]), String(r[15])]) : [] };
   },
   /* ---- смена ---- */
@@ -268,6 +268,7 @@ const API = {
       if (all.length) sp.getRange(2, 1, all.length, 10).clearContent();
       if (keep.length) sp.getRange(2, 1, keep.length, 10).setValues(keep);
       if (Array.isArray(o.dirs) || o.warn) dirsPut_(oid, o.dirs || [], String(o.warn || ''));   /* V-57: цена по направлениям */
+      if (Array.isArray(o.proc)) procPut_(oid, o.proc);   /* V-58: доплаты за обработку */
       byOrder[oid] = { linked: linked - l0, added: added - a0 }; unmatched.slice(u0).forEach(u => { u.order = oid; }); });
     return { linked, added, unmatched, created, byOrder }; }),
   /* ---- конструктор: справочники для окна «Экспорт в Job» — группы материалов со ставками, типы ставки, сотрудники ---- */
@@ -956,6 +957,19 @@ function dirsBoot_(){ if (!sh_(SH.dirs)) return []; const last = {}, R = read_(S
 /* t:'mst' (Дмитрий 18.12: статус присадки модуля вместо плана времени; формат FDC v1581) → лист «Присадка модулей», только дописывается; действует последнее по ts для заказ + модуль.
    Drilling шлёт счётчики по типу drill | mill | edge: {n — слоёв (торцевая — деталей), done — сделано, by {opId: слоёв}}; free:true — свободная деталь (планки, филлеры).
    Job считает сам: st — na (n=0) | none | part | full; pct = done / n; вес типа: слой сверления 1, фрезеровки 1,5, деталь с торцевой 1 → wSum и w (сумма 1). by '' — отметка без оператора. */
+/* V-58 (Дмитрий 18.12, версия 4): доплата клиента за обработку — orderPush orders[i].proc [{op, dir, sec, price, pay:{операция: доля}}] → лист «Доплаты»,
+   только дописывается; действует последняя партия заказа. Σ pay ≠ 1 — строка warn. База монтажа = цена без доплат (считает клиент). */
+SH.proc = 'Доплаты';
+const PROC_H = ['Когда', 'Заказ', 'Обработка', 'Направление', 'Время, с', 'Доплата, ₾', 'Кому (JSON)', 'Предупреждение'];
+function procPut_(oid, proc){ let s = sh_(SH.proc); if (!s){ s = book_().insertSheet(SH.proc); s.appendRow(PROC_H); s.setFrozenRows(1); }
+  const at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss') + '.' + String(Date.now() % 1000).padStart(3, '0');
+  const rows = proc.filter(p => p && +p.price > 0).map(p => { const pay = p.pay && typeof p.pay === 'object' ? p.pay : {}, sum = Object.values(pay).reduce((a, v) => a + (+v || 0), 0);
+    return ["'" + at, "'" + oid, String(p.op || ''), String(p.dir || ''), +p.sec || 0, +p.price || 0, JSON.stringify(pay), Math.abs(sum - 1) > 0.001 ? 'Σ долей ' + Math.round(sum * 1000) / 1000 + ' ≠ 1' : '']; });
+  if (!rows.length) rows.push(["'" + at, "'" + oid, '', '', 0, 0, '{}', 'нет доплат']);
+  s.getRange(s.getLastRow() + 1, 1, rows.length, PROC_H.length).setValues(rows); }
+function procBoot_(){ if (!sh_(SH.proc)) return []; const last = {}, R = read_(SH.proc, 2, 8), k = v => String(v).replace(/^'/, '').trim();
+  R.forEach(r => { const o = k(r[1]), t = k(r[0]); if (!last[o] || t > last[o]) last[o] = t; });
+  return R.filter(r => k(r[0]) === last[k(r[1])] && (+r[5] > 0 || String(r[7]))).map(r => { let pay = {}; try { pay = JSON.parse(String(r[6] || '{}')); } catch (err) {} return [k(r[1]), String(r[2]), String(r[3]), +r[4] || 0, +r[5] || 0, pay, String(r[7] || '')]; }); }
 SH.mst = 'Присадка модулей';
 const MST_H = ['Когда', 'Заказ', 'Модуль (id)', 'Свободная', 'Сверление', 'Фрезеровка', 'Торцевая', 'Вес', 'Данные (JSON)'];
 const MST_W = { drill: 1, mill: 1.5, edge: 1 };
