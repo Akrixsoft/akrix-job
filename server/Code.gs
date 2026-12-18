@@ -944,16 +944,16 @@ Object.assign(API, (function(){ const L0 = API.finList, A0 = API.finAdd;
    «Направления» — только дописывается; действует последняя партия заказа (по «Когда»). dir: plity | light | glass | top | alu | rail; warn — расхождение Σ price с ценой заказа > 1 ₾.
    t:'mst' (cncLog) → лист «Присадка модулей» (см. ниже). ============ */
 SH.dirs = 'Направления';
-const DIRS_H = ['Когда', 'Заказ', 'Изделие', 'Направление', 'Себестоимость', 'Цена', 'Вручную (id позиций)', 'Предупреждение'];
+const DIRS_H = ['Когда', 'Заказ', 'Изделие', 'Направление', 'Себестоимость', 'Цена', 'Вручную (id позиций)', 'Предупреждение', 'Кол-во, шт'];   /* шт — алюминиевые фасады (20 ₾ × шт) */
 const DIR_OK = ['plity', 'light', 'glass', 'top', 'alu', 'rail'];
 function dirsPut_(oid, dirs, warn){ let s = sh_(SH.dirs); if (!s){ s = book_().insertSheet(SH.dirs); s.appendRow(DIRS_H); s.setFrozenRows(1); }
   const o = read_(SH.orders, 2, 3).find(r => String(r[0]).replace(/^'/, '').trim() === oid), at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss') + '.' + String(Date.now() % 1000).padStart(3, '0'), prod = o ? String(o[2]) : '';   /* мс — партии одной секунды различимы */
-  const rows = dirs.filter(d => d && DIR_OK.indexOf(String(d.dir)) >= 0).map(d => ["'" + at, "'" + oid, prod, String(d.dir), +d.cost || 0, +d.price || 0, (d.man || []).join(', '), '']);
-  if (warn || !rows.length) rows.push(["'" + at, "'" + oid, prod, 'warn', '', '', '', warn || 'нет направлений']);
+  const rows = dirs.filter(d => d && DIR_OK.indexOf(String(d.dir)) >= 0).map(d => ["'" + at, "'" + oid, prod, String(d.dir), +d.cost || 0, +d.price || 0, (d.man || []).join(', '), '', +d.n || '']);
+  if (warn || !rows.length) rows.push(["'" + at, "'" + oid, prod, 'warn', '', '', '', warn || 'нет направлений', '']);
   s.getRange(s.getLastRow() + 1, 1, rows.length, DIRS_H.length).setValues(rows); }
-function dirsBoot_(){ if (!sh_(SH.dirs)) return []; const last = {}, R = read_(SH.dirs, 2, 8), k = v => String(v).replace(/^'/, '').trim();
+function dirsBoot_(){ if (!sh_(SH.dirs)) return []; const last = {}, R = read_(SH.dirs, 2, 9), k = v => String(v).replace(/^'/, '').trim();
   R.forEach(r => { const o = k(r[1]), t = k(r[0]); if (!last[o] || t > last[o]) last[o] = t; });
-  return R.filter(r => k(r[0]) === last[k(r[1])]).map(r => [k(r[1]), String(r[3]), +r[4] || 0, +r[5] || 0, String(r[6] || ''), String(r[7] || '')]); }
+  return R.filter(r => k(r[0]) === last[k(r[1])]).map(r => [k(r[1]), String(r[3]), +r[4] || 0, +r[5] || 0, String(r[6] || ''), String(r[7] || ''), +r[8] || 0]); }
 /* t:'mst' (Дмитрий 18.12: статус присадки модуля вместо плана времени; формат FDC v1581) → лист «Присадка модулей», только дописывается; действует последнее по ts для заказ + модуль.
    Drilling шлёт счётчики по типу drill | mill | edge: {n — слоёв (торцевая — деталей), done — сделано, by {opId: слоёв}}; free:true — свободная деталь (планки, филлеры).
    Job считает сам: st — na (n=0) | none | part | full; pct = done / n. Вес: с v1582 w / wSum / normH приходят готовыми (время плана; R&D 18.12), иначе запасная формула — слой сверления 1, фрезеровки 1,5, деталь с торцевой 1. by '' — отметка без оператора. */

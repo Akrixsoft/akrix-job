@@ -10,9 +10,9 @@ const M = BOOK.insertSheet('Модули'); M.appendRow(['Заказ', 'Груп
 ['Параметры', 'Операции', 'Отметки', 'Смены', 'Планы', 'Взятые задачи', 'Комплект', 'Заметки монтажа', 'Закупка', 'Доп. обработки', 'Задачи', 'Библиотека монтажа'].forEach(n => { const s = BOOK.insertSheet(n); s.appendRow(['h']); });
 const call = b => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(b) }, parameter: {} }).t);
 const push = (dirs, warn) => call({ action: 'orderPush', key: KB, mode: 'link', project: { id: 'P1' }, orders: [{ id: 'К 3001', dirs, warn, modules: [{ id: 'm1', code: 'М1', name: 'М1', group: 'korpus', area: 2, parts: [{ key: 'm1:L#0', group: 'korpus', area: 1 }, { key: 'm1:F#0', group: 'korpus', area: 1, front: true }] }] }] });
-let r = push([{ dir: 'plity', cost: 3000.4, price: 8000.25, man: [] }, { dir: 'light', cost: 300, price: 1200, man: ['p7'] }, { dir: 'top', cost: 200, price: 800 }, { dir: 'stone', cost: 1, price: 1 }]);
+let r = push([{ dir: 'plity', cost: 3000.4, price: 8000.25, man: [] }, { dir: 'light', cost: 300, price: 1200, man: ['p7'] }, { dir: 'top', cost: 200, price: 800 }, { dir: 'alu', cost: 100, price: 300, n: 4 }, { dir: 'stone', cost: 1, price: 1 }]);
 ck('orderPush с dirs принят', r.ok, r);
-const D = BOOK.s['Направления']; ck('лист «Направления»: 3 направления (stone отброшен), без округления', D && D.d.length === 4 && D.d[1][3] === 'plity' && D.d[1][5] === 8000.25 && D.d[2][6] === 'p7', D && D.d);
+const D = BOOK.s['Направления']; ck('лист «Направления»: 4 направления (алюминий с шт) (stone отброшен), без округления', D && D.d.length === 5 && D.d[4][8] === 4 && D.d[1][3] === 'plity' && D.d[1][5] === 8000.25 && D.d[2][6] === 'p7', D && D.d);
 const PT = BOOK.s['Детали']; ck('«Детали»: колонка «Фасад», фасад помечен', PT.d[0][9] === 'Фасад' && PT.d.some(x => x[3] === 'm1:F#0' && x[9] === 'да') && PT.d.some(x => x[3] === 'm1:L#0' && x[9] === ''), PT.d);
 { const t=Date.now(); while(Date.now()-t<5); }
 r = push([{ dir: 'plity', cost: 3000, price: 7000 }], 'Σ цен 7000 ≠ 10000');
