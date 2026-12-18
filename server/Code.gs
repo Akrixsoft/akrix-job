@@ -956,7 +956,7 @@ function dirsBoot_(){ if (!sh_(SH.dirs)) return []; const last = {}, R = read_(S
   return R.filter(r => k(r[0]) === last[k(r[1])]).map(r => [k(r[1]), String(r[3]), +r[4] || 0, +r[5] || 0, String(r[6] || ''), String(r[7] || '')]); }
 /* t:'mst' (Дмитрий 18.12: статус присадки модуля вместо плана времени; формат FDC v1581) → лист «Присадка модулей», только дописывается; действует последнее по ts для заказ + модуль.
    Drilling шлёт счётчики по типу drill | mill | edge: {n — слоёв (торцевая — деталей), done — сделано, by {opId: слоёв}}; free:true — свободная деталь (планки, филлеры).
-   Job считает сам: st — na (n=0) | none | part | full; pct = done / n; вес типа: слой сверления 1, фрезеровки 1,5, деталь с торцевой 1 → wSum и w (сумма 1). by '' — отметка без оператора. */
+   Job считает сам: st — na (n=0) | none | part | full; pct = done / n. Вес: с v1582 w / wSum / normH приходят готовыми (время плана; R&D 18.12), иначе запасная формула — слой сверления 1, фрезеровки 1,5, деталь с торцевой 1. by '' — отметка без оператора. */
 /* V-58 (Дмитрий 18.12, версия 4): доплата клиента за обработку — orderPush orders[i].proc [{op, dir, sec, price, pay:{операция: доля}}] → лист «Доплаты»,
    только дописывается; действует последняя партия заказа. Σ pay ≠ 1 — строка warn. База монтажа = цена без доплат (считает клиент). */
 SH.proc = 'Доплаты';
@@ -976,7 +976,9 @@ const MST_W = { drill: 1, mill: 1.5, edge: 1 };
 function mstCalc_(e){ const o = { wSum: 0, w: {} };
   ['drill', 'mill', 'edge'].forEach(t => { const x = e[t] || {}, n = Math.max(0, +x.n || 0), done = Math.min(n, Math.max(0, +x.done || 0));
     o[t] = { n, done, by: x.by || {}, st: !n ? 'na' : !done ? 'none' : done >= n ? 'full' : 'part', pct: n ? Math.round(done / n * 1000) / 10 : 0 }; o.wSum += n * MST_W[t]; });
-  ['drill', 'mill', 'edge'].forEach(t => { o.w[t] = o.wSum ? Math.round(o[t].n * MST_W[t] / o.wSum * 1000) / 1000 : 0; }); return o; }
+  ['drill', 'mill', 'edge'].forEach(t => { o.w[t] = o.wSum ? Math.round(o[t].n * MST_W[t] / o.wSum * 1000) / 1000 : 0; });
+  if (e.w && typeof e.w === 'object' && +e.wSum > 0){ o.w = { drill: +e.w.drill || 0, mill: +e.w.mill || 0, edge: +e.w.edge || 0 }; o.wSum = +e.wSum; o.wSrc = 'drilling'; } else o.wSrc = 'job';   /* R&D 18.12 вариант «а»: с FDC v1582 w / wSum / normH — готовые по времени плана; формула 1 / 1,5 / 1 — запасная */
+  if (+e.normH > 0) o.normH = +e.normH; return o; }
 const mstTxt_ = x => x.st === 'na' ? '—' : x.st === 'part' ? 'part ' + x.done + '/' + x.n : x.st + ' ' + x.n;
 function mstPut_(e){ const oid = String(e.order || '').trim(), mid = String((e.module && e.module.id) || e.module || '').replace(/^sp~/, '').replace(/#\d+$/, ''); if (!oid || !mid) return 'mst без заказа или модуля';
   let s = sh_(SH.mst); if (!s){ s = book_().insertSheet(SH.mst); s.appendRow(MST_H); s.setFrozenRows(1); }
