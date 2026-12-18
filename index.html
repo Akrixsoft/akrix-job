@@ -1115,6 +1115,64 @@ function mkLine(o,mc,v){ if(!(v>0)||!mc.code) return null;   // строка г�
   if(offHere.length) l.only=C[mc.code].ops.map(x=>x[0]).filter(x=>!offHere.includes(x));
   return l; }
 const catL = l => l.sys==='pct'?CAT_PCT:CAT_M2;
+/* ============ BLOCK: V-57 ОПЕРАЦИИ ЗАКАЗА (макет v4, Дмитрий «Утверждаю макет» 18.12; V-58 v6) — для строки «Готовые плиты» в системе %:
+   • «Присадка, разметка, фрезеровка» → «Оператор ЧПУ»; доплата за обработку на станке (лист «Доплаты»): 30 ₾ за час станка — оператору ЧПУ (в сумме строки, 100% оператору);
+     остаток доплаты × 15% — в пул по долям операций, кроме присадки; база операций (и монтажа) — цена без доплат.
+   • направления заказа (лист «Направления»): Столешница 10% цены, Подсветка 15% материала, Стёкла и зеркала 10% цены, Алюминиевые фасады 20 ₾ × шт (n); в монтаж: подсветка 15% материала, столешница 5%, стёкла 5% — одной строкой «Монтаж».
+   • порядок по шагам: доставка → разгрузка → сортировка → очистка кромок → оператор ЧПУ → столешница → подсветка → сборка трансп. → сборка на объекте → стёкла → алюминий → комплектовка → погрузка → монтаж.
+   • ⓘ у операции — справка (должностная инструкция ЧПУ; для остальных — входит / ожидается / готово, ред. 3 от 18.12). ============ */
+const V57_ORD=['dost','razgr','sort','clean','pris','top','light','sborka','sborka_obj','glass','alu','kompl','pogr','mont'];
+const V58_OP=30, V58_POOL=0.15;   // ₾ за час станка оператору; доля остатка доплаты в пул
+const v57On=(o,l)=>l&&l.cat==='korpus'&&l.sys==='pct';
+function v57Dirs(o){ const m={}; (window.DIRS||[]).forEach(d=>{ if(d[0]===o.id&&d[1]!=='warn') m[d[1]]={cost:+d[2]||0, price:+d[3]||0, n:+d[6]||0}; }); return m; }
+function v58Proc(o){ const L=(window.PROC||[]).filter(p=>p[0]===o.id&&+p[4]>0), tot=L.reduce((s,p)=>s+(+p[4]),0), min=L.reduce((s,p)=>s+(+p[7]||(+p[3]||0)/60),0), op=Math.min(tot, min/60*V58_OP);
+  return {tot, min, op, pool:Math.max(0,tot-op)*V58_POOL}; }
+function v57Base(o,l){ return Math.max(0,(l.base||0)-v58Proc(o).tot); }   // база операций — цена без доплат
+function v57Ops(o,l,ops){ if(!v57On(o,l)) return ops; const B=v57Base(o,l); if(!(B>0)) return ops;
+  const D=v57Dirs(o), pr=v58Proc(o), pc=a=>a/B*100, add=[];
+  if(D.top&&D.top.price>0) add.push(['top','Столешница',pc(D.top.price*0.10)]);
+  if(D.light&&D.light.cost>0) add.push(['light','Подсветка',pc(D.light.cost*0.15)]);
+  if(D.glass&&D.glass.price>0) add.push(['glass','Стёкла и зеркала',pc(D.glass.price*0.10)]);
+  if(D.alu&&D.alu.n>0) add.push(['alu','Алюминиевые фасады',pc(D.alu.n*20)]);
+  const montAdd=(D.light?D.light.cost*0.15:0)+(D.top?D.top.price*0.05:0)+(D.glass?D.glass.price*0.05:0);
+  const np=ops.filter(x=>x[0]!=='pris'&&x[3]!==true), sNp=np.reduce((s,x)=>s+(x[2]||0),0);
+  let R=ops.map(x=>{ let p=x[2]||0, nm=x[1];
+    if(x[0]==='pris'){ nm='Оператор ЧПУ'; p+=pc(pr.op)/((P.prisAuto||70)/100); }   // доплата оператору — целиком в выплату (через долю «по выгрузке»)
+    else if(x[3]!==true&&sNp>0) p+=pc(pr.pool)*(x[2]||0)/sNp;
+    if(x[0]==='mont') p+=pc(montAdd);
+    return [x[0],nm,p].concat(x.slice(3)); }).concat(add);
+  const rk=c=>{ const i=V57_ORD.indexOf(c==='kromki'?'clean':c); return i<0?100:i; };
+  return R.map((x,i)=>[x,i]).sort((a,b)=>(a[0][3]===true?200:rk(a[0][0]))-(b[0][3]===true?200:rk(b[0][0]))||a[1]-b[1]).map(a=>a[0]); }
+/* норма времени «Оператора ЧПУ»: Σ normH модулей заказа из Drilling (лист «Присадка модулей»), иначе — сумма / ставка сверления */
+function v57CncH(o){ const h=(window.MST||[]).filter(r=>r[0]===o.id).reduce((s,r)=>s+(+(r[3]||{}).normH||0),0); return h>0?h:null; }
+const V57_HELP={
+  pris:{t:'Оператор ЧПУ',s:[['Делает','Сверление, разметку, фрезеровку, пазы под подсветку, вырезы на Full Table; торцевую присадку. Выбирает себя на станке, сам выбирает порядок и группы деталей.'],['Отвечает за','Точность по программе конструктора, без сколов и сквозных пробоев; отметку пласти A/B и торцевой в Full Table; сохранность фрез и свёрл; чистоту стола.'],['Модуль готов','У всех деталей сделаны обе пласти, торцевая и фрезеровки; статус в Job — «присажен».'],['Чужой частичный модуль','«Принять в работу» (70/30) или «Помочь без перехода учёта присадки» — с причиной и подтверждением мастера или руководителя.'],['Не входит','Ручная доработка и кромка после фрезеровки — «Комплектовка».']]},
+  dost:{t:'Доставка деталей',s:[['Входит','Забрать распил у поставщика по списку заказа, сверить пачки и детали по накладной, довезти в цех.'],['Ожидается','Без сколов и ударов, пачки закреплены.'],['Готово','Детали в цеху, фото накладной в Job.']]},
+  razgr:{t:'Разгрузка',s:[['Входит','Выгрузить, разложить пачками по заказу.'],['Ожидается','Ничего не стоит на кромке и на полу без подкладки.'],['Готово','Заказ в одной зоне цеха.']]},
+  sort:{t:'Сортировка',s:[['Входит','Разложить детали по модулям и группам (бока, горизонты, фасады), сверить со списком конструктора, этикетки.'],['Ожидается','Недостача и брак поставщика выявлены сразу и записаны в Job с фото.'],['Готово','Каждая деталь с этикеткой в группе своего модуля.']]},
+  clean:{t:'Очистка кромок',s:[['Входит','Снять плёнку и свесы, убрать клей, подклеить отошедшую кромку. Своей облицовки кромкой нет.'],['Готово','Кромки чистые и ровные.']]},
+  sborka:{t:'Сборка транспортируемых элементов',s:[['Входит','Всё, что собирается в цеху (ящики — всегда), с установкой фурнитуры по чертежу модуля.'],['Ожидается','Диагонали, зазоры ящиков, крепёж без срыва.'],['Готово','Модуль отмечен сборщиком в Job.'],['Пул','Общий со «Сборкой на объекте».']]},
+  sborka_obj:{t:'Сборка на объекте',s:[['Входит','Сборка модулей, которые не собираются в цеху, на объекте.'],['Пул','Общий со «Сборкой транспортируемых элементов», делится по модулям.']]},
+  kompl:{t:'Комплектовка и подготовка к монтажу',s:[['Входит','Фурнитура и крепёж по модулям (пакеты с подписью модуля), инструмент на выезд; ручные доработки после ЧПУ (зачистка фрезеровок, кромка на торцы после фрезеровки, подгонка); подготовка штанг для одежды; упаковка и маркировка; проверка комплектности перед отгрузкой по списку Job.'],['Ожидается','На объекте ничего не докупается и не доделывается из-за цеха.'],['Готово','Заказ упакован, список комплектности закрыт в Job, фото.']]},
+  pogr:{t:'Погрузка и доставка',s:[['Входит','Погрузка, крепление, доставка, стандартный подъём. Нестандартный подъём (без лифта, этажи) — индивидуально.']]},
+  mont:{t:'Монтаж',s:[['Входит','Установка, регулировка фасадов, встройка техники, мойки, вытяжки и труб, вывоз упаковки и мусора, демонтаж старой мебели. Монтаж подсветки, столешницы, стёкол и зеркал — здесь же.'],['Доли','Ведущий 60%, помощник 40%.']]},
+  light:{t:'Подсветка',s:[['Входит','Все работы с подсветкой — профили, ленты, пайка, блоки питания, датчики, выключатели, проводка внутри мебели.'],['Готово','Проверено включением, провода убраны.']]},
+  top:{t:'Столешница',s:[['Входит','Все работы в цеху — раскрой, стыки, торцы, вырезы под мойку и варочную. Каменная — не входит.']]},
+  glass:{t:'Стёкла и зеркала',s:[['Входит','Приходят готовыми; в цеху — организация подсветки и крепежа при наличии подсветки.']]},
+  alu:{t:'Алюминиевые рамочные фасады',s:[['Входит','Резка, петли, сборка.']]} };
+const v57HelpBtn=c=>{ const k=c==='kromki'?'clean':c; return V57_HELP[k]?` <button type="button" class="hlpb" data-help="${esc(k)}" aria-label="Справка: ${esc(V57_HELP[k].t)}">ⓘ</button>`:''; };
+function vHelpSheet(){ const h=V57_HELP[S.helpOp]; if(!h) return '';
+  return `<div class="sheetbg" data-help-close="1"></div><div class="sheet hlps" role="dialog" aria-label="${esc(h.t)}"><div class="th"><h2>${esc(h.t)}</h2><button class="tpx" data-help-close="1" aria-label="Закрыть">✕</button></div>${h.s.map(([a,b])=>`<div class="hls"><b>${esc(a)}</b><div>${esc(b)}</div></div>`).join('')}<div class="small mute">Справка цеха · ред. 3 от 18.12</div></div>`; }
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-help],[data-help-close]'); if(!t) return; e.preventDefault(); e.stopPropagation(); S.helpOp=t.dataset.help||null; render(); },true);
+(()=>{ const st=document.createElement('style'); st.textContent=['.hlpb{border:0;background:var(--acc-soft);color:var(--acc-text);border-radius:8px;font-size:12px;padding:0 6px;margin-left:2px;cursor:pointer;vertical-align:1px}',
+ '.hlps{display:flex;flex-direction:column;gap:10px;max-height:86vh;overflow-y:auto}.hlps .th{display:flex;justify-content:space-between;align-items:center}.hlps h2{color:var(--ink);font-size:17px;font-weight:700;margin:0}.hls{font-size:14px}.hls b{display:block;margin-bottom:2px}'].join(''); document.head.appendChild(st); })();
+/* V-57 (макет v4, панель 3): ставки эффективного часа станка — Параметры «Ставка присадки» (сверление), «Ставка ЧПУ: фрезеровка», «Ставка ЧПУ: торцевая» */
+const V57_RATES=[['drill','Сверление, ₾/ч','Ставка присадки',20],['mill','Фрезеровка, ₾/ч','Ставка ЧПУ: фрезеровка',30],['edge','Торцевая, ₾/ч','Ставка ЧПУ: торцевая',20]];
+function vCncRates(){ const R=P.rateCnc||{}; return UI.sec('Станок · ставка эффективного часа', V57_RATES.map(([k,n,lab,d])=>`<label class="nmr v57rr"><span class="awn">${n}</span><input type="text" inputmode="decimal" class="v57rate" data-lab="${esc(lab)}" data-k="${k}" value="${fmt(+R[k]||d)}"></label>`).join('')+'<div class="small mute">Норма времени «Оператора ЧПУ» — ориентир, на оплату не влияет.</div>'); }
+document.addEventListener('change',e=>{ const x=e.target; if(!x.classList||!x.classList.contains('v57rate')) return; const v=+String(x.value).replace(',','.'); if(!(v>0)){ toast('Ставка — число больше 0'); return; }
+  api('paramSet',{label:x.dataset.lab, value:v}).then(()=>{ (P.rateCnc=P.rateCnc||{})[x.dataset.k]=v; if(x.dataset.k==='drill') (P.rateOp=P.rateOp||{}).pris=v; toast('Ставка сохранена'); render(); }).catch(fail); });
+(()=>{ const st=document.createElement('style'); st.textContent='.v57rr{display:flex;align-items:center;gap:8px}.v57rr input{width:90px;text-align:right;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg)}'; document.head.appendChild(st); })();
+/* ============ END BLOCK: V-57 ОПЕРАЦИИ ЗАКАЗА ============ */
 function opsOf(order, line){ // стандартные операции группы (кроме отключённых руководителем) + доп. обработки заказа
   const cat = catL(line)[line.cat];
   const base=(cat.ops||[]).filter(o=>!line.only||line.only.includes(o[0]));
@@ -1127,12 +1185,12 @@ function opsOf(order, line){ // стандартные операции груп
   { const pg=ops.find(o=>o[0]==='pogr'); if(pg){ ops=ops.filter(o=>o!==pg);   // T-68: строка листа «Операции»
     if(line.loadOld) ops=ops.map(o=>o[0]==='pris'?[o[0],o[1],(o[2]||0)+(pg[2]||0),o[3]]:o);   // старый заказ — доля погрузки остаётся в присадке, операции нет
     else { const k=ops.findIndex(o=>o[0]==='kompl'), at=k>=0?k+1:ops.findIndex(o=>o[0]==='sborka_obj'||o[0]==='mont'); ops.splice(at>=0?at:ops.length, 0, pg); } } }   // после комплектовки, перед сборкой на объекте и монтажом
-  return ops.concat((line.extra||[]).map(x=>[x.id,x.name,x.pct||0,true]));
+  return v57Ops(order, line, ops.concat((line.extra||[]).map(x=>[x.id,x.name,x.pct||0,true])));   // V-57: направления, доплата ЧПУ, пул, порядок
 }
 const isMontOp = c => c==='mont'||c==='sborka_obj'||c==='pogr';   // работы на объекте — не в цеховом сроке
 function lineRate(order, line){ // ₾ за 100% строки
   if(line.sys==='m2'){ const c=CAT_M2[line.cat]; return ((c.rates?(c.rates[line.kind]||c.rates['Кухни, комоды']):c.rate)||0)*line.qty; }
-  return line.base;
+  return v57On(order,line)?v57Base(order,line):line.base;   // V-58: база — цена без доплат за обработку
 }
 function opAmount(order,line,op){ return lineRate(order,line)*(op[2]||0)/100; }
 function orderStats(order){
@@ -1268,7 +1326,7 @@ function taskRow(o,line,op,t,boss){
   const ppl=[...(PART[o.id+'|'+k]||[])].filter(p=>boss||p!==ME), open=S.joinOpen===o.id+'|'+k+(boss?'|b':'');
   return `<div class="trow ${run?'run':''} ${done?'tdone':''}">
       <input type="checkbox" class="ochk tchk" aria-label="Готово" data-o="${oi}" data-op="${k}" ${boss?'data-boss="1"':''} ${done?'checked':''} ${lock?'disabled':''}>
-      <div class="tmain"><span class="tn">${op[1]}${(window.GRPM||{})[o.id+'|'+k]?` <span class="gtagc" title="${esc('Отмечено группой: '+GRPM[o.id+'|'+k])}" aria-label="Отмечено группой">👥</span>`:''}</span><span class="ts"><span class="onum num">${grpTs(o,k,payParts(opAmount(o,line,op),op,prisPct(o,line,op)).fix)}</span> <span class="mute num tnorm">⏱ ${fmtHM(payParts(opAmount(o,line,op),op,prisPct(o,line,op)).fix/opRate(op[0]))}</span>${boss&&pr>0&&pr<100?` <span class="mute num">${Math.round(pr)}%</span>`:''}</span>${grpLine(o,k)}</div>
+      <div class="tmain"><span class="tn">${op[1]}${v57HelpBtn(op[0])}${(window.GRPM||{})[o.id+'|'+k]?` <span class="gtagc" title="${esc('Отмечено группой: '+GRPM[o.id+'|'+k])}" aria-label="Отмечено группой">👥</span>`:''}</span><span class="ts"><span class="onum num">${grpTs(o,k,payParts(opAmount(o,line,op),op,prisPct(o,line,op)).fix)}</span> <span class="mute num tnorm">⏱ ${fmtHM(op[0]==='pris'&&v57On(o,line)&&v57CncH(o)?v57CncH(o):payParts(opAmount(o,line,op),op,prisPct(o,line,op)).fix/opRate(op[0]))}</span>${boss&&pr>0&&pr<100?` <span class="mute num">${Math.round(pr)}%</span>`:''}</span>${grpLine(o,k)}</div>
       ${modBtn(o,line,op,boss)}
       ${(c=>`<button type="button" class="tppl-btn ${c.empty?'mkadd':'mks'} ${open?'open':''}" data-act="joinOpen" data-k="${esc(o.id+'|'+k+(boss?'|b':''))}" aria-label="Участники задачи">${c.html}</button>`)(mkCell(o.id,k))}
       ${grpBtn(o,k)}   <!-- T-124: «в группу» вместо ▶ — у всех (Дмитрий 16.12: таймер убираем везде) -->
@@ -1794,7 +1852,7 @@ function render(){
   const tapeX={}; document.querySelectorAll('.ptape').forEach(x=>tapeX[x.id]=x.scrollLeft);
   const keep=Object.assign({}, render._keep||{}, formKeep());   // KEEP 29.11: введённое в поля (метка, имя…) переживает перерисовку от синхронизации
   document.body.classList.toggle('pc', pcOn()); document.body.dataset.pctab=S.settings?'settings':S.tab;   /* не data-tab: его ищет обработчик вкладок через closest('[data-tab]') */   // T-106: ПК-раскладка руководителя
-  document.getElementById('view').innerHTML=(S.settings?vSettings():v())+(S.role==='emp'?vStartPick():'')+(S.role==='boss'?vNewOrder():'')+vGrpPick();   /* T-124: группа операции */
+  document.getElementById('view').innerHTML=(S.settings?vSettings():v())+(S.role==='emp'?vStartPick():'')+(S.role==='boss'?vNewOrder():'')+vGrpPick()+vHelpSheet();   /* T-124: группа операции */
   pcAfter(); formRestore(keep); if(render._keep&&Object.keys(render._keep).some(id=>document.getElementById(id))) render._keep=null;
   stickTops(); document.querySelectorAll('.ptape').forEach(x=>{ if(tapeX[x.id]!=null) x.scrollLeft=tapeX[x.id]; });
   bindUnits(); bindPlan();
@@ -2388,6 +2446,7 @@ function vBossNorms(){
   const m2=Object.entries(CAT_M2).map(([k,c])=>grp(k,c,false)).join(''), pct=Object.entries(CAT_PCT).map(([k,c])=>grp(k,c,true)).join('');
   return UI.h('Нормы операций')+`<div class="skbar"><span class="small mute">доля · ₾/м² · навык</span><button class="btn small ghost" data-act="opEdit" style="white-space:nowrap;flex:none">✎ Править</button></div>`+
     UI.sec('По м²', m2)+(pct?UI.sec('% от стоимости заказа', pct):'')+
+    vCncRates()+   /* V-57: ставки часа станка (макет v4, панель 3) */
     UI.sec('', `<div class="nmr"><span class="awn">Присадка: сотруднику по выгрузке</span><b class="num">${P.prisAuto}%</b></div><div class="nmr"><span class="awn">Остаток — фонд бонусов</span><b class="num">${100-P.prisAuto}%</b></div>`);
 }
 function vFundSystem(o){   // 01.12 (Дмитрий): «Фонд заказа» — единый блок, виден сразу: фонд по группам + начислено по людям (было — отдельная «Проверь перед закрытием» после первого «Закрыть»)
@@ -3528,7 +3587,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1797544949';
+const BUILD='1797588271';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
