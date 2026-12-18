@@ -846,7 +846,7 @@ function opCost(o,l,op){ return opNums(o,l,op); }
 // присадка: сотруднику — prisAuto % пула + бонус руководителя по заказу (₾ из свободного остатка пула)
 function prisPct(o,l,op){ if(!isPris(op)) return 100; const pool=opAmount(o,l,op), b=l.cat==='korpus'?Math.min(o.prisBonus||0, prisFree(o,l,op)):0;
   return pool?P.prisAuto+b/pool*100:P.prisAuto; }
-function prisFree(o,l,op){ return opAmount(o,l,op)*(100-P.prisAuto)/100; }   // доля бонуса присадки, свободная для бонуса руководителя
+function prisFree(o,l,op){ return Math.max(0,opAmount(o,l,op)-v58DopAmt(o,l))*(100-P.prisAuto)/100; }   // V-58: доплата ЧПУ не входит в базу бонусов присадки (R&D 18.12)   // доля бонуса присадки, свободная для бонуса руководителя
 /* ============ BLOCK: T-68 ПОГРУЗКА И ДОСТАВКА (Дмитрий 05.12, 10.12; переделка 11.12) — операция в «Монтаже»: подготовка, укладка, подвоз к машине, погрузка, доставка, выгрузка.
    Доля — обычная строка листа «Операции» (код pogr; доля присадки уменьшена в листе). Заказы с отметками до даты «Погрузка и доставка с» (иначе 10.12.2026):
    операции pogr нет, её доля возвращается в присадку — суммы старых заказов не меняются. ============ */
@@ -1127,6 +1127,7 @@ const v57On=(o,l)=>l&&l.cat==='korpus'&&l.sys==='pct';
 function v57Dirs(o){ const m={}; (window.DIRS||[]).forEach(d=>{ if(d[0]===o.id&&d[1]!=='warn') m[d[1]]={cost:+d[2]||0, price:+d[3]||0, n:+d[6]||0}; }); return m; }
 function v58Proc(o){ const L=(window.PROC||[]).filter(p=>p[0]===o.id&&+p[4]>0), tot=L.reduce((s,p)=>s+(+p[4]),0), min=L.reduce((s,p)=>s+(+p[7]||(+p[3]||0)/60),0), op=Math.min(tot, min/60*V58_OP);
   return {tot, min, op, pool:Math.max(0,tot-op)*V58_POOL}; }
+function v58DopAmt(o,l){ return v57On(o,l)&&l.cat==='korpus'?v58Proc(o).op/((P.prisAuto||70)/100):0; }   // часть суммы «Оператора ЧПУ» под доплату (до доли по выгрузке)
 function v57Base(o,l){ return Math.max(0,(l.base||0)-v58Proc(o).tot); }   // база операций — цена без доплат
 function v57Ops(o,l,ops){ if(!v57On(o,l)) return ops; const B=v57Base(o,l); if(!(B>0)) return ops;
   const D=v57Dirs(o), pr=v58Proc(o), pc=a=>a/B*100, add=[];

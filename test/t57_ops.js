@@ -29,6 +29,7 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
  const mont1=await amt('mont'), dost1=await amt('dost');
  const sNp=0.32+0.30+5; ck('монтаж = база без доплат × 5% + доля пула + подсветка 15% + столешница 5% + стёкла 5%', Math.abs(mont1-(B*0.05+pool*5/sNp+90+40+20))<0.05, [mont1, B*0.05+pool*5/sNp+90+40+20]);
  ck('пул 15% остатка — по долям операций кроме присадки', Math.abs(dost1-(B*0.0032+pool*0.32/sNp))<0.05, [dost1, B*0.0032+pool*0.32/sNp]);
+ ck('доплата ЧПУ не входит в пул бонусов присадки', await E(B=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0], op=opsOf(o,l).find(x=>x[0]==='pris'); return Math.abs(prisFree(o,l,op)-B*4.61/100*0.3)<0.05; },B), await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0]; return prisFree(o,l,opsOf(o,l).find(x=>x[0]==='pris')); }));
  const fund=await E(()=>orderStats(ORDERS.find(x=>x.id==='К 2111')).fund);
  const exp=B*(0.32+0.30+5)/100+B*4.61/100+op/0.7+pool+80+90+40+90+40+20;   // фонд строки: присадка — 100% пула (с долей по выгрузке)
  ck('фонд заказа сходится (без двойного счёта)', Math.abs(fund-exp)<0.5, [fund, exp]);
