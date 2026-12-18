@@ -966,7 +966,7 @@ function build(D){
   PARTS={}; (D.parts||[]).forEach(([oid,mod,key,g])=>{ const k=oid+'|'+g+'|'+mod; (PARTS[k]=PARTS[k]||[]).push(key); });   // детали модуля по группе (из конструктора)
   DRILLED={}; (D.drilled||[]).forEach(([oid,key,op,end,mk])=>{ DRILLED[oid+'|'+key]={op, end, hand:mk==='hand'}; });   // журнал станка: отсверленные детали
   FIXES=(D.fixes||[]).map(r=>({at:String(r[0]), order:String(r[1]).trim(), by:String(r[2]), text:String(r[3]), type:String(r[4]||'хвост'), st:String(r[5]||'открыта'), doneAt:String(r[6]||''), doneBy:String(r[7]||''), who:String(r[8]||''), pay:num(r[9])||0, row:r[11]}));
-  window.DIRS=D.dirs||[]; window.MODPLAN=D.modPlan||[];   /* V-57: направления заказа, план модулей из Drilling */ grpLoad(D); window.GRPM={}; D.marks.forEach(r=>{ const t=(D.mgrp||{})[r[12]]; if(t) GRPM[String(r[2]).trim()+'|'+r[3]+'.'+r[4]]=String(t); });   // T-124: операции, отмеченные группой
+  window.DIRS=D.dirs||[]; window.MST=D.mst||[];   /* V-57: направления заказа, статус присадки модулей из Drilling */ grpLoad(D); window.GRPM={}; D.marks.forEach(r=>{ const t=(D.mgrp||{})[r[12]]; if(t) GRPM[String(r[2]).trim()+'|'+r[3]+'.'+r[4]]=String(t); });   // T-124: операции, отмеченные группой
   D.marks.forEach(r=>{ const [dt,who,oid,grp,opc,unit,pct,amount,,partner,mode,,row]=r, o=ord(oid), l=lineOf(o,grp); if(!l) return;
     const UL=unitsOf(l,opc);   // T-13: у сборки по модулям — свой список (ящики отдельно)
     let ui=UL.findIndex(u=>u.name===String(unit)); if(ui<0&&UL.length===1) ui=0;
@@ -3528,7 +3528,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1797544949';
+const BUILD='1797576957';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }

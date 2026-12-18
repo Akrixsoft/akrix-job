@@ -1,4 +1,4 @@
-// Тест V-57 приём данных (сервер Job, 17.12): orderPush — «Направления» (dirs, warn) и «Фасад» в «Детали»; cncLog t:'plan' → колонки «Модули», bump; run без operator/kind/side — предупреждение; boot — dirs, modPlan. node test/tv57_intake.js server/Code.gs
+// Тест V-57 приём данных (сервер Job, 17.12): orderPush — «Направления» (dirs, warn) и «Фасад» в «Детали»; cncLog t:'mst' → лист «Присадка модулей», bump; run без operator/kind/side — предупреждение; boot — dirs, mst. node test/tv57_intake.js server/Code.gs
 const { ctx, BOOK, props } = require('./mock.js'); const res = [];
 const ck = (n, c, d) => { res.push(!!c); console.log((c ? 'OK   ' : 'FAIL ') + n, c ? '' : JSON.stringify(d)); };
 const st = BOOK.insertSheet('Сотрудники'); st.appendRow(['id', 'имя', 'tg', 'tgid', 'роль', '', 'доступ']); st.appendRow(['s1', 'Дмитрий', '', '', 'руководитель', '', 'да']); st.appendRow(['s2', 'Гия', '', '', 'сборщик', '', 'да']);
@@ -18,17 +18,18 @@ const PT = BOOK.s['Детали']; ck('«Детали»: колонка «Фас
 r = push([{ dir: 'plity', cost: 3000, price: 7000 }], 'Σ цен 7000 ≠ 10000');
 ck('warn пишется строкой «warn»', D.d.some(x => x[3] === 'warn' && /7000/.test(x[7])), D.d.slice(-2));
 const v0 = +props.VER || 0;
-r = call({ action: 'cncLog', key: KS, events: [{ eid: 'pl-1', t: 'plan', order: 'К 3001', module: { id: 'm1', code: 'М1' }, ftSec: 120.5, millSec: 30, ftSecFront: 10, millSecFront: 5, edgeParts: 3, ts0: '2026-12-17 10:00:00', ver: 'v2' },
-  { eid: 'pl-2', t: 'plan', order: 'К 3001', module: { id: 'mX' }, ftSec: 1 },
+r = call({ action: 'cncLog', key: KS, events: [{ eid: 'ms-1', t: 'mst', order: 'К 3001', module: { id: 'sp~m1', code: 'М1' }, w: { drill: .7, mill: .3, edge: 0 }, wSum: 10, drill: { st: 'full', pct: 100, by: { s2: 100 } }, mill: { st: 'part', pct: 50, by: { s2: 50 } }, edge: { st: 'na' }, ts: '2026-12-18 10:00:00' },
+  { eid: 'ms-2', t: 'mst', module: { id: 'm1' } },
   { eid: 'run-1', t: 'run', op: 's2', ts0: '2026-12-17 10:05:00' }, { eid: 'run-2', t: 'run', op: 's2', kind: 'edge', part: 'm1:L', ts0: '2026-12-17 10:06:00', x: { src: 'mark' } }] });
-ck('cncLog plan принят, план записан в «Модули»', r.ok && r.data.accepted === 4 && M.d[0][7] === 'План: сверление, с' && M.d.some(x => x[6] === 'm1' && x[7] === 120.5 && x[11] === 3), [r, M.d]);
-ck('plan для неизвестного модуля — предупреждение', r.data.warnings.some(w => /pl-2.*нет модуля mX/.test(w)), r.data.warnings);
-ck('run без kind и side — предупреждение; edge с side — без', r.data.warnings.some(w => /run-1.*kind/.test(w)) && r.data.warnings.some(w => /run-1.*side/.test(w)) && !r.data.warnings.some(w => /run-2/.test(w)), r.data.warnings);
-ck('план поднимает счётчик изменений', (+props.VER || 0) > v0, [v0, props.VER]);
-ck('в журнале plan: модуль строкой, данные в JSON', BOOK.s['Журнал станка'].d.some(x => x[1] === "'pl-1" && x[11] === "'m1" && /120.5/.test(x[32])), BOOK.s['Журнал станка'].d.find(x => x[1] === "'pl-1"));
-call({ action: 'cncLog', key: KS, events: [{ eid: 'pl-3', t: 'plan', order: 'К 3001', module: { id: 'm1' }, ftSec: 99, ts0: '2026-12-17 11:00:00' }] });
-ck('повтор plan заменяет', M.d.find(x => x[6] === 'm1')[7] === 99, M.d.find(x => x[6] === 'm1'));
+const MS = BOOK.s['Присадка модулей'];
+ck('cncLog mst принят, лист «Присадка модулей»: sp~ снят, статусы читаемые', r.ok && r.data.accepted === 4 && MS && MS.d.length === 2 && MS.d[1][2] === "'m1" && MS.d[1][4] === 'full' && MS.d[1][5] === 'part 50%' && MS.d[1][6] === '—' && MS.d[1][7] === 10, [r, MS && MS.d]);
+ck('mst без заказа — предупреждение', r.data.warnings.some(w => /ms-2.*без заказа/.test(w)), r.data.warnings);
+ck('run без kind и side — предупреждение; edge без side — без', r.data.warnings.some(w => /run-1.*kind/.test(w)) && r.data.warnings.some(w => /run-1.*side/.test(w)) && !r.data.warnings.some(w => /run-2/.test(w)), r.data.warnings);
+ck('mst поднимает счётчик изменений', (+props.VER || 0) > v0, [v0, props.VER]);
+ck('в журнале mst: модуль строкой, данные в JSON', BOOK.s['Журнал станка'].d.some(x => x[1] === "'ms-1" && /wSum/.test(x[32])), BOOK.s['Журнал станка'].d.find(x => x[1] === "'ms-1"));
+call({ action: 'cncLog', key: KS, events: [{ eid: 'ms-3', t: 'mst', order: 'К 3001', module: { id: 'm1' }, w: { drill: .7, mill: .3 }, wSum: 10, drill: { st: 'full', pct: 100, by: { s2: 100 } }, mill: { st: 'full', pct: 100, by: { s2: 50, s1: 50 } }, ts: '2026-12-18 11:00:00' },
+  { eid: 'ms-4', t: 'mst', order: 'К 3001', module: { id: 'free' }, wSum: 2, drill: { st: 'none', pct: 0 }, ts: '2026-12-18 11:00:00' }] });
 r = call({ action: 'boot', key: KB });
 ck('boot: dirs — последняя партия заказа', r.ok && r.data.dirs.length === 2 && r.data.dirs.some(x => x[1] === 'plity' && x[3] === 7000) && r.data.dirs.some(x => x[1] === 'warn'), r.ok ? r.data.dirs : r);
-ck('boot: modPlan', r.ok && r.data.modPlan.length === 1 && r.data.modPlan[0][1] === 'm1' && r.data.modPlan[0][2] === 99, r.ok ? r.data.modPlan : r);
+ck('boot: mst — последнее по модулю, free отдельно', r.ok && r.data.mst.length === 2 && r.data.mst.some(x => x[1] === 'm1' && x[3].mill.st === 'full' && x[3].mill.by.s1 === 50) && r.data.mst.some(x => x[1] === 'free' && x[3].wSum === 2), r.ok ? r.data.mst : r);
 console.log('ИТОГ', res.filter(Boolean).length, '/', res.length); process.exit(res.every(Boolean) ? 0 : 1);
