@@ -154,6 +154,7 @@ const API = {
       parts: sh_(SH.parts) ? read_(SH.parts, 2, 8).map(r => [String(r[0]).trim(), String(r[2]), String(r[3]), String(r[6]), +String(r[7]).replace(',', '.') || 0]) : [],
       opgrp: (function(){ const m = {}; if (sh_(SH.opgrp)) read_(SH.opgrp, 2, 4).forEach(r => { m[String(r[2])] = String(r[3] || '').split(' ; ').filter(String); }); return Object.keys(m).filter(k => m[k].length > 1).map(k => [k, m[k]]); })(),   /* T-124: группы операций */
       dirs: dirsBoot_(), mst: mstBoot_(), proc: procBoot_(),   /* V-57, V-58 */
+      modTime: (function(){ const sm = sh_(SH.modules); if (!sm || sm.getLastColumn() < 10) return []; return read_(SH.modules, 2, 10).filter(r => r[7] !== '' || r[8] !== '' || r[9] !== '').map(r => [String(r[0]).replace(/^'/, '').trim(), String(r[6]), +r[7] || 0, +r[8] || 0, +r[9] || 0]); })(),   /* V-57 v1593: минуты станка модулей */
       drilled: sh_(SH.drill) ? read_(SH.drill, 2, 16).map(r => [String(r[2]).trim(), String(r[6]), String(r[12]), String(r[9]), String(r[15])]) : [] };
   },
   /* ---- смена ---- */
@@ -269,7 +270,12 @@ const API = {
       (o.modules || []).forEach(m => (m.parts || []).forEach(p => keep.push(["'" + oid, String(m.id || ''), String(m.jobName || m.name || ''), String(p.key || ''), String(p.code || ''), String(p.mat || ''), String(p.group || m.group || ''), +p.area || 0, pid, p.front ? 'да' : ''])));
       if (all.length) sp.getRange(2, 1, all.length, 10).clearContent();
       if (keep.length) sp.getRange(2, 1, keep.length, 10).setValues(keep);
+      if (o.free && typeof o.free === 'object' && (Array.isArray(o.dirs) || o.warn)) (o.dirs = (o.dirs || []).concat([{ dir: 'free', cost: +o.free.minDrill || 0, price: +o.free.minMill || 0, n: +o.free.nEdge || 0 }]));   /* FDC v1593: время свободных деталей — строка «free» (cost = сверление, мин; price = фрезеровка, мин; n = торцевая, дет.) */
       if (Array.isArray(o.dirs) || o.warn) dirsPut_(oid, o.dirs || [], String(o.warn || ''));   /* V-57: цена по направлениям */
+      { const ms = (o.modules || []).filter(m => m && m.id && (m.minDrill != null || m.minMill != null || m.nEdge != null));   /* V-57 (FDC v1593): время станка модуля — для веса присадки модуля */
+        if (ms.length){ if (!String(sm.getRange(1, 8).getValues()[0][0])) sm.getRange(1, 8, 1, 3).setValues([['Сверление, мин', 'Фрезеровка, мин (вкл. подсветку)', 'Торцевая, дет.']]);
+          const rows = read_(SH.modules, 2, 7).filter(x => String(x[0]).replace(/^'/, '').trim() === oid);
+          ms.forEach(m => rows.filter(x => String(x[6]) === String(m.id)).forEach(x => sm.getRange(x[7], 8, 1, 3).setValues([[+m.minDrill || 0, +m.minMill || 0, +m.nEdge || 0]]))); } }
       if (Array.isArray(o.proc)) procPut_(oid, o.proc);   /* V-58: доплаты за обработку */
       byOrder[oid] = { linked: linked - l0, added: added - a0 }; unmatched.slice(u0).forEach(u => { u.order = oid; }); });
     return { linked, added, unmatched, created, byOrder }; }),
@@ -952,7 +958,7 @@ Object.assign(API, (function(){ const L0 = API.finList, A0 = API.finAdd;
    t:'mst' (cncLog) → лист «Присадка модулей» (см. ниже). ============ */
 SH.dirs = 'Направления';
 const DIRS_H = ['Когда', 'Заказ', 'Изделие', 'Направление', 'Себестоимость', 'Цена', 'Вручную (id позиций)', 'Предупреждение', 'Кол-во, шт'];   /* шт — алюминиевые фасады (20 ₾ × шт) */
-const DIR_OK = ['plity', 'light', 'glass', 'top', 'alu', 'rail'];
+const DIR_OK = ['plity', 'sheet', 'hw', 'kompl', 'light', 'glass', 'top', 'alu', 'rail', 'free'];   /* V-57 v24 (FDC v1592): plity — ЛДСП/МДФ/ДВП; sheet — шпон, краска, фанера; hw — фурнитура; kompl — Гола, трубы, крючки, наполнение */
 function dirsPut_(oid, dirs, warn){ let s = sh_(SH.dirs); if (!s){ s = book_().insertSheet(SH.dirs); s.appendRow(DIRS_H); s.setFrozenRows(1); }
   const o = read_(SH.orders, 2, 3).find(r => String(r[0]).replace(/^'/, '').trim() === oid), at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss') + '.' + String(Date.now() % 1000).padStart(3, '0'), prod = o ? String(o[2]) : '';   /* мс — партии одной секунды различимы */
   const rows = dirs.filter(d => d && DIR_OK.indexOf(String(d.dir)) >= 0).map(d => ["'" + at, "'" + oid, prod, String(d.dir), +d.cost || 0, +d.price || 0, (d.man || []).join(', '), '', +d.n || '']);
