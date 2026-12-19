@@ -1069,7 +1069,8 @@ function opNums(o,l,op){ const v=payParts(opAmount(o,l,op),op,prisPct(o,l,op)).f
 function syncProg(line){ const tot=line.units.reduce((s,u)=>s+u.a,0); const ids=new Set(line.units.flatMap(u=>Object.keys(u.done)));
   line.prog={}; ids.forEach(id=>{ line.prog[id]=Math.round(line.units.filter(u=>u.done[id]).reduce((s,u)=>s+u.a,0)/tot*1000)/10; });
   if(line.sbAuto){ const s=sbSplit(line), fs=s.tot-s.site, fo=s.tot-s.shop-s.dwp;   // T-13: цех — из модулей, не собранных на объекте; объект — из не собранных в цеху (кроме ящиков)
-    line.prog.sborka=fs>0?Math.round(s.shop/fs*1000)/10:0; line.prog.sborka_obj=fo>0?Math.round(s.site/fo*1000)/10:0; } }
+    line.prog.sborka=fs>0?Math.round(s.shop/fs*1000)/10:0; line.prog.sborka_obj=fo>0?Math.round(s.site/fo*1000)/10:0;
+    if(SB_BETA()) line.prog.sborka=s.tot?Math.round((s.shop+s.site)/s.tot*1000)/10:0; } }   // Бета: собрано где угодно
 const unitArea=(o,l,u)=> l.sys==='m2' ? u.a/l.units.reduce((s,x)=>s+x.a,0)*l.qty : null;
 /* ============ BLOCK: T-13 MODPAY (09.12) — пул операции по изделию делится по отмеченным модулям ============
    Присадка, сборка в цеху, сборка на объекте: модуль отмечен → сумма модуля (пул операции × вес модуля / вес всех модулей группы) — тем, кто его отметил
@@ -1089,7 +1090,11 @@ const unitsOf=(l,c)=>l.sbAuto&&isSb(c)?l.sbUnits:l.units;
 const DW_RE=/:dw(\d+r?|c[^:#]*)(#\d+)?$/;   // детали ящика (ключ детали конструктора: …:dw2, …:dw2r, …:dwc…)
 function modExec(m){ const opc=String(m[4]); if(!MOD_OPS(opc)||isWhole(m[5])||d10(m[0])<modFrom()||payOf(m[2],String(m[3]),opc)!=='модули') return null;   // исполнители модуля по отметке; null — старое правило (доли участников)
   const ex=modExOf(opc,String(m[1]).trim(),String(m[9]||''),String(m[10]||'')); return ex.length?ex:null; }
-const MOD_MAX=c=>c==='pris'?2:1;   // исполнителей модуля: присадка — 1 или 2 (поровну), сборка и монтаж — 1 (Дмитрий 10.12, 11.12)
+/* ===== V-57 v26 «Сборка по модулям · Бета» (Дмитрий 19.12): одна операция «Сборка» вместо «транспортируемых» + «на объекте»; модуль — тому, кто собрал (один или двое, 50/50); место не важно.
+   Параметры «Сборка по модулям · Бета»: «руководитель» — видит только руководитель, «все» — все; пусто — как было. Данные прежние (отметки sborka / sborka_obj), откат — очистить параметр. ===== */
+const SB_BETA=()=>{ const m=String((P&&P.sbBeta)||'').trim().toLowerCase(); return m==='все'||(m==='руководитель'&&!!IS_BOSS); };
+const sbAny=u=>u.done.sborka||u.done.sborka_obj;
+const MOD_MAX=c=>c==='pris'||(isSb(c)&&SB_BETA())?2:1;   // исполнителей модуля: присадка — 1 или 2 (поровну), сборка и монтаж — 1 (Дмитрий 10.12, 11.12)
 const partList=v=>String(v||'').replace(/^=/,'').split(',').map(x=>x.trim()).filter(Boolean);
 function modExOf(opc,who,partner,mode){ const exp=String(partner||'')[0]==='='||mode==='boss'; return (exp?partList(partner):[who]).slice(0,MOD_MAX(opc)); }   // «=s1,s2» — исполнители выбраны явно (отметивший может быть не среди них)
 function sbBuild(D){ const PA={}; (D.parts||[]).forEach(r=>{ const a=num(r[4]); if(!(a>0)) return; const k=r[0]+'|'+r[3]+'|'+r[1], x=PA[k]||(PA[k]={all:0, dw:0}); x.all+=a; if(DW_RE.test(String(r[2]))) x.dw+=a; });   // площадь деталей — с сервера, где он отдаёт её (Code.gs T-13)
@@ -1101,10 +1106,10 @@ function sbBuild(D){ const PA={}; (D.parts||[]).forEach(r=>{ const a=num(r[4]); 
       const d=u.a*x.dw/x.all; return [{name:u.name+' · корпус', base:u.name, a:u.a-d, done:{}}, {name:u.name+' · ящики', base:u.name, a:d, dw:true, done:{}}]; }); })); }
 function sbPool(o,l){ const sb=(catL(l)[l.cat].ops||[]).find(x=>x[0]==='sborka'); return sb?lineRate(o,l)*(sb[2]||0)/100:0; }   // весь пул «Сборка транспортируемых»
 function sbSplit(l){ let shop=0, site=0, dwp=0, tot=0; l.sbUnits.forEach(u=>{ tot+=u.a; if(u.done.sborka) shop+=u.a; else if(u.done.sborka_obj) site+=u.a; else if(u.dw) dwp+=u.a; }); return {shop, site, dwp, tot}; }   // вес: в цеху, на объекте, ящики ещё не отмечены (по умолчанию — цех)
-const sbFree=(l,c,u)=>!l.sbAuto||!isSb(c)||(c==='sborka'?!u.done.sborka_obj:!u.done.sborka&&!u.dw);   // ящики — только цех (Дмитрий 10.12)   // модуль можно отметить этой операцией
+const sbFree=(l,c,u)=>!l.sbAuto||!isSb(c)||(c==='sborka'&&SB_BETA()?!sbAny(u):c==='sborka'?!u.done.sborka_obj:!u.done.sborka&&!u.dw);   // ящики — только цех (Дмитрий 10.12)   // модуль можно отметить этой операцией
 function modPay(o,l,op,u){ const UL=unitsOf(l,op[0]), tot=UL.reduce((s,x)=>s+x.a,0)||1;   // сумма модуля (то, что получат его исполнители вместе)
   if(l.sbAuto&&isSb(op[0])) return sbPool(o,l)*u.a/tot; return payParts(opAmount(o,l,op)*u.a/tot,op,prisPct(o,l,op)).fix; }
-function opDone(o,l,op){ if(l.sbAuto&&isSb(op[0])){ const s=sbSplit(l); return s.tot?sbPool(o,l)*(op[0]==='sborka'?s.shop:s.site)/s.tot:0; } return opAmount(o,l,op)*(l.prog[op[0]]||0)/100; }   // выполнено, ₾ (фонд)
+function opDone(o,l,op){ if(l.sbAuto&&isSb(op[0])){ const s=sbSplit(l); return s.tot?sbPool(o,l)*(op[0]==='sborka'?s.shop+(SB_BETA()?s.site:0):s.site)/s.tot:0; } return opAmount(o,l,op)*(l.prog[op[0]]||0)/100; }   // выполнено, ₾ (фонд)
 /* ============ END BLOCK: T-13 MODPAY ============ */
 
 /* ============ BLOCK: CALC ============ */
@@ -1188,7 +1193,8 @@ function opsOf(order, line){ // стандартные операции груп
   const base=(cat.ops||[]).filter(o=>!line.only||line.only.includes(o[0]));
   const sb=base.find(o=>o[0]==='sborka'), auto=!!(sb&&line.sbAuto), sp=auto?(s=>s.tot?(s.tot-s.site)/s.tot*100:100)(sbSplit(line)):(order.shopPct??100);   // сборка транспортируемых: в цеху — % заказа; T-13 по модулям: цех — всё, кроме отмеченного на объекте (Дмитрий 10.12: без деления по %)
   let ops=base;
-  if(sb&&(auto||sp<100)){ const obj=['sborka_obj','Сборка на объекте',sb[2]*(100-sp)/100];
+  if(sb&&auto&&SB_BETA()) ops=base.map(o=>o[0]==='sborka'?[o[0],'Сборка',o[2]].concat(o.slice(3)):o);   // Бета: одна «Сборка» на весь пул
+  else if(sb&&(auto||sp<100)){ const obj=['sborka_obj','Сборка на объекте',sb[2]*(100-sp)/100];
     ops=base.flatMap(o=>o[0]==='sborka'?(auto||sp>0?[[o[0],o[1],o[2]*sp/100]]:[]):[o]);
     const at=ops.findIndex(o=>o[0]==='kompl'), at2=at>=0?at+1:ops.findIndex(o=>o[0]==='mont');   // порядок: сборка в цеху → комплектовка → сборка на объекте → монтаж
     ops.splice(at2>=0?at2:ops.length, 0, obj); }
@@ -1348,13 +1354,14 @@ const modCan=(o,l,op,i,boss)=>{ const UL=unitsOf(l,op[0]), u=UL[i], d=u.done[op[
 function doneShares(o,l,op,u,d){ const k=l.cat+'.'+op[0]; return shares(o.id,k,String(d.who),String(d.partner||''),String(d.mode||''),[d.at||nowStamp(),d.who,o.id,l.cat,op[0],u.name,0,0,0,d.partner||'',d.mode||'']); }
 function modBy(o,l,op){ const by={}; let done=0; unitsOf(l,op[0]).forEach(u=>{ const d=u.done[op[0]]; if(!d) return; if(op[0]==='sborka_obj'&&l.sbAuto&&u.done.sborka) return;   // модуль, собранный и в цеху, и на объекте, — один раз (в цеху)
     const v=modPay(o,l,op,u); done+=v; Object.entries(doneShares(o,l,op,u,d)).forEach(([p,k])=>{ by[p]=(by[p]||0)+v*k; }); }); return {by, done}; }
-function modBtn(o,l,op,boss){ if(!modOn(l,op)) return ''; const UL=unitsOf(l,op[0]), n=UL.filter(u=>u.done[op[0]]).length, k=o.id+'|'+l.cat+'.'+op[0]+(boss?'|b':'');
+function modBtn(o,l,op,boss){ if(!modOn(l,op)) return ''; const UL=unitsOf(l,op[0]), n=UL.filter(u=>op[0]==='sborka'&&l.sbAuto&&SB_BETA()?sbAny(u):u.done[op[0]]).length, k=o.id+'|'+l.cat+'.'+op[0]+(boss?'|b':'');
   return `<button type="button" class="tmod ${S.modOpen===k?'open':''} ${n===UL.length?'full':''}" data-act="modOpen" data-k="${esc(k)}" title="Модули: отметить, что сделано" aria-label="Модули: отмечено ${n} из ${UL.length}"><i>🧩</i><span class="num">${n}/${UL.length}</span></button>`; }
 function vMods(o,oi,l,op,boss){ const key=l.cat+'.'+op[0], UL=unitsOf(l,op[0]), wk=o.id+'|'+key, wl=modWith(o,key,boss), sbA=l.sbAuto&&isSb(op[0]), mx=MOD_MAX(op[0]);
   const nm=p=>esc(NAME[p]||p), who=boss?WORKERS:[ME,...[...(PART[o.id+'|'+key]||[])].filter(p=>p!==ME&&WORKERS.includes(p))];   // сотрудник — из участников операции
   const multi=!!(S.modMulti||{})[wk], pick=(S.modPick||{})[wk]||[];
-  const rows=UL.map((u,i)=>{ const d=u.done[op[0]], oth=sbA?u.done[op[0]==='sborka'?'sborka_obj':'sborka']:null, free=sbFree(l,op[0],u), can=modCan(o,l,op,i,boss);
-    const st=d?`✅ ${modExD(op[0],d).map(nm).join(' + ')||'—'}${d.mode==='станок'?' · 🤖 станок':''}`:oth?(op[0]==='sborka'?'🚚 собран на объекте':'🏭 собран в цеху'):u.dw&&op[0]==='sborka_obj'?'🏭 ящики — только в цеху':'';
+  const SBB=sbA&&op[0]==='sborka'&&SB_BETA();   // Бета: модуль, отмеченный «на объекте» раньше, — собран (снять — в старом экране)
+  const rows=UL.map((u,i)=>{ const d=u.done[op[0]]||(SBB?u.done.sborka_obj:null), oth=sbA&&!SBB?u.done[op[0]==='sborka'?'sborka_obj':'sborka']:null, free=sbFree(l,op[0],u), can=SBB&&!u.done.sborka&&u.done.sborka_obj?false:modCan(o,l,op,i,boss);
+    const st=d?`✅ ${modExD(SBB&&!u.done.sborka?'sborka_obj':op[0],d).map(nm).join(' + ')||'—'}${d.mode==='станок'?' · 🤖 станок':''}${SBB&&!u.done.sborka?' · 🚚 на объекте':''}`:oth?(op[0]==='sborka'?'🚚 собран на объекте':'🏭 собран в цеху'):u.dw&&op[0]==='sborka_obj'?'🏭 ящики — только в цеху':'';
     const ar=l.sys==='m2'?fmt(u.a/(UL.reduce((s,x)=>s+x.a,0)||1)*l.qty)+' м²':'', id=`m-${oi}-${esc(key)}-${i}`;
     const th=modPay(o,l,op,u)/opRate(op[0]), nx=d?modExD(op[0],d).length:Math.min(wl.length,mx), tm=`⏱ ${fmtHM(th)}`;   // норма времени: ₾ модуля ÷ ставка операции (общее, без деления — Дмитрий 10.12)
     const cb=multi?`<input type="checkbox" class="mpick" id="${id}" data-o="${oi}" data-op="${key}" data-u="${i}" ${boss?'data-boss="1"':''} ${pick.includes(i)?'checked':''} ${can?'':'disabled'}>`
@@ -1365,15 +1372,15 @@ function vMods(o,oi,l,op,boss){ const key=l.cat+'.'+op[0], UL=unitsOf(l,op[0]), 
   const grp=multi?`<div class="mgrp"><button class="btn small" data-act="modAssign" data-o="${oi}" data-op="${key}" ${boss?'data-boss="1"':''} ${pick.length&&wl.length?'':'disabled'}>✅ Отметить выбранные (${pick.length}) → ${wl.map(nm).join(' + ')||'?'}</button><button class="btn small ghost" data-act="modMulti" data-k="${esc(wk)}">Отмена</button></div>`
     :`<div class="mgrp"><button class="btn small ghost" data-act="modMulti" data-k="${esc(wk)}">☑ Выбрать несколько модулей</button></div>`;
   const M=modBy(o,l,op), pool=sbA?sbPool(o,l):payParts(opAmount(o,l,op),op,prisPct(o,l,op)).fix;
-  let sum, left=pool-M.done; if(sbA){ const s=sbSplit(l), oo=findOp(o,l.cat+'.'+(op[0]==='sborka'?'sborka_obj':'sborka')).op, M2=oo?modBy(o,l,oo):{by:{},done:0}, by={}; [M,M2].forEach(x=>Object.entries(x.by).forEach(([p,v])=>by[p]=(by[p]||0)+v));
+  let sum, left=pool-M.done; if(sbA){ const s=sbSplit(l), oo=SBB?['sborka_obj','Сборка на объекте',0]:findOp(o,l.cat+'.'+(op[0]==='sborka'?'sborka_obj':'sborka')).op, M2=oo?modBy(o,l,oo):{by:{},done:0}, by={}; [M,M2].forEach(x=>Object.entries(x.by).forEach(([p,v])=>by[p]=(by[p]||0)+v));
     const pc=v=>s.tot?Math.round(v/s.tot*1000)/10:0;
     sum=`<div><span>Пул сборки (цех + объект)</span><b class="num">${fmt0(pool)} ₾</b></div><div><span>Собрано в цеху</span><span class="num">${fmt(pc(s.shop))}% · ${fmt0(op[0]==='sborka'?M.done:M2.done)} ₾</span></div><div><span>Собрано на объекте</span><span class="num">${fmt(pc(s.site))}% · ${fmt0(op[0]==='sborka'?M2.done:M.done)} ₾</span></div>${s.dwp>0?`<div><span>Ящики, ещё не отмечены (цех)</span><span class="num">${fmt(pc(s.dwp))}%</span></div>`:''}
       ${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([p,v])=>`<div><span>${nm(p)}</span><b class="num">${fmt0(v)} ₾</b></div>`).join('')}<div><span>Не распределено</span><b class="num">${fmt0(pool-M.done-M2.done)} ₾</b></div>`; left=pool-M.done-M2.done; }
   else sum=`<div><span>Пул операции${isPris(op)?' (сотрудникам)':''}</span><b class="num">${fmt0(pool)} ₾</b></div>${Object.entries(M.by).sort((a,b)=>b[1]-a[1]).map(([p,v])=>`<div><span>${nm(p)}</span><b class="num">${fmt0(v)} ₾</b></div>`).join('')}<div><span>Не распределено</span><b class="num">${fmt0(pool-M.done)} ₾</b></div>`;
-  const n=UL.filter(u=>u.done[op[0]]).length, rt=opRate(op[0]), tmo=`<div><span>⏱ Норма времени${sbA?' сборки':''} · ${fmt(rt)} ₾/ч</span><b class="num">${fmtHM(pool/rt)}</b></div><div><span>⏱ Осталось по норме</span><b class="num">${fmtHM(Math.max(0,left)/rt)}</b></div>`;   // ₾ операции ÷ ставка операции
+  const n=UL.filter(u=>SBB?sbAny(u):u.done[op[0]]).length, rt=opRate(op[0]), tmo=`<div><span>⏱ Норма времени${sbA?' сборки':''} · ${fmt(rt)} ₾/ч</span><b class="num">${fmtHM(pool/rt)}</b></div><div><span>⏱ Осталось по норме</span><b class="num">${fmtHM(Math.max(0,left)/rt)}</b></div>`;   // ₾ операции ÷ ставка операции
   return `<div class="mods" data-mods="${esc(wk)}"><div class="mhd"><b>Модули · отмечено ${n} из ${UL.length}</b><span class="small mute">сумма модуля — по площади его деталей</span></div>
     ${!boss&&!S.onShift?'<div class="flag warn">Начни смену, чтобы отмечать</div>':''}${chips}${grp}${rows}<div class="msum">${sum}${tmo}</div>
-    <div class="small mute" style="padding-top:4px">${mx>1?'Модуль присаживает один или двое — вдвоём сумма модуля пополам.':'Модуль собирает один человек — вся сумма модуля ему.'} Выбери исполнителя и отмечай модули; изменить — отметивший (сегодня) или руководитель.${sbA?' Ящики всегда собираются в цеху.':''}</div></div>`; }
+    <div class="small mute" style="padding-top:4px">${mx>1?(isSb(op[0])?'Модуль собирает один или двое — вдвоём сумма модуля пополам; где собран — неважно.':'Модуль присаживает один или двое — вдвоём сумма модуля пополам.'):'Модуль собирает один человек — вся сумма модуля ему.'} Выбери исполнителя и отмечай модули; изменить — отметивший (сегодня) или руководитель.${sbA?' Ящики всегда собираются в цеху.':''}</div></div>`; }
 function modMark(o,line,op,ui,list,boss){ const UL=unitsOf(line,op[0]), u=UL[ui], tot=UL.reduce((s,x)=>s+x.a,0); if(u.done[op[0]]||!sbFree(line,op[0],u)) return false;   // отметка модуля на выбранных исполнителей
   const ex=list.slice(0,MOD_MAX(op[0])); if(!ex.length){ toast('Сначала выбери исполнителя'); return false; }
   const self=!boss&&ex.length===1&&ex[0]===ME, partner=boss?ex.join(','):self?'':'='+ex.join(','), amount=modPay(o,line,op,u), key=line.cat+'.'+op[0];
@@ -3597,7 +3604,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1797663249';
+const BUILD='1797668296';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
