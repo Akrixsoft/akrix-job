@@ -49,6 +49,17 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
    const sp0=o.shopPct; c.ops=[['dost','',0.32],['razgr','',0.44],['sort','',0.3],['clean','',0.61],['pris','',4.61],['sborka','',2.27],['kompl','',0.45],['pogr','',1],['mont','',5]]; o.shopPct=60;
    window.DIRS=[['К 2111','top',1,800,'','',0],['К 2111','light',1,900,'','',0],['К 2111','alu',1,300,'','',2],['К 2111','glass',1,400,'','',0]];
    const r=opsOf(o,l).map(x=>x[0]).join(','); c.ops=keep; window.DIRS=kd; o.shopPct=sp0; return r; })==='dost,razgr,sort,clean,pris,top,light,alu,glass,kompl,sborka,pogr,sborka_obj,mont');
+ { const r=await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0], c=catL(l)[l.cat], keep=c.ops, kd=window.DIRS, kp=window.PROC, sp0=o.shopPct;
+   c.ops=[['dost','',0.32],['razgr','',0.44],['sort','',0.3],['clean','',0.61],['pris','',4.61],['sborka','',2.27],['kompl','',0.45],['pogr','',1],['mont','',5]]; o.shopPct=60;
+   window.DIRS=[['К 2111','plity',1,5000,'','',0],['К 2111','sheet',1,1000,'','',0],['К 2111','hw',1,2000,'','',0],['К 2111','kompl',1,500,'','',0]]; window.PROC=[];
+   const am=cd=>{ const op=opsOf(o,l).find(x=>x[0]===cd); return op?opAmount(o,l,op):0; };
+   const r={B:v57Base(o,l), dost:am('dost'), clean:am('clean'), kompl:am('kompl'), pris:am('pris'), sb:am('sborka')+am('sborka_obj'), pogr:am('pogr'), mont:am('mont')};
+   window.PROC=[['К 2111','x','plity',0,100,{},'',10]]; r.B2=v57Base(o,l); r.dost2=am('dost'); r.mont2=am('mont'); r.sum2=opsOf(o,l).reduce((s,op)=>s+opAmount(o,l,op),0);
+   c.ops=keep; window.DIRS=kd; window.PROC=kp; o.shopPct=sp0; return r; });
+   const near=(a,b)=>Math.abs(a-b)<0.01;
+   ck('v24: разбивка plity/sheet/hw/kompl — у операции своя база', near(r.B,8500)&&near(r.dost,27)&&near(r.clean,42.5)&&near(r.kompl,122)&&near(r.pris,284.2)&&near(r.sb,181.6)&&near(r.pogr,84)&&near(r.mont,425), r);
+   const f=8400/8500, pool=15, wD=.45/(.45+.62+.42+.85+2.27+1.20+1.40);
+   ck('v24: доплата — база без доплаты, 15% по новым ставкам цеха (без монтажа)', near(r.B2,8400)&&near(r.dost2,27*f+pool*wD)&&near(r.mont2,425*f)&&near(r.sum2,(27+37.2+25.2+42.5+284.2+181.6+122+84)*f+pool+425*f), [r, 27*f+pool*wD]); }
  await open('К 2111');
  ck('в строках — время и сумма, без расшифровок', await E(()=>{ const r=[...document.querySelectorAll('.trow')].find(x=>/Оператор ЧПУ/.test(x.textContent)); return !!r&&/₾/.test(r.querySelector('.ts').textContent)&&/⏱/.test(r.querySelector('.ts').textContent)&&!/сверление|фрезеровка|доплат/i.test(r.textContent); }));
  await p.click('.trow .hlpb[data-help="pris"]'); await p.waitForTimeout(200);

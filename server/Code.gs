@@ -952,7 +952,7 @@ Object.assign(API, (function(){ const L0 = API.finList, A0 = API.finAdd;
    t:'mst' (cncLog) → лист «Присадка модулей» (см. ниже). ============ */
 SH.dirs = 'Направления';
 const DIRS_H = ['Когда', 'Заказ', 'Изделие', 'Направление', 'Себестоимость', 'Цена', 'Вручную (id позиций)', 'Предупреждение', 'Кол-во, шт'];   /* шт — алюминиевые фасады (20 ₾ × шт) */
-const DIR_OK = ['plity', 'light', 'glass', 'top', 'alu', 'rail'];
+const DIR_OK = ['plity', 'sheet', 'hw', 'kompl', 'light', 'glass', 'top', 'alu', 'rail'];   /* V-57 v24 (FDC v1592): plity — ЛДСП/МДФ/ДВП; sheet — шпон, краска, фанера; hw — фурнитура; kompl — Гола, трубы, крючки, наполнение */
 function dirsPut_(oid, dirs, warn){ let s = sh_(SH.dirs); if (!s){ s = book_().insertSheet(SH.dirs); s.appendRow(DIRS_H); s.setFrozenRows(1); }
   const o = read_(SH.orders, 2, 3).find(r => String(r[0]).replace(/^'/, '').trim() === oid), at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss') + '.' + String(Date.now() % 1000).padStart(3, '0'), prod = o ? String(o[2]) : '';   /* мс — партии одной секунды различимы */
   const rows = dirs.filter(d => d && DIR_OK.indexOf(String(d.dir)) >= 0).map(d => ["'" + at, "'" + oid, prod, String(d.dir), +d.cost || 0, +d.price || 0, (d.man || []).join(', '), '', +d.n || '']);
