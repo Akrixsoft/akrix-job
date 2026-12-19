@@ -33,8 +33,8 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
  const pris0=await amt('pris'), mont0=await amt('mont'), dost0=await amt('dost');
  ck('без данных: «Оператор ЧПУ» вместо присадки, новых строк нет', JSON.stringify(await names())===JSON.stringify(['Доставка деталей','Сортировка','Оператор ЧПУ','Монтаж']), await names());
  await E(()=>{ window.DIRS=[['К 2111','plity',3000,8000,'',''],['К 2111','top',300,800,'',''],['К 2111','light',600,900,'',''],['К 2111','glass',100,400,'','']]; window.PROC=[['К 2111','Вырез мойки','plity',0,130,{},'',52.1]]; render(); });
- const B=base0-130, op=0, pool=130*0.15, K=1, sNp=0.32+0.30+5, PR=15-sNp;   // V-57 v21: присадка = 15% − таблица   // V-58 v7: без прямой выплаты оператору
- ck('порядок по шагам: ЧПУ → столешница → подсветка → … → стёкла → монтаж', JSON.stringify(await names())===JSON.stringify(['Доставка деталей','Сортировка','Оператор ЧПУ','Столешница','Подсветка','Стёкла и зеркала','Монтаж']), await names());
+ const B=8000-130,   /* V-57 v22: база = цена плит из dirs (без направлений) − доплата */ op=0, pool=130*0.15, K=1, sNp=0.32+0.30+5, PR=15-sNp;   // V-57 v21: присадка = 15% − таблица   // V-58 v7: без прямой выплаты оператору
+ ck('порядок по шагам: ЧПУ → столешница → подсветка → … → стёкла → монтаж', JSON.stringify(await names())===JSON.stringify(['Доставка деталей','Сортировка','Оператор ЧПУ','Столешница','Подсветка','Стекло - зеркало','Монтаж']), await names());
  ck('столешница 10% цены, подсветка 10% цены, стёкла 10%', (await amt('top'))===80&&(await amt('light'))===90&&(await amt('glass'))===40, [await amt('top'),await amt('light'),await amt('glass')]);
  const pris1=await amt('pris'); ck('Оператор ЧПУ = (15% − таблица) от базы без доплат × 70% (v21)', Math.abs(pris1-B*PR/100*0.7)<0.05, [pris1, B*PR/100*0.7]);
  const mont1=await amt('mont'), dost1=await amt('dost');
@@ -44,6 +44,7 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
  const fund=await E(()=>orderStats(ORDERS.find(x=>x.id==='К 2111')).fund);
  const exp=B*0.15+op/0.7+pool+80+90+40+90+40+20;   // фонд строки: присадка — 100% пула (с долей по выгрузке)
  ck('фонд заказа сходится (без двойного счёта)', Math.abs(fund-exp)<0.5, [fund, exp]);
+ ck('без plity в dirs — база = цена заказа − направления − доплата', await E(b0=>{ const keep=window.DIRS; window.DIRS=keep.filter(d=>d[1]!=='plity'); const o=ORDERS.find(x=>x.id==='К 2111'), v=v57Base(o,o.lines[0]); window.DIRS=keep; return Math.abs(v-(b0-800-900-400-130))<0.01; },base0));
  await open('К 2111');
  ck('в строках — время и сумма, без расшифровок', await E(()=>{ const r=[...document.querySelectorAll('.trow')].find(x=>/Оператор ЧПУ/.test(x.textContent)); return !!r&&/₾/.test(r.querySelector('.ts').textContent)&&/⏱/.test(r.querySelector('.ts').textContent)&&!/сверление|фрезеровка|доплат/i.test(r.textContent); }));
  await p.click('.trow .hlpb[data-help="pris"]'); await p.waitForTimeout(200);

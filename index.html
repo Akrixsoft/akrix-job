@@ -1132,7 +1132,8 @@ function v57Dirs(o){ const m={}; (window.DIRS||[]).forEach(d=>{ if(d[0]===o.id&&
 function v58Proc(o){ const L=(window.PROC||[]).filter(p=>p[0]===o.id&&+p[4]>0), tot=L.reduce((s,p)=>s+(+p[4]),0), min=L.reduce((s,p)=>s+(+p[7]||(+p[3]||0)/60),0);
   return {tot, min, op:0, pool:tot*V58_POOL}; }   // min — для отчёта
 function v58DopAmt(o,l){ return v57On(o,l)&&l.cat==='korpus'?v58Proc(o).op/((P.prisAuto||70)/100):0; }   // часть суммы «Оператора ЧПУ» под доплату (до доли по выгрузке)
-function v57Base(o,l){ return Math.max(0,(l.base||0)-v58Proc(o).tot); }   // база операций — цена без доплат
+function v57Base(o,l){ const D=v57Dirs(o), dir=['top','light','glass','alu'].reduce((s,k)=>s+(D[k]?D[k].price:0),0);   // V-57 v22: направления (столешница, подсветка, стекло, алюминий) — вне базы плит
+  return Math.max(0,(D.plity&&D.plity.price>0?D.plity.price:(l.base||0)-dir)-v58Proc(o).tot); }   // база операций — цена плит без доплат
 function v57Ops(o,l,ops){ if(!v57Pct(o,l)) return ops; if(!v57On(o,l)) return ops.map(x=>x[0]==='pris'?[x[0],'Оператор ЧПУ'].concat(x.slice(2)):x);   // старые правила — только название
   const B=v57Base(o,l); if(!(B>0)) return ops;
   { ops=ops.map(x=>x[0]==='kompl'?[x[0],x[1],Math.max(1,x[2]||0)].concat(x.slice(3)):x);   // V-57 v21 (Дмитрий 19.12): пул плит ровно 15%, комплектовка 1% — внутри
@@ -1141,7 +1142,7 @@ function v57Ops(o,l,ops){ if(!v57Pct(o,l)) return ops; if(!v57On(o,l)) return op
   const D=v57Dirs(o), pr=v58Proc(o), pc=a=>a/B*100, add=[];
   if(D.top&&D.top.price>0) add.push(['top','Столешница',pc(D.top.price*0.10)]);
   if(D.light&&D.light.price>0) add.push(['light','Подсветка',pc(D.light.price*0.10)]);   // V-57 v20 (Дмитрий 18.12 «Утверждаю 10 + 10»): 10% цены подсветки — цех
-  if(D.glass&&D.glass.price>0) add.push(['glass','Стёкла и зеркала',pc(D.glass.price*0.10)]);
+  if(D.glass&&D.glass.price>0) add.push(['glass','Стекло - зеркало',pc(D.glass.price*0.10)]);   // Дмитрий 19.12: «Пусть так и называется "Стекло - зеркало"»
   if(D.alu&&D.alu.n>0) add.push(['alu','Алюминиевые рамки',pc(D.alu.n*20)]);   // сверх пула 15%
   const montAdd=(D.light?D.light.price*0.10:0)+(D.top?D.top.price*0.05:0)+(D.glass?D.glass.price*0.05:0);
   const np=ops.filter(x=>x[0]!=='pris'&&x[3]!==true), sNp=np.reduce((s,x)=>s+(x[2]||0),0);
@@ -1167,7 +1168,7 @@ const V57_HELP={
   mont:{t:'Монтаж',s:[['Входит','Установка, регулировка фасадов, встройка техники, мойки, вытяжки и труб, вывоз упаковки и мусора, демонтаж старой мебели. Монтаж подсветки, столешницы, стёкол и зеркал — здесь же.'],['Доли','Ведущий 60%, помощник 40%.']]},
   light:{t:'Подсветка',s:[['Входит','Организация подсветки — профили, ленты, пайка, блоки питания, датчики, выключатели, соединения, проводка внутри мебели.'],['Не входит','Фрезеровка пазов под подсветку — «Оператор ЧПУ».'],['Готово','Проверено включением, провода убраны.'],['Оплата','10% цех + 10% монтаж от цены подсветки в смете.']]},
   top:{t:'Столешница',s:[['Входит','Все работы в цеху — раскрой, стыки, торцы, вырезы под мойку и варочную. Каменная — не входит.']]},
-  glass:{t:'Стёкла и зеркала',s:[['Входит','Приходят готовыми; в цеху — организация подсветки и крепежа при наличии подсветки.']]},
+  glass:{t:'Стекло - зеркало',s:[['Входит','Приходят готовыми; в цеху — организация подсветки и крепежа при наличии подсветки.'],['Оплата','10% цех + 5% монтаж от стоимости стекла; подсветка на зеркале — по подсветке.']]},
   alu:{t:'Алюминиевые рамки',s:[['Входит','Резка, петли, сборка рамочных фасадов.'],['Оплата','20 ₾ за фасад, сверх пула 15%.']]} };
 const v57HelpBtn=c=>{ const k=c==='kromki'?'clean':c; return V57_HELP[k]?` <button type="button" class="hlpb" data-help="${esc(k)}" aria-label="Справка: ${esc(V57_HELP[k].t)}">ⓘ</button>`:''; };
 function vHelpSheet(){ const h=V57_HELP[S.helpOp]; if(!h) return '';
