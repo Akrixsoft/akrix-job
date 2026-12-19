@@ -18,6 +18,17 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
  const open=async id=>{ await E(id=>{S.role='boss';S.tab='borders';S.openOrd=id;render();document.querySelectorAll('details').forEach(d=>d.open=true);},id); await p.waitForTimeout(250); };
  const names=()=>E(()=>{ const o=ORDERS.find(x=>x.id==='К 2111'); return opsOf(o,o.lines[0]).map(x=>x[1]); });
  const amt=code=>E(c=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0], op=opsOf(o,l).find(x=>x[0]===c); return op?Math.round(payParts(opAmount(o,l,op),op,prisPct(o,l,op)).fix*100)/100:null; },code);
+ // переключатель: пусто — новые правила нигде; «новые заказы» + К 2111 в списке старых — тоже нет
+ await E(()=>{ window.DIRS=[['К 2111','top',300,800,'','']]; P.rulesNew=''; render(); });
+ ck('переключатель пуст — новых строк нет, но «Оператор ЧПУ»', JSON.stringify(await names())===JSON.stringify(['Доставка деталей','Сортировка','Оператор ЧПУ','Монтаж']), await names());
+ await E(()=>{ P.rulesNew='новые заказы'; P.rulesOld='К 2111, Б 0912'; render(); });
+ ck('«новые заказы»: заказ из списка старых — по старым правилам', !(await names()).includes('Столешница'), await names());
+ await E(()=>{ P.rulesOld='Б 0912'; render(); });
+ ck('«новые заказы»: заказ не в списке — по новым', (await names()).includes('Столешница'), await names());
+ await E(()=>{ window.DIRS=[]; P.rulesNew='все'; P.rulesOld=''; render(); });
+ { const r=await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0], c=catL(l)[l.cat]; const before=opsOf(o,l).filter(x=>x[0]!=='pris'&&x[0]!=='mont').reduce((s,x)=>s+x[2],0)+0.45;
+   c.ops.push(['kompl','Комплектовка',0.45]); const L=opsOf(o,l), after=L.filter(x=>x[0]!=='pris'&&x[0]!=='mont').reduce((s,x)=>s+x[2],0), k=L.find(x=>x[0]==='kompl')[2]; c.ops.pop(); return [before,after,k]; });
+   ck('комплектовка 1% — внутри пула: сумма долей цеха не растёт', Math.abs(r[0]-r[1])<1e-9&&r[2]===1, r); }
  const base0=await E(()=>ORDERS.find(x=>x.id==='К 2111').lines[0].base);
  const pris0=await amt('pris'), mont0=await amt('mont'), dost0=await amt('dost');
  ck('без данных: «Оператор ЧПУ» вместо присадки, новых строк нет', JSON.stringify(await names())===JSON.stringify(['Доставка деталей','Сортировка','Оператор ЧПУ','Монтаж']), await names());
