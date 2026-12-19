@@ -270,6 +270,7 @@ const API = {
       (o.modules || []).forEach(m => (m.parts || []).forEach(p => keep.push(["'" + oid, String(m.id || ''), String(m.jobName || m.name || ''), String(p.key || ''), String(p.code || ''), String(p.mat || ''), String(p.group || m.group || ''), +p.area || 0, pid, p.front ? 'да' : ''])));
       if (all.length) sp.getRange(2, 1, all.length, 10).clearContent();
       if (keep.length) sp.getRange(2, 1, keep.length, 10).setValues(keep);
+      if (o.free && typeof o.free === 'object' && (Array.isArray(o.dirs) || o.warn)) (o.dirs = (o.dirs || []).concat([{ dir: 'free', cost: +o.free.minDrill || 0, price: +o.free.minMill || 0, n: +o.free.nEdge || 0 }]));   /* FDC v1593: время свободных деталей — строка «free» (cost = сверление, мин; price = фрезеровка, мин; n = торцевая, дет.) */
       if (Array.isArray(o.dirs) || o.warn) dirsPut_(oid, o.dirs || [], String(o.warn || ''));   /* V-57: цена по направлениям */
       { const ms = (o.modules || []).filter(m => m && m.id && (m.minDrill != null || m.minMill != null || m.nEdge != null));   /* V-57 (FDC v1593): время станка модуля — для веса присадки модуля */
         if (ms.length){ if (!String(sm.getRange(1, 8).getValues()[0][0])) sm.getRange(1, 8, 1, 3).setValues([['Сверление, мин', 'Фрезеровка, мин (вкл. подсветку)', 'Торцевая, дет.']]);
@@ -957,7 +958,7 @@ Object.assign(API, (function(){ const L0 = API.finList, A0 = API.finAdd;
    t:'mst' (cncLog) → лист «Присадка модулей» (см. ниже). ============ */
 SH.dirs = 'Направления';
 const DIRS_H = ['Когда', 'Заказ', 'Изделие', 'Направление', 'Себестоимость', 'Цена', 'Вручную (id позиций)', 'Предупреждение', 'Кол-во, шт'];   /* шт — алюминиевые фасады (20 ₾ × шт) */
-const DIR_OK = ['plity', 'sheet', 'hw', 'kompl', 'light', 'glass', 'top', 'alu', 'rail'];   /* V-57 v24 (FDC v1592): plity — ЛДСП/МДФ/ДВП; sheet — шпон, краска, фанера; hw — фурнитура; kompl — Гола, трубы, крючки, наполнение */
+const DIR_OK = ['plity', 'sheet', 'hw', 'kompl', 'light', 'glass', 'top', 'alu', 'rail', 'free'];   /* V-57 v24 (FDC v1592): plity — ЛДСП/МДФ/ДВП; sheet — шпон, краска, фанера; hw — фурнитура; kompl — Гола, трубы, крючки, наполнение */
 function dirsPut_(oid, dirs, warn){ let s = sh_(SH.dirs); if (!s){ s = book_().insertSheet(SH.dirs); s.appendRow(DIRS_H); s.setFrozenRows(1); }
   const o = read_(SH.orders, 2, 3).find(r => String(r[0]).replace(/^'/, '').trim() === oid), at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss') + '.' + String(Date.now() % 1000).padStart(3, '0'), prod = o ? String(o[2]) : '';   /* мс — партии одной секунды различимы */
   const rows = dirs.filter(d => d && DIR_OK.indexOf(String(d.dir)) >= 0).map(d => ["'" + at, "'" + oid, prod, String(d.dir), +d.cost || 0, +d.price || 0, (d.man || []).join(', '), '', +d.n || '']);
