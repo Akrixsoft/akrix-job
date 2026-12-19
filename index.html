@@ -1094,7 +1094,7 @@ function modExec(m){ const opc=String(m[4]); if(!MOD_OPS(opc)||isWhole(m[5])||d1
    Параметры «Сборка по модулям · Бета»: «руководитель» — видит только руководитель, «все» — все; пусто — как было. Данные прежние (отметки sborka / sborka_obj), откат — очистить параметр. ===== */
 const SB_BETA=()=>{ const m=String((P&&P.sbBeta)||'').trim().toLowerCase(); return m==='все'||(m==='руководитель'&&!!IS_BOSS); };
 const sbAny=u=>u.done.sborka||u.done.sborka_obj;
-const MOD_MAX=c=>c==='pris'||(isSb(c)&&SB_BETA())?2:1;   // исполнителей модуля: присадка — 1 или 2 (поровну), сборка и монтаж — 1 (Дмитрий 10.12, 11.12)
+const MOD_MAX=c=>isSb(c)&&SB_BETA()?9:c==='pris'?2:1;   // бета: у модуля один или несколько сборщиков, сумма поровну (Дмитрий 19.12)
 const partList=v=>String(v||'').replace(/^=/,'').split(',').map(x=>x.trim()).filter(Boolean);
 function modExOf(opc,who,partner,mode){ const exp=String(partner||'')[0]==='='||mode==='boss'; return (exp?partList(partner):[who]).slice(0,MOD_MAX(opc)); }   // «=s1,s2» — исполнители выбраны явно (отметивший может быть не среди них)
 function sbBuild(D){ const PA={}; (D.parts||[]).forEach(r=>{ const a=num(r[4]); if(!(a>0)) return; const k=r[0]+'|'+r[3]+'|'+r[1], x=PA[k]||(PA[k]={all:0, dw:0}); x.all+=a; if(DW_RE.test(String(r[2]))) x.dw+=a; });   // площадь деталей — с сервера, где он отдаёт её (Code.gs T-13)
@@ -1167,7 +1167,7 @@ const V57_HELP={
   sort:{t:'Сортировка',s:[['Входит','Разложить детали по модулям и группам (бока, горизонты, фасады), сверить со списком конструктора, этикетки.'],['Ожидается','Недостача и брак поставщика выявлены сразу и записаны в Job с фото.'],['Готово','Каждая деталь с этикеткой в группе своего модуля.']]},
   clean:{t:'Очистка кромок',s:[['Входит','Снять плёнку и свесы, убрать клей, подклеить отошедшую кромку. Своей облицовки кромкой нет.'],['Готово','Кромки чистые и ровные.']]},
   sborka:{t:'Сборка транспортируемых элементов',s:[['Входит','Всё, что собирается в цеху (ящики — всегда), с установкой фурнитуры по чертежу модуля.'],['Ожидается','Диагонали, зазоры ящиков, крепёж без срыва.'],['Готово','Модуль отмечен сборщиком в Job.'],['Пул','Общий со «Сборкой на объекте».']]},
-  sborka_b:{t:'Сборка',s:[['Входит','Сборка модуля (корпус) и отдельно — ящики модуля, с установкой фурнитуры по чертежу.'],['Оплата','Кто собрал модуль — тот и получил (один или двое — пополам). Место сборки не важно.'],['Готово','Модуль отмечен собравшим в Job.']]},   // бета (Дмитрий 19.12)
+  sborka_b:{t:'Сборка',s:[['Входит','Сборка модуля (корпус) и отдельно — ящики модуля, с установкой фурнитуры по чертежу.'],['Оплата','Кто собрал модуль — тот и получил (несколько сборщиков — поровну). Место сборки не важно: что не собрали в цеху — собирают на объекте.'],['Готово','Модуль отмечен собравшим в Job.']]},   // бета (Дмитрий 19.12)
   sborka_obj:{t:'Сборка на объекте',s:[['Входит','Сборка модулей, которые не собираются в цеху, на объекте.'],['Пул','Общий со «Сборкой транспортируемых элементов», делится по модулям.']]},
   kompl:{t:'Комплектовка и подготовка к монтажу',s:[['Входит','Фурнитура и крепёж по модулям (пакеты с подписью модуля), инструмент на выезд; ручные доработки после ЧПУ (зачистка фрезеровок, кромка на торцы после фрезеровки, подгонка); подготовка штанг для одежды; упаковка и маркировка; проверка комплектности перед отгрузкой по списку Job.'],['Ожидается','На объекте ничего не докупается и не доделывается из-за цеха.'],['Готово','Заказ упакован, список комплектности закрыт в Job, фото.']]},
   pogr:{t:'Погрузка и доставка',s:[['Входит','Погрузка, крепление, доставка, стандартный подъём. Нестандартный подъём (без лифта, этажи) — индивидуально.']]},
@@ -1369,7 +1369,7 @@ function vMods(o,oi,l,op,boss){ const key=l.cat+'.'+op[0], UL=unitsOf(l,op[0]), 
       :`<input type="checkbox" class="mchk" id="${id}" data-o="${oi}" data-op="${key}" data-u="${i}" ${boss?'data-boss="1"':''} ${d?'checked':''} ${can?'':'disabled'}>`;
     return `<label class="mrow ${d?'dn':''} ${!d&&!free?'oth':''} ${multi&&pick.includes(i)?'pk':''}" for="${id}">${cb}
       <span class="mic">${u.dw?'🗄':'🧩'}</span><span class="mn"><b>${esc(u.name)}</b><span>${st}</span></span><span class="mi num">${ar?ar+' · ':''}${tm}</span><span class="mv num">${fmt0(modPay(o,l,op,u))} ₾</span></label>`; }).join('');
-  const chips=`<div class="mwho"><span>${mx>1?'Исполнители (1–2):':'Исполнитель:'}</span>${who.map(p=>`<button class="skchip sm" data-act="modWho" data-k="${esc(wk)}" data-who="${esc(p)}" data-max="${mx}" ${boss?'data-boss="1"':''} aria-pressed="${wl.includes(p)}">${nm(p)}${p===ME?' (я)':''}</button>`).join('')}</div>`;
+  const chips=`<div class="mwho"><span>${mx>2?'Исполнители (один или несколько):':mx>1?'Исполнители (1–2):':'Исполнитель:'}</span>${who.map(p=>`<button class="skchip sm" data-act="modWho" data-k="${esc(wk)}" data-who="${esc(p)}" data-max="${mx}" ${boss?'data-boss="1"':''} aria-pressed="${wl.includes(p)}">${nm(p)}${p===ME?' (я)':''}</button>`).join('')}</div>`;
   const grp=multi?`<div class="mgrp"><button class="btn small" data-act="modAssign" data-o="${oi}" data-op="${key}" ${boss?'data-boss="1"':''} ${pick.length&&wl.length?'':'disabled'}>✅ Отметить выбранные (${pick.length}) → ${wl.map(nm).join(' + ')||'?'}</button><button class="btn small ghost" data-act="modMulti" data-k="${esc(wk)}">Отмена</button></div>`
     :`<div class="mgrp"><button class="btn small ghost" data-act="modMulti" data-k="${esc(wk)}">☑ Выбрать несколько модулей</button></div>`;
   const M=modBy(o,l,op), pool=sbA?sbPool(o,l):payParts(opAmount(o,l,op),op,prisPct(o,l,op)).fix;
@@ -1381,7 +1381,7 @@ function vMods(o,oi,l,op,boss){ const key=l.cat+'.'+op[0], UL=unitsOf(l,op[0]), 
   const n=UL.filter(u=>SBB?sbAny(u):u.done[op[0]]).length, rt=opRate(op[0]), tmo=`<div><span>⏱ Норма времени${sbA?' сборки':''} · ${fmt(rt)} ₾/ч</span><b class="num">${fmtHM(pool/rt)}</b></div><div><span>⏱ Осталось по норме</span><b class="num">${fmtHM(Math.max(0,left)/rt)}</b></div>`;   // ₾ операции ÷ ставка операции
   return `<div class="mods" data-mods="${esc(wk)}"><div class="mhd"><b>Модули · отмечено ${n} из ${UL.length}</b><span class="small mute">сумма модуля — по площади его деталей</span></div>
     ${!boss&&!S.onShift?'<div class="flag warn">Начни смену, чтобы отмечать</div>':''}${chips}${grp}${rows}<div class="msum">${sum}${tmo}</div>
-    <div class="small mute" style="padding-top:4px">${mx>1?(isSb(op[0])?'Модуль собирает один или двое — вдвоём сумма модуля пополам; где собран — неважно.':'Модуль присаживает один или двое — вдвоём сумма модуля пополам.'):'Модуль собирает один человек — вся сумма модуля ему.'} Выбери исполнителя и отмечай модули; изменить — отметивший (сегодня) или руководитель.${sbA?' Ящики всегда собираются в цеху.':''}</div></div>`; }
+    <div class="small mute" style="padding-top:4px">${mx>1?(isSb(op[0])?'Модуль собирает один или несколько человек — сумма модуля поровну; где собран — неважно.':'Модуль присаживает один или двое — вдвоём сумма модуля пополам.'):'Модуль собирает один человек — вся сумма модуля ему.'} Выбери исполнителя и отмечай модули; изменить — отметивший (сегодня) или руководитель.${sbA?' Ящики всегда собираются в цеху.':''}</div></div>`; }
 function modMark(o,line,op,ui,list,boss){ const UL=unitsOf(line,op[0]), u=UL[ui], tot=UL.reduce((s,x)=>s+x.a,0); if(u.done[op[0]]||!sbFree(line,op[0],u)) return false;   // отметка модуля на выбранных исполнителей
   const ex=list.slice(0,MOD_MAX(op[0])); if(!ex.length){ toast('Сначала выбери исполнителя'); return false; }
   const self=!boss&&ex.length===1&&ex[0]===ME, partner=boss?ex.join(','):self?'':'='+ex.join(','), amount=modPay(o,line,op,u), key=line.cat+'.'+op[0];
@@ -3605,7 +3605,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1797668296';
+const BUILD='1797692754';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }

@@ -21,17 +21,19 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
  // старая отметка «на объекте» для М2
  await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2112'), l=o.lines[0], u=l.sbUnits.find(x=>/М2/.test(x.name)); u.done.sborka_obj={who:'S2',mode:'boss',partner:'',at:'2026-12-18 10:00'}; syncProg(l); });
  await E(()=>{ P.sbBeta='руководитель'; ORDERS.forEach(o=>o.lines.forEach(syncProg)); render(); }); r=await L();
- ck('бета у руководителя: одна строка «Сборка», без «на объекте», 2 исполнителя', r.ops.filter(x=>x.startsWith('sborka')).join()==='sborka:Сборка'&&r.mm===2, r);
+ ck('бета у руководителя: одна строка «Сборка», без «на объекте», несколько исполнителей', r.ops.filter(x=>x.startsWith('sborka')).join()==='sborka:Сборка'&&r.mm>2, r);
  const pr=await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2112'), l=o.lines[0], op=opsOf(o,l).find(x=>x[0]==='sborka'); return {amt:opAmount(o,l,op), pool:sbPool(o,l), prog:l.prog.sborka, done:opDone(o,l,op)}; });
  ck('сумма строки = весь пул сборки; модуль «на объекте» учтён как собранный', Math.abs(pr.amt-pr.pool)<0.01&&pr.prog>0&&pr.done>0, pr);
  await E(()=>{ S.role='boss';S.tab='borders';S.openOrd='К 2112';S.modOpen='К 2112|korpus.sborka|b';render();document.querySelectorAll('details').forEach(d=>d.open=true); }); await p.waitForTimeout(300);
- ck('экран модулей: «Сборка», М2 — ✅ 🚚 на объекте, снять нельзя; 🧩 1/2', await E(()=>{ if(!/1\/2/.test(document.querySelector('.tmod[data-k="К 2112|korpus.sborka|b"]')?.textContent||'')) return false; const rows=[...document.querySelectorAll('.mods .mrow')]; const m2=rows.find(x=>/М2/.test(x.textContent)); return !!m2&&/на объекте/.test(m2.textContent)&&m2.querySelector('input').disabled&&/Исполнители \(1–2\)/.test(document.querySelector('.mods').textContent); }));
+ ck('экран модулей: «Сборка», М2 — ✅ 🚚 на объекте, снять нельзя; 🧩 1/2', await E(()=>{ if(!/1\/2/.test(document.querySelector('.tmod[data-k="К 2112|korpus.sborka|b"]')?.textContent||'')) return false; const rows=[...document.querySelectorAll('.mods .mrow')]; const m2=rows.find(x=>/М2/.test(x.textContent)); return !!m2&&/на объекте/.test(m2.textContent)&&m2.querySelector('input').disabled&&/Исполнители \(один или несколько\)/.test(document.querySelector('.mods').textContent); }));
  await p.screenshot({path:require('os').tmpdir()+'/t57_sb.png'});
- const ws=await E(()=>WORKERS.slice(0,2)); for(const w of ws) await p.click(`.mods [data-act="modWho"][data-who="${w}"]`); await p.waitForTimeout(150);
+ const ws=await E(()=>WORKERS.slice(0,3)); for(const w of ws) await p.click(`.mods [data-act="modWho"][data-who="${w}"]`); await p.waitForTimeout(150);
  const n0=await E(()=>REQ.length);
  await p.click('.mods .mrow:not(.dn) input.mchk'); await p.waitForTimeout(1200);
  const mk=await E(n=>REQ.slice(n).filter(q=>q.action==='mark'||q.action==='markMany').flatMap(q=>q.items||[q]),n0);
- ck('отметка модуля на двоих — код sborka, напарник — оба', mk.some(q=>q.op==='sborka'&&q.partner===ws.join(',')), mk);
+ ck('отметка модуля на троих — код sborka, сборщики — все трое', mk.some(q=>q.op==='sborka'&&q.partner===ws.join(',')), mk);
+ { const by=await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2112'), l=o.lines[0], op=opsOf(o,l).find(x=>x[0]==='sborka'); return Object.values(modBy(o,l,op).by).map(v=>Math.round(v*100)/100); });
+   ck('сумма модуля — поровну между тремя', by.length===3&&by.every(v=>Math.abs(v-by[0])<0.02), by); }
  await E(()=>{ P.sbBeta=''; render(); }); r=await L();
  ck('бета выключена — снова две строки, как было', r.ops.some(x=>x.startsWith('sborka:'))&&r.ops.some(x=>x.startsWith('sborka_obj'))&&r.mm===1, r);
  await E(()=>{ P.sbBeta='руководитель'; IS_BOSS=false; render(); }); r=await L();
