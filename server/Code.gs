@@ -351,6 +351,9 @@ const API = {
     if (ok.indexOf(lab) < 0) throw new Error('Нельзя менять: ' + lab); if (!(v > 0) || v > 1000) throw new Error('Ставка — число от 0 до 1000');
     const s = sh_(SH.params), last = Math.max(2, s.getLastRow()), A = s.getRange(2, 1, last - 1, 1).getValues();
     const i = A.findIndex(r => String(r[0]).trim().indexOf(lab) === 0); if (i >= 0) s.getRange(i + 2, 2).setValue(v); else s.appendRow([lab, v]); return { label: lab, value: v }; }),
+  /* V-57 v26 бета сборки: пометка модуля «везём разобранным» (для погрузки, на оплату не влияет) — строка в «Взятые задачи», последняя действует */
+  sbFlag(me, b){ const u = String(b.unit || '').slice(0, 120); if (!b.order || !u) throw new Error('Нет заказа или модуля');
+    append_(SH.takes, [now_(), me.id, "'" + String(b.order).trim(), 'korpus.sborka#dis', (b.on ? 'разобранным: ' : 'собранным: ') + u]); return {}; },
   shareSet(me, b){ const e = Object.entries(b.shares || {}).filter(x => +x[1] > 0);
     if (e.length && Math.abs(e.reduce((a, x) => a + +x[1], 0) - 100) > 0.5) throw new Error('Доли должны давать 100%');
     append_(SH.takes, [now_(), me.id, b.order, b.op, 'доли ' + (e.length ? e.map(x => x[0] + ':' + Math.round(+x[1] * 100) / 100).join(',')   /* SHARE-IN 25.11: дробные доли (33,33) */ : 'сброс')]); return {}; },

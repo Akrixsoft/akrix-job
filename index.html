@@ -997,6 +997,7 @@ function build(D){
   const tk={}; D.takes.forEach(r=>{ if(String(r[4]).indexOf('доли ')===0) return; tk[String(r[2]).trim()+'|'+r[3]+'|'+r[1]]=String(r[4]); });
   Object.entries(tk).forEach(([k,act])=>{ const joined=act.startsWith('подключ'); if(act!=='взял'&&!joined) return; const [oid,op,who]=k.split('|'), o=ord(oid); if(!o) return;
     if(who===ME){ if(!o.tasks.some(t=>t.op===op)) o.tasks.push({op, self:!joined, joined, due:null}); } else if(!joined&&!TAKEN[o.id+'|'+op]) TAKEN[o.id+'|'+op]=who; });
+  window.SBDIS={}; D.takes.forEach(r=>{ if(String(r[3]).trim()!=='korpus.sborka#dis') return; const m=String(r[4]).match(/^(разобранным|собранным): (.+)$/); if(m) SBDIS[String(r[2]).trim()+'|'+m[2]]=m[1]==='разобранным'; });   // бета сборки: 🚚 везём разобранным (последняя запись)
   OWNER={}; { const hold={}; D.takes.forEach(r=>{ const a=String(r[4]); if(a.indexOf('доли ')===0) return; const o=ord(r[2]), k=(o?o.id:String(r[2]).trim())+'|'+String(r[3]).trim(), w=String(r[1]).trim(), L=(hold[k]=hold[k]||[]), i=L.indexOf(w); if(i>=0) L.splice(i,1); if(a==='взял') L.push(w); });   // MARK 29.11: владелец — первый, кто взял и не отказался; иначе первый назначенный
     Object.entries(hold).forEach(([k,L])=>{ if(L.length) OWNER[k]=L[0]; }); Object.entries(ASSIGN).forEach(([k,L])=>{ if(!OWNER[k]&&L.length) OWNER[k]=L[0].who; }); }
   ORDERS.forEach(o=>{ o.tasks=o.tasks.filter(t=>{ try{ const {op}=findOp(o,t.op); return !!op; }catch(e){ return false; } }); });
@@ -1094,7 +1095,11 @@ function modExec(m){ const opc=String(m[4]); if(!MOD_OPS(opc)||isWhole(m[5])||d1
    Параметры «Сборка по модулям · Бета»: «руководитель» — видит только руководитель, «все» — все; пусто — как было. Данные прежние (отметки sborka / sborka_obj), откат — очистить параметр. ===== */
 const SB_BETA=()=>{ const m=String((P&&P.sbBeta)||'').trim().toLowerCase(); return m==='все'||(m==='руководитель'&&!!IS_BOSS); };
 const sbAny=u=>u.done.sborka||u.done.sborka_obj;
-const MOD_MAX=c=>c==='pris'||(isSb(c)&&SB_BETA())?2:1;   // исполнителей модуля: присадка — 1 или 2 (поровну), сборка и монтаж — 1 (Дмитрий 10.12, 11.12)
+const MOD_MAX=c=>c==='pris'||(isSb(c)&&SB_BETA())?2:1;
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-sbdis]'); if(!b) return; e.preventDefault(); e.stopPropagation();
+  const k=b.dataset.sbdis, i=k.indexOf('|'), on=!(window.SBDIS||{})[k]; (window.SBDIS=window.SBDIS||{})[k]=on;
+  api('sbFlag',{order:k.slice(0,i), unit:k.slice(i+1), on}).catch(fail); toast(on?'🚚 Везём разобранным':'Везём собранным'); render(); },true);
+(()=>{ const st=document.createElement('style'); st.textContent='.sbdis{border:1px solid var(--line);background:var(--tile);border-radius:8px;padding:2px 6px;font-size:14px;opacity:.45;cursor:pointer;flex:none}.sbdis.on{opacity:1;background:var(--acc-soft);border-color:var(--acc)}'; document.head.appendChild(st); })();   // исполнителей модуля: присадка — 1 или 2 (поровну), сборка и монтаж — 1 (Дмитрий 10.12, 11.12)
 const partList=v=>String(v||'').replace(/^=/,'').split(',').map(x=>x.trim()).filter(Boolean);
 function modExOf(opc,who,partner,mode){ const exp=String(partner||'')[0]==='='||mode==='boss'; return (exp?partList(partner):[who]).slice(0,MOD_MAX(opc)); }   // «=s1,s2» — исполнители выбраны явно (отметивший может быть не среди них)
 function sbBuild(D){ const PA={}; (D.parts||[]).forEach(r=>{ const a=num(r[4]); if(!(a>0)) return; const k=r[0]+'|'+r[3]+'|'+r[1], x=PA[k]||(PA[k]={all:0, dw:0}); x.all+=a; if(DW_RE.test(String(r[2]))) x.dw+=a; });   // площадь деталей — с сервера, где он отдаёт её (Code.gs T-13)
@@ -1357,7 +1362,7 @@ function modBy(o,l,op){ const by={}; let done=0; unitsOf(l,op[0]).forEach(u=>{ c
     const v=modPay(o,l,op,u); done+=v; Object.entries(doneShares(o,l,op,u,d)).forEach(([p,k])=>{ by[p]=(by[p]||0)+v*k; }); }); return {by, done}; }
 function modBtn(o,l,op,boss){ if(!modOn(l,op)) return ''; const UL=unitsOf(l,op[0]), n=UL.filter(u=>op[0]==='sborka'&&l.sbAuto&&SB_BETA()?sbAny(u):u.done[op[0]]).length, k=o.id+'|'+l.cat+'.'+op[0]+(boss?'|b':'');
   return `<button type="button" class="tmod ${S.modOpen===k?'open':''} ${n===UL.length?'full':''}" data-act="modOpen" data-k="${esc(k)}" title="Модули: отметить, что сделано" aria-label="Модули: отмечено ${n} из ${UL.length}"><i>🧩</i><span class="num">${n}/${UL.length}</span></button>`; }
-function vMods(o,oi,l,op,boss){ const key=l.cat+'.'+op[0], UL=unitsOf(l,op[0]), wk=o.id+'|'+key, wl=modWith(o,key,boss), sbA=l.sbAuto&&isSb(op[0]), mx=MOD_MAX(op[0]);
+function vMods(o,oi,l,op,boss,opt){ const key=l.cat+'.'+op[0], UL=unitsOf(l,op[0]), wk=o.id+'|'+key, wl=modWith(o,key,boss), sbA=l.sbAuto&&isSb(op[0]), mx=MOD_MAX(op[0]);
   const nm=p=>esc(NAME[p]||p), who=boss?WORKERS:[ME,...[...(PART[o.id+'|'+key]||[])].filter(p=>p!==ME&&WORKERS.includes(p))];   // сотрудник — из участников операции
   const multi=!!(S.modMulti||{})[wk], pick=(S.modPick||{})[wk]||[];
   const SBB=sbA&&op[0]==='sborka'&&SB_BETA();   // Бета: модуль, отмеченный «на объекте» раньше, — собран (снять — в старом экране)
@@ -1367,8 +1372,10 @@ function vMods(o,oi,l,op,boss){ const key=l.cat+'.'+op[0], UL=unitsOf(l,op[0]), 
     const th=modPay(o,l,op,u)/opRate(op[0]), nx=d?modExD(op[0],d).length:Math.min(wl.length,mx), tm=`⏱ ${fmtHM(th)}`;   // норма времени: ₾ модуля ÷ ставка операции (общее, без деления — Дмитрий 10.12)
     const cb=multi?`<input type="checkbox" class="mpick" id="${id}" data-o="${oi}" data-op="${key}" data-u="${i}" ${boss?'data-boss="1"':''} ${pick.includes(i)?'checked':''} ${can?'':'disabled'}>`
       :`<input type="checkbox" class="mchk" id="${id}" data-o="${oi}" data-op="${key}" data-u="${i}" ${boss?'data-boss="1"':''} ${d?'checked':''} ${can?'':'disabled'}>`;
+    if(opt&&opt.mount&&d&&!modExD(SBB&&!u.done.sborka?'sborka_obj':op[0],d).includes(ME)) return '';   // «Монтаж»: только несобранные и свои
+    const dis=SBB&&!u.dw&&!!(window.SBDIS||{})[o.id+'|'+(u.base||u.name)], fb=SBB&&!u.dw?`<button type="button" class="sbdis ${dis?'on':''}" data-sbdis="${esc(o.id+'|'+(u.base||u.name))}" aria-pressed="${dis}" title="Везём разобранным (для погрузки, на оплату не влияет)">🚚</button>`:'';
     return `<label class="mrow ${d?'dn':''} ${!d&&!free?'oth':''} ${multi&&pick.includes(i)?'pk':''}" for="${id}">${cb}
-      <span class="mic">${u.dw?'🗄':'🧩'}</span><span class="mn"><b>${esc(u.name)}</b><span>${st}</span></span><span class="mi num">${ar?ar+' · ':''}${tm}</span><span class="mv num">${fmt0(modPay(o,l,op,u))} ₾</span></label>`; }).join('');
+      <span class="mic">${u.dw?'🗄':'🧩'}</span><span class="mn"><b>${esc(u.name)}</b><span>${st}${dis?' · 🚚 везём разобранным':''}</span></span>${fb}<span class="mi num">${ar?ar+' · ':''}${tm}</span><span class="mv num">${fmt0(modPay(o,l,op,u))} ₾</span></label>`; }).join('');
   const chips=`<div class="mwho"><span>${mx>1?'Исполнители (1–2):':'Исполнитель:'}</span>${who.map(p=>`<button class="skchip sm" data-act="modWho" data-k="${esc(wk)}" data-who="${esc(p)}" data-max="${mx}" ${boss?'data-boss="1"':''} aria-pressed="${wl.includes(p)}">${nm(p)}${p===ME?' (я)':''}</button>`).join('')}</div>`;
   const grp=multi?`<div class="mgrp"><button class="btn small" data-act="modAssign" data-o="${oi}" data-op="${key}" ${boss?'data-boss="1"':''} ${pick.length&&wl.length?'':'disabled'}>✅ Отметить выбранные (${pick.length}) → ${wl.map(nm).join(' + ')||'?'}</button><button class="btn small ghost" data-act="modMulti" data-k="${esc(wk)}">Отмена</button></div>`
     :`<div class="mgrp"><button class="btn small ghost" data-act="modMulti" data-k="${esc(wk)}">☑ Выбрать несколько модулей</button></div>`;
@@ -2789,7 +2796,8 @@ function vMountTab(){
   const pM=line.prog.mont||0, stage=pM>=100?['ok','монтаж выполнен']:o.mountAt?['warn','на монтаже с '+o.mountAt.slice(11)]:['n','подготовка'];
   const pick=mPick(o.id);
   const prep=hasK&&opK?UI.sec('Подготовка к монтажу', vKitMount(o,oi,line,opK,selfK), chip((line.prog.kompl||0)>=100?'ok':'n',(line.prog.kompl||0)>=100?'собрано':'собираем')):'';
-  const opSO=findOp(o,'korpus.sborka_obj').op, sbo=opSO&&modOn(line,opSO)?UI.sec('Сборка на объекте', vMods(o,oi,line,opSO,false)):'';   // T-13: на объекте — по модулям
+  const opSO=findOp(o,'korpus.sborka_obj').op, opSB=line.sbAuto&&SB_BETA()?findOp(o,'korpus.sborka').op:null;
+  const sbo=opSB&&modOn(line,opSB)?UI.sec('Сборка модулей', vMods(o,oi,line,opSB,false,{mount:true})):opSO&&modOn(line,opSO)?UI.sec('Сборка на объекте', vMods(o,oi,line,opSO,false)):'';   // бета: монтажник отмечает собранные им модули (сверх монтажа)   // T-13: на объекте — по модулям
   const opL=findOp(o,'korpus.pogr').op, kL='korpus.pogr', pL=[...(PART[o.id+'|'+kL]||[])], inL=pL.includes(ME)||o.tasks.some(t=>t.op===kL);   // T-68: погрузка и доставка — участники делят пул
   const pogr=opL?UI.sec('Погрузка и доставка', `<div class="uin"><div class="small mute" style="padding:2px 0 4px">Подготовка, укладка, подвоз к машине, погрузка, доставка, выгрузка. Пул ${fmt0(opAmount(o,line,opL))} ₾ — делят участники поровну (ученику 20%).</div>
     <div class="tjoin"><span class="small">${pL.length?'Участвуют: '+pL.map(p=>esc(PEOPLE[p]||p)).join(', '):'Участников нет'}</span>${inL?'':`<button class="btn small" data-act="tkJoin" data-o="${oi}" data-op="${kL}">🚚 Я участвую</button>`}</div>${wholeBox(o,oi,line,opL)}</div>`):'';
@@ -3605,7 +3613,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1797668296';
+const BUILD='1797692576';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }

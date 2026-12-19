@@ -28,10 +28,20 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
  ck('экран модулей: «Сборка», М2 — ✅ 🚚 на объекте, снять нельзя; 🧩 1/2', await E(()=>{ if(!/1\/2/.test(document.querySelector('.tmod[data-k="К 2112|korpus.sborka|b"]')?.textContent||'')) return false; const rows=[...document.querySelectorAll('.mods .mrow')]; const m2=rows.find(x=>/М2/.test(x.textContent)); return !!m2&&/на объекте/.test(m2.textContent)&&m2.querySelector('input').disabled&&/Исполнители \(1–2\)/.test(document.querySelector('.mods').textContent); }));
  await p.screenshot({path:require('os').tmpdir()+'/t57_sb.png'});
  const ws=await E(()=>WORKERS.slice(0,2)); for(const w of ws) await p.click(`.mods [data-act="modWho"][data-who="${w}"]`); await p.waitForTimeout(150);
- const n0=await E(()=>REQ.length);
+ const n0=await E(()=>REQ.length); let n1;
  await p.click('.mods .mrow:not(.dn) input.mchk'); await p.waitForTimeout(1200);
  const mk=await E(n=>REQ.slice(n).filter(q=>q.action==='mark'||q.action==='markMany').flatMap(q=>q.items||[q]),n0);
  ck('отметка модуля на двоих — код sborka, напарник — оба', mk.some(q=>q.op==='sborka'&&q.partner===ws.join(',')), mk);
+ // 🚚 везём разобранным
+ n1=await E(()=>REQ.length); await p.click('.mods .mrow .sbdis'); await p.waitForTimeout(800);
+ ck('🚚 у модуля: сохраняется на сервер, показан в строке', await E(n=>REQ.slice(n).some(q=>q.action==='sbFlag'&&q.on===true)&&BOOK.s['Взятые задачи'].d.some(x=>x[3]==='korpus.sborka#dis'&&/^разобранным: /.test(x[4]))&&/везём разобранным/.test(document.querySelector('.mods').textContent),n1));
+ await E(()=>reload()); await p.waitForTimeout(1500); await E(()=>{ ORDERS.forEach(o=>o.lines.forEach(syncProg)); render(); });
+ ck('🚚 держится после перечитки', await E(()=>Object.values(window.SBDIS||{}).some(Boolean)));
+ // «Монтаж»: список модулей — несобранные и свои
+ await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2112'), l=o.lines[0]; l.sbUnits.forEach(u=>{ if(/М2/.test(u.name)) u.done.sborka_obj={who:'S9',mode:'boss',partner:'',at:'2026-12-18 10:00'}; }); o.tasks.push({op:'korpus.mont',self:true,who:ME}); P.sbBeta='руководитель'; syncProg(l); S.role='emp'; S.tab='mount'; S.mountOrder='К 2112'; render(); }); await p.waitForTimeout(300);
+ const mt=await E(()=>document.getElementById('view').textContent), mrows=await E(()=>[...document.querySelectorAll('.mods .mrow')].map(x=>x.textContent).join('|'));
+ ck('«Монтаж»: «Сборка модулей» (бета), чужой собранный модуль скрыт', /Сборка модулей/.test(mt)&&!/М2/.test(mrows)&&/М1/.test(mrows), mt.slice(0,300));
+ await E(()=>{ S.role='boss'; }); 
  await E(()=>{ P.sbBeta=''; render(); }); r=await L();
  ck('бета выключена — снова две строки, как было', r.ops.some(x=>x.startsWith('sborka:'))&&r.ops.some(x=>x.startsWith('sborka_obj'))&&r.mm===1, r);
  await E(()=>{ P.sbBeta='руководитель'; IS_BOSS=false; render(); }); r=await L();
