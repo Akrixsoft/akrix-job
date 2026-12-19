@@ -1135,8 +1135,9 @@ function v58DopAmt(o,l){ return v57On(o,l)&&l.cat==='korpus'?v58Proc(o).op/((P.p
 function v57Base(o,l){ return Math.max(0,(l.base||0)-v58Proc(o).tot); }   // база операций — цена без доплат
 function v57Ops(o,l,ops){ if(!v57Pct(o,l)) return ops; if(!v57On(o,l)) return ops.map(x=>x[0]==='pris'?[x[0],'Оператор ЧПУ'].concat(x.slice(2)):x);   // старые правила — только название
   const B=v57Base(o,l); if(!(B>0)) return ops;
-  { const fx=c=>c==='pris'||c==='mont'||c==='kompl', oth=ops.filter(x=>x[3]!==true&&!fx(x[0])), so=oth.reduce((s,x)=>s+(x[2]||0),0), kp=ops.find(x=>x[0]==='kompl');   // V-57 п.10: комплектовка 1% — внутри пула 15%, остальные доли — пропорционально
-    if(kp&&so>0){ const k=(so+(kp[2]||0)-1)/so; ops=ops.map(x=>x[0]==='kompl'?[x[0],x[1],1].concat(x.slice(3)):x[3]!==true&&!fx(x[0])?[x[0],x[1],(x[2]||0)*k].concat(x.slice(3)):x); } }
+  { const kp=ops.find(x=>x[0]==='kompl'); if(kp) ops=ops.map(x=>x[0]==='kompl'?[x[0],x[1],Math.max(1,x[2]||0)].concat(x.slice(3)):x);   // V-57 п.10: комплектовка 1% (таблица)
+    const pr=ops.find(x=>x[0]==='pris'), tb=ops.filter(x=>x[3]!==true&&x[0]!=='pris'), st=tb.reduce((s,x)=>s+(x[2]||0),0), tot=st+(pr?pr[2]||0:0);
+    if(st>0&&tot<15){ const k=(15-(pr?pr[2]||0:0))/st; ops=ops.map(x=>x[3]!==true&&x[0]!=='pris'?[x[0],x[1],(x[2]||0)*k].concat(x.slice(3)):x); } }   // присадка + таблица < 15% — остаток пула по долям таблицы; > 15% — таблица как есть (доли не ниже таблицы)
   const D=v57Dirs(o), pr=v58Proc(o), pc=a=>a/B*100, add=[];
   if(D.top&&D.top.price>0) add.push(['top','Столешница',pc(D.top.price*0.10)]);
   if(D.light&&D.light.price>0) add.push(['light','Подсветка',pc(D.light.price*0.10)]);   // V-57 v20 (Дмитрий 18.12 «Утверждаю 10 + 10»): 10% цены подсветки — цех

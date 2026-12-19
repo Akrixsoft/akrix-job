@@ -26,9 +26,9 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
  await E(()=>{ P.rulesOld='Б 0912'; render(); });
  ck('«новые заказы»: заказ не в списке — по новым', (await names()).includes('Столешница'), await names());
  await E(()=>{ window.DIRS=[]; P.rulesNew='все'; P.rulesOld=''; render(); });
- { const r=await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0], c=catL(l)[l.cat]; const before=opsOf(o,l).filter(x=>x[0]!=='pris'&&x[0]!=='mont').reduce((s,x)=>s+x[2],0)+0.45;
-   c.ops.push(['kompl','Комплектовка',0.45]); const L=opsOf(o,l), after=L.filter(x=>x[0]!=='pris'&&x[0]!=='mont').reduce((s,x)=>s+x[2],0), k=L.find(x=>x[0]==='kompl')[2]; c.ops.pop(); return [before,after,k]; });
-   ck('комплектовка 1% — внутри пула: сумма долей цеха не растёт', Math.abs(r[0]-r[1])<1e-9&&r[2]===1, r); }
+ { const r=await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0], c=catL(l)[l.cat]; c.ops.push(['kompl','Комплектовка',0.45]);
+   const L=opsOf(o,l), g=cd=>L.find(x=>x[0]===cd)[2], tot=L.filter(x=>x[3]!==true).reduce((s,x)=>s+x[2],0), r=[g('kompl'),g('dost'),tot]; c.ops.pop(); return r; });
+   ck('V-57 п.10: комплектовка 1%, доли не ниже таблицы, пул доводится до 15%', r[0]>=1&&r[1]>=0.32&&Math.abs(r[2]-15)<1e-9, r); }
  const base0=await E(()=>ORDERS.find(x=>x.id==='К 2111').lines[0].base);
  const pris0=await amt('pris'), mont0=await amt('mont'), dost0=await amt('dost');
  ck('без данных: «Оператор ЧПУ» вместо присадки, новых строк нет', JSON.stringify(await names())===JSON.stringify(['Доставка деталей','Сортировка','Оператор ЧПУ','Монтаж']), await names());
@@ -38,11 +38,11 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
  ck('столешница 10% цены, подсветка 10% цены, стёкла 10%', (await amt('top'))===80&&(await amt('light'))===90&&(await amt('glass'))===40, [await amt('top'),await amt('light'),await amt('glass')]);
  const pris1=await amt('pris'); ck('Оператор ЧПУ = присадка от базы без доплат, без доплаты (v7)', Math.abs(pris1-B*4.61/100*0.7)<0.05, [pris1, B*4.61/100*0.7]);
  const mont1=await amt('mont'), dost1=await amt('dost');
- const sNp=0.32+0.30+5; ck('монтаж = база без доплат × 5% + доля пула + подсветка 15% + столешница 5% + стёкла 5%', Math.abs(mont1-(B*0.05+pool*5/sNp+90+40+20))<0.05, [mont1, B*0.05+pool*5/sNp+90+40+20]);
- ck('пул 15% остатка — по долям операций кроме присадки', Math.abs(dost1-(B*0.0032+pool*0.32/sNp))<0.05, [dost1, B*0.0032+pool*0.32/sNp]);
+ const K=(15-4.61)/(0.32+0.30+5), sNp=(0.32+0.30+5)*K;   // тестовая таблица < 15% — остаток пула по долям таблицы (V-57 п.10) ck('монтаж = база без доплат × 5% + доля пула + подсветка 15% + столешница 5% + стёкла 5%', Math.abs(mont1-(B*0.05*K+pool*5*K/sNp+90+40+20))<0.05, [mont1, B*0.05*K+pool*5*K/sNp+90+40+20]);
+ ck('пул 15% остатка — по долям операций кроме присадки', Math.abs(dost1-(B*0.0032*K+pool*0.32*K/sNp))<0.05, [dost1, B*0.0032*K+pool*0.32*K/sNp]);
  ck('доплата ЧПУ не входит в пул бонусов присадки', await E(B=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0], op=opsOf(o,l).find(x=>x[0]==='pris'); return Math.abs(prisFree(o,l,op)-B*4.61/100*0.3)<0.05; },B), await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0]; return prisFree(o,l,opsOf(o,l).find(x=>x[0]==='pris')); }));
  const fund=await E(()=>orderStats(ORDERS.find(x=>x.id==='К 2111')).fund);
- const exp=B*(0.32+0.30+5)/100+B*4.61/100+op/0.7+pool+80+90+40+90+40+20;   // фонд строки: присадка — 100% пула (с долей по выгрузке)
+ const exp=B*0.15+op/0.7+pool+80+90+40+90+40+20;   // фонд строки: присадка — 100% пула (с долей по выгрузке)
  ck('фонд заказа сходится (без двойного счёта)', Math.abs(fund-exp)<0.5, [fund, exp]);
  await open('К 2111');
  ck('в строках — время и сумма, без расшифровок', await E(()=>{ const r=[...document.querySelectorAll('.trow')].find(x=>/Оператор ЧПУ/.test(x.textContent)); return !!r&&/₾/.test(r.querySelector('.ts').textContent)&&/⏱/.test(r.querySelector('.ts').textContent)&&!/сверление|фрезеровка|доплат/i.test(r.textContent); }));
