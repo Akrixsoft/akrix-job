@@ -59,6 +59,8 @@ function params_(){
     remindClose: String(g('Напоминание закрыть', '20:00')), remindMorning: String(g('Напоминание о незакрытой', '08:00')), remindBuy: String(g('Напоминание о закупке', '09:30')), lagMaster: String(g('Отставание заказа — писать мастеру', 'нет')), hoursDay: +g('Часов в рабочем дне', 8), dayOff: String(g('Выходной день', 'воскресенье')),
     helperRate: +g('Ставка помощника', 9), korpusOther: +g('Ставка корпуса «Прочее»', 25), shopDefault: +g('Сборка в цеху по умолчанию', 50), botName: String(g('Имя бота', '')),
     modPayFrom: String(g('Оплата по модулям с', '')).slice(0, 10), loadFrom: String(g('Погрузка и доставка с', '')).slice(0, 10),   // T-68: с этой даты — операция «Погрузка и доставка» (пусто — 10.12.2026)
+    rulesNew: String(g('Новые правила оплаты', '')).trim(), rulesOld: String(g('Старые правила: заказы', '')),   /* V-57/V-58 переключатель (R&D 19.12): «новые заказы» | «все»; список заказов на старых правилах */
+    rateCnc: { drill: +g('Ставка присадки', 20) || 20, mill: +g('Ставка ЧПУ: фрезеровка', 30) || 30, edge: +g('Ставка ЧПУ: торцевая', 20) || 20 },   /* V-57: ставки часа станка */
     rateOp: { pris: +g('Ставка присадки', 0) || 0, sborka: +g('Ставка сборки', 0) || 0, mont: +g('Ставка монтажа', 0) || 0, pogr: +g('Ставка погрузки и доставки', 0) || 0 } };   // норма ₾/ч по операциям (11.12), пусто — «Ставка нормо-часа»
 }
 
@@ -343,6 +345,11 @@ const API = {
   opGrpSet(me, b){ const id = String(b.id || '').slice(0, 40) || ('g' + Date.now().toString(36)); const it = (b.items || []).map(String).slice(0, 40);
     let s = sh_(SH.opgrp); if (!s){ s = book_().insertSheet(SH.opgrp); s.appendRow(['Когда', 'Кто', 'Группа', 'Состав (заказ|операция)']); s.setFrozenRows(1); }
     s.appendRow([now_(), me.id, id, it.join(' ; ')]); return { id: id }; },
+  /* V-57: руководитель меняет ставку часа станка в «Нормах» — строка листа «Параметры» (нет — дописывается) */
+  paramSet: bossOnly_(function(me, b){ const ok = ['Ставка присадки', 'Ставка ЧПУ: фрезеровка', 'Ставка ЧПУ: торцевая'], lab = String(b.label || ''), v = +b.value;
+    if (ok.indexOf(lab) < 0) throw new Error('Нельзя менять: ' + lab); if (!(v > 0) || v > 1000) throw new Error('Ставка — число от 0 до 1000');
+    const s = sh_(SH.params), last = Math.max(2, s.getLastRow()), A = s.getRange(2, 1, last - 1, 1).getValues();
+    const i = A.findIndex(r => String(r[0]).trim().indexOf(lab) === 0); if (i >= 0) s.getRange(i + 2, 2).setValue(v); else s.appendRow([lab, v]); return { label: lab, value: v }; }),
   shareSet(me, b){ const e = Object.entries(b.shares || {}).filter(x => +x[1] > 0);
     if (e.length && Math.abs(e.reduce((a, x) => a + +x[1], 0) - 100) > 0.5) throw new Error('Доли должны давать 100%');
     append_(SH.takes, [now_(), me.id, b.order, b.op, 'доли ' + (e.length ? e.map(x => x[0] + ':' + Math.round(+x[1] * 100) / 100).join(',')   /* SHARE-IN 25.11: дробные доли (33,33) */ : 'сброс')]); return {}; },
