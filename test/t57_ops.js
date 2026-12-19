@@ -45,6 +45,10 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
  const exp=B*0.15+op/0.7+pool+80+90+40+90+40+20;   // фонд строки: присадка — 100% пула (с долей по выгрузке)
  ck('фонд заказа сходится (без двойного счёта)', Math.abs(fund-exp)<0.5, [fund, exp]);
  ck('без plity в dirs — база = цена заказа − направления − доплата', await E(b0=>{ const keep=window.DIRS; window.DIRS=keep.filter(d=>d[1]!=='plity'); const o=ORDERS.find(x=>x.id==='К 2111'), v=v57Base(o,o.lines[0]); window.DIRS=keep; return Math.abs(v-(b0-800-900-400-130))<0.01; },base0));
+ ck('порядок по скриншоту Дмитрия 19.12 (1–14)', await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0], c=catL(l)[l.cat], keep=c.ops, kd=window.DIRS;
+   const sp0=o.shopPct; c.ops=[['dost','',0.32],['razgr','',0.44],['sort','',0.3],['clean','',0.61],['pris','',4.61],['sborka','',2.27],['kompl','',0.45],['pogr','',1],['mont','',5]]; o.shopPct=60;
+   window.DIRS=[['К 2111','top',1,800,'','',0],['К 2111','light',1,900,'','',0],['К 2111','alu',1,300,'','',2],['К 2111','glass',1,400,'','',0]];
+   const r=opsOf(o,l).map(x=>x[0]).join(','); c.ops=keep; window.DIRS=kd; o.shopPct=sp0; return r; })==='dost,razgr,sort,clean,pris,top,light,alu,glass,kompl,sborka,sborka_obj,pogr,mont');
  await open('К 2111');
  ck('в строках — время и сумма, без расшифровок', await E(()=>{ const r=[...document.querySelectorAll('.trow')].find(x=>/Оператор ЧПУ/.test(x.textContent)); return !!r&&/₾/.test(r.querySelector('.ts').textContent)&&/⏱/.test(r.querySelector('.ts').textContent)&&!/сверление|фрезеровка|доплат/i.test(r.textContent); }));
  await p.click('.trow .hlpb[data-help="pris"]'); await p.waitForTimeout(200);
