@@ -38,11 +38,11 @@ let ok=0,bad=0;const ck=(n,c,d='')=>{c?ok++:bad++;console.log((c?'OK   ':'FAIL '
  ck('столешница 10% цены, подсветка 10% цены, стёкла 10%', (await amt('top'))===80&&(await amt('light'))===90&&(await amt('glass'))===40, [await amt('top'),await amt('light'),await amt('glass')]);
  const pris1=await amt('pris'); ck('v27: Оператор ЧПУ = 4,61% от М (цена − направления − доплата) × 70%', Math.abs(pris1-B*4.61/100*0.7)<0.05, [pris1, B*4.61/100*0.7]);
  const mont1=await amt('mont'), dost1=await amt('dost');
- const Pr=8000+800+900+400-130, sW=0.32+0.44+0.30+0.61+0.5+1+2.5; ck('v27: монтаж = 5% цены (без доплаты) + 10% подсветки, одной суммой', Math.abs(mont1-(Pr*0.05+90))<0.05, [mont1, Pr*0.05+90]);
+ const Pr=8000+800+900+400-130, sW=0.32+0.44+0.30+0.61+0.5+1+2.5; ck('v27: монтаж = 5% × (цена − подсветка − доплата) + 10% подсветки', Math.abs(mont1-((Pr-900)*0.05+90))<0.05, [mont1, (Pr-900)*0.05+90]);
  ck('v27: доплата 15% — по ставкам цеха (без ЧПУ и монтажа)', Math.abs(dost1-(B*0.0032+19.5*0.32/sW))<0.05, [dost1, B*0.0032+19.5*0.32/sW]);
  ck('доплата ЧПУ не входит в пул бонусов присадки', await E(B=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0], op=opsOf(o,l).find(x=>x[0]==='pris'); return Math.abs(prisFree(o,l,op)-B*4.61/100*0.3)<0.05; },B), await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0]; return prisFree(o,l,opsOf(o,l).find(x=>x[0]==='pris')); }));
  const fund=await E(()=>orderStats(ORDERS.find(x=>x.id==='К 2111')).fund);
- const exp=B*(0.32+0.30+4.61)/100+19.5*(0.32+0.30)/sW+Pr*0.05+90+80+90+40;   // v27: строки по своим ставкам, пула нет   // фонд строки: присадка — 100% пула (с долей по выгрузке)
+ const exp=B*(0.32+0.30+4.61)/100+19.5*(0.32+0.30)/sW+(Pr-900)*0.05+90+80+90+40;   // v27: строки по своим ставкам, пула нет   // фонд строки: присадка — 100% пула (с долей по выгрузке)
  ck('фонд заказа сходится (без двойного счёта)', Math.abs(fund-exp)<0.5, [fund, exp]);
  ck('без plity в dirs — база = цена заказа − направления − доплата', await E(b0=>{ const keep=window.DIRS; window.DIRS=keep.filter(d=>d[1]!=='plity'); const o=ORDERS.find(x=>x.id==='К 2111'), v=v57Base(o,o.lines[0]); window.DIRS=keep; return Math.abs(v-(b0-800-900-400-130))<0.01; },base0));
  ck('порядок по скриншоту Дмитрия 19.12 (1–14)', await E(()=>{ const o=ORDERS.find(x=>x.id==='К 2111'), l=o.lines[0], c=catL(l)[l.cat], keep=c.ops, kd=window.DIRS;

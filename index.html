@@ -1141,9 +1141,9 @@ function v57Ops(o,l,ops){ if(!v57Pct(o,l)) return ops; if(!v57On(o,l)) return op
   const D=v57Dirs(o), pr=v58Proc(o), pc=a=>a/B*100, pv=k=>D[k]?D[k].price:0, add=[];
   const DIR=['plity','sheet','hw','kompl','top','light','glass','alu'].some(k=>D[k]);   // есть данные конструктора — V-57 v27, иначе v21 (пул 15%)
   if(DIR){ /* V-57 v27 (Дмитрий 19.12, итог): каждая строка по своей ставке, пула 15% нет. М = цена − (столешница + подсветка + стекло + алюминий) − доплаты;
-      доставка .32 · разгрузка .44 · сортировка .30 · очистка .61 · ЧПУ 4,61 · сборка 2,5 — от М; комплектовка .5 и погрузка 1,0 — от цены без столешницы; монтаж 5% от цены + 10% подсветки */
+      доставка .32 · разгрузка .44 · сортировка .30 · очистка .61 · ЧПУ 4,61 · сборка 2,5 — от М; комплектовка .5 и погрузка 1,0 — от цены без столешницы; монтаж 5% от цены без подсветки + 10% подсветки */
     const Pr=(['plity','sheet','hw','kompl'].some(k=>D[k])?['plity','sheet','hw','kompl','top','light','glass','alu'].reduce((s,k)=>s+pv(k),0):(l.base||0))-pr.tot;
-    const A={dost:.32*B/100, razgr:.44*B/100, sort:.30*B/100, clean:.61*B/100, pris:4.61*B/100, sb:2.5*B/100, kompl:.5*(Pr-pv('top'))/100, pogr:1.0*(Pr-pv('top'))/100, mont:.05*Pr+.10*pv('light')};
+    const A={dost:.32*B/100, razgr:.44*B/100, sort:.30*B/100, clean:.61*B/100, pris:4.61*B/100, sb:2.5*B/100, kompl:.5*(Pr-pv('top'))/100, pogr:1.0*(Pr-pv('top'))/100, mont:.05*(Pr-pv('light'))+.10*pv('light')};   // R&D 19.12: подсветка в монтаже — 10%, не 5% + 10%
     const W={dost:.32,razgr:.44,sort:.30,clean:.61,kompl:.5,pogr:1.0}, sa=ops.find(x=>x[0]==='sborka'), so=ops.find(x=>x[0]==='sborka_obj'), sT=(sa?sa[2]||0:0)+(so?so[2]||0:0);
     const wt=c=>c==='sborka'||c==='sborka_obj'?2.5:(W[c]||0), sh=(x,c)=>c==='sborka'||c==='sborka_obj'?(sT>0?(x[2]||0)/sT:0):1, sW=Object.values(W).reduce((a,b)=>a+b,0)+2.5;   // доплата: 15% — по ставкам цеха (без ЧПУ и монтажа)
     ops=ops.map(x=>{ if(x[3]===true) return x; const c=x[0]==='kromki'?'clean':x[0]; let a=c==='sborka'||c==='sborka_obj'?A.sb*sh(x,c):A[c]; if(a==null) return x;
