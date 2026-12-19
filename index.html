@@ -1099,7 +1099,8 @@ function sbBuild(D){ const PA={}; (D.parts||[]).forEach(r=>{ const a=num(r[4]); 
     l.sbAuto=true; l.sbUnits=l.units.flatMap(u=>{ const x=PA[o.id+'|'+l.cat+'|'+u.name];
       if(!x||!(x.dw>0)||x.dw>=x.all) return [{name:u.name, base:u.name, a:u.a, done:{}}];
       const d=u.a*x.dw/x.all; return [{name:u.name+' · корпус', base:u.name, a:u.a-d, done:{}}, {name:u.name+' · ящики', base:u.name, a:d, dw:true, done:{}}]; }); })); }
-function sbPool(o,l){ const sb=(catL(l)[l.cat].ops||[]).find(x=>x[0]==='sborka'); return sb?lineRate(o,l)*(sb[2]||0)/100:0; }   // весь пул «Сборка транспортируемых»
+function sbPool(o,l){ if(v57On(o,l)){ const L=opsOf(o,l).filter(x=>isSb(x[0])); if(L.length) return lineRate(o,l)*L.reduce((t,x)=>t+(x[2]||0),0)/100; }   // V-57: пул сборки — по новым правилам (сборка 2,5%)
+  const sb=(catL(l)[l.cat].ops||[]).find(x=>x[0]==='sborka'); return sb?lineRate(o,l)*(sb[2]||0)/100:0; }   // весь пул «Сборка транспортируемых»
 function sbSplit(l){ let shop=0, site=0, dwp=0, tot=0; l.sbUnits.forEach(u=>{ tot+=u.a; if(u.done.sborka) shop+=u.a; else if(u.done.sborka_obj) site+=u.a; else if(u.dw) dwp+=u.a; }); return {shop, site, dwp, tot}; }   // вес: в цеху, на объекте, ящики ещё не отмечены (по умолчанию — цех)
 const sbFree=(l,c,u)=>!l.sbAuto||!isSb(c)||(c==='sborka'?!u.done.sborka_obj:!u.done.sborka&&!u.dw);   // ящики — только цех (Дмитрий 10.12)   // модуль можно отметить этой операцией
 function modPay(o,l,op,u){ const UL=unitsOf(l,op[0]), tot=UL.reduce((s,x)=>s+x.a,0)||1;   // сумма модуля (то, что получат его исполнители вместе)
@@ -1132,38 +1133,33 @@ function v57Dirs(o){ const m={}; (window.DIRS||[]).forEach(d=>{ if(d[0]===o.id&&
 function v58Proc(o){ const L=(window.PROC||[]).filter(p=>p[0]===o.id&&+p[4]>0), tot=L.reduce((s,p)=>s+(+p[4]),0), min=L.reduce((s,p)=>s+(+p[7]||(+p[3]||0)/60),0);
   return {tot, min, op:0, pool:tot*V58_POOL}; }   // min — для отчёта
 function v58DopAmt(o,l){ return v57On(o,l)&&l.cat==='korpus'?v58Proc(o).op/((P.prisAuto||70)/100):0; }   // часть суммы «Оператора ЧПУ» под доплату (до доли по выгрузке)
-function v57Split(D){ return !!(D.sheet||D.hw||D.kompl); }   // V-57 v24: разбивка цены изделия plity / sheet / hw / kompl (FDC v1592)
 function v57Base(o,l){ const D=v57Dirs(o), pr=v58Proc(o).tot;   // база операций — цена изделия без направлений и без доплат
-  if(D.plity&&D.plity.price>0||v57Split(D)) return Math.max(0,['plity','sheet','hw','kompl'].reduce((s,k)=>s+(D[k]?D[k].price:0),0)-pr);
+  if(['plity','sheet','hw','kompl'].some(k=>D[k]&&D[k].price>0)) return Math.max(0,['plity','sheet','hw','kompl'].reduce((s,k)=>s+(D[k]?D[k].price:0),0)-pr);
   const dir=['top','light','glass','alu'].reduce((s,k)=>s+(D[k]?D[k].price:0),0); return Math.max(0,(l.base||0)-dir-pr); }
 function v57Ops(o,l,ops){ if(!v57Pct(o,l)) return ops; if(!v57On(o,l)) return ops.map(x=>x[0]==='pris'?[x[0],'Оператор ЧПУ'].concat(x.slice(2)):x);   // старые правила — только название
   const B=v57Base(o,l); if(!(B>0)) return ops;
-  const D0=v57Dirs(o), SPL=v57Split(D0);
-  if(SPL){ const pv=k=>D0[k]?D0[k].price:0, tot=pv('plity')+pv('sheet')+pv('hw')+pv('kompl'), f=tot>0?B/tot:0, P_=pv('plity')*f, S_=pv('sheet')*f, H_=pv('hw')*f, K_=pv('kompl')*f;   // V-57 v24 (Дмитрий 19.12): у операции своя база, ставки прописаны, пула 15% нет
-    const A={dost:.45*(P_+S_)/100, razgr:.62*(P_+S_)/100, sort:.42*(P_+S_)/100, pogr:1.40*(P_+S_)/100, clean:.85*P_/100, kompl:1.20*(P_+S_)/100+0.10*K_, pris:4.06*(P_+H_)/100, sb:2.27*(P_+S_+H_)/100, mont:.05*B};
-    const sa=ops.find(x=>x[0]==='sborka'), so=ops.find(x=>x[0]==='sborka_obj'), sT=(sa?sa[2]||0:0)+(so?so[2]||0:0);
-    ops=ops.map(x=>{ const c=x[0]==='kromki'?'clean':x[0]; let a=A[c];
-      if(c==='sborka'||c==='sborka_obj') a=sT>0?A.sb*(x[2]||0)/sT:0;
-      return a==null||x[3]===true?x:[x[0],x[1],a/B*100].concat(x.slice(3)); }); }
-  else { ops=ops.map(x=>x[0]==='kompl'?[x[0],x[1],Math.max(1,x[2]||0)].concat(x.slice(3)):x);   // V-57 v21 (Дмитрий 19.12): пул плит ровно 15%, комплектовка 1% — внутри
+  const D=v57Dirs(o), pr=v58Proc(o), pc=a=>a/B*100, pv=k=>D[k]?D[k].price:0, add=[];
+  const DIR=['plity','sheet','hw','kompl','top','light','glass','alu'].some(k=>D[k]);   // есть данные конструктора — V-57 v27, иначе v21 (пул 15%)
+  if(DIR){ /* V-57 v27 (Дмитрий 19.12, итог): каждая строка по своей ставке, пула 15% нет. М = цена − (столешница + подсветка + стекло + алюминий) − доплаты;
+      доставка .32 · разгрузка .44 · сортировка .30 · очистка .61 · ЧПУ 4,61 · сборка 2,5 — от М; комплектовка .5 и погрузка 1,0 — от цены без столешницы; монтаж 5% от цены + 10% подсветки */
+    const Pr=(['plity','sheet','hw','kompl'].some(k=>D[k])?['plity','sheet','hw','kompl','top','light','glass','alu'].reduce((s,k)=>s+pv(k),0):(l.base||0))-pr.tot;
+    const A={dost:.32*B/100, razgr:.44*B/100, sort:.30*B/100, clean:.61*B/100, pris:4.61*B/100, sb:2.5*B/100, kompl:.5*(Pr-pv('top'))/100, pogr:1.0*(Pr-pv('top'))/100, mont:.05*Pr+.10*pv('light')};
+    const W={dost:.32,razgr:.44,sort:.30,clean:.61,kompl:.5,pogr:1.0}, sa=ops.find(x=>x[0]==='sborka'), so=ops.find(x=>x[0]==='sborka_obj'), sT=(sa?sa[2]||0:0)+(so?so[2]||0:0);
+    const wt=c=>c==='sborka'||c==='sborka_obj'?2.5:(W[c]||0), sh=(x,c)=>c==='sborka'||c==='sborka_obj'?(sT>0?(x[2]||0)/sT:0):1, sW=Object.values(W).reduce((a,b)=>a+b,0)+2.5;   // доплата: 15% — по ставкам цеха (без ЧПУ и монтажа)
+    ops=ops.map(x=>{ if(x[3]===true) return x; const c=x[0]==='kromki'?'clean':x[0]; let a=c==='sborka'||c==='sborka_obj'?A.sb*sh(x,c):A[c]; if(a==null) return x;
+      if(c!=='pris'&&c!=='mont') a+=pr.pool*wt(c)*sh(x,c)/sW; return [x[0],c==='pris'?'Оператор ЧПУ':x[1],pc(a)].concat(x.slice(3)); });
+    if(pv('top')>0) add.push(['top','Столешница',pc(pv('top')*0.10)]);
+    if(pv('light')>0) add.push(['light','Подсветка',pc(pv('light')*0.10)]);
+    if(pv('glass')>0) add.push(['glass','Стекло - зеркало',pc(pv('glass')*0.10)]);
+    if(D.alu&&D.alu.n>0) add.push(['alu','Алюминиевые рамки',pc(D.alu.n*20)]);
+    ops=ops.concat(add); }
+  else { ops=ops.map(x=>x[0]==='kompl'?[x[0],x[1],Math.max(1,x[2]||0)].concat(x.slice(3)):x);   // V-57 v21 (Дмитрий 19.12): пул плит ровно 15%, комплектовка 1% — внутри (заказ без данных конструктора)
     const st=ops.filter(x=>x[3]!==true&&x[0]!=='pris').reduce((s,x)=>s+(x[2]||0),0);
-    ops=ops.map(x=>x[0]==='pris'?[x[0],x[1],Math.max(0,15-st)].concat(x.slice(3)):x); }   // присадка (пока нет w модулей) = 15% − таблица (4,06% при таблице 10,94%)
-  const D=v57Dirs(o), pr=v58Proc(o), pc=a=>a/B*100, add=[];
-  if(D.top&&D.top.price>0) add.push(['top','Столешница',pc(D.top.price*0.10)]);
-  if(D.light&&D.light.price>0) add.push(['light','Подсветка',pc(D.light.price*0.10)]);   // V-57 v20 (Дмитрий 18.12 «Утверждаю 10 + 10»): 10% цены подсветки — цех
-  if(D.glass&&D.glass.price>0) add.push(['glass','Стекло - зеркало',pc(D.glass.price*0.10)]);   // Дмитрий 19.12: «Пусть так и называется "Стекло - зеркало"»
-  if(D.alu&&D.alu.n>0) add.push(['alu','Алюминиевые рамки',pc(D.alu.n*20)]);   // сверх пула 15%
-  const montAdd=(D.light?D.light.price*0.10:0)+(D.top?D.top.price*0.05:0)+(D.glass?D.glass.price*0.05:0);
-  const V24W={dost:.45,razgr:.62,sort:.42,clean:.85,kromki:.85,kompl:1.20,pogr:1.40}, sbT=ops.filter(x=>x[0]==='sborka'||x[0]==='sborka_obj').reduce((s,x)=>s+(x[2]||0),0);
-  const wt=x=>!SPL?(x[2]||0):x[0]==='sborka'||x[0]==='sborka_obj'?(sbT>0?2.27*(x[2]||0)/sbT:0):(V24W[x[0]]||0);   // доплата 15% — по долям; v24: по новым ставкам цеха, без монтажа
-  const np=ops.filter(x=>x[0]!=='pris'&&x[3]!==true&&!(SPL&&x[0]==='mont')), sNp=np.reduce((s,x)=>s+wt(x),0);
-  let R=ops.map(x=>{ let p=x[2]||0, nm=x[1];
-    if(x[0]==='pris') nm='Оператор ЧПУ';
-    else if(x[3]!==true&&sNp>0&&!(SPL&&x[0]==='mont')) p+=pc(pr.pool)*wt(x)/sNp;
-    if(x[0]==='mont') p+=pc(montAdd);
-    return [x[0],nm,p].concat(x.slice(3)); }).concat(add);
+    ops=ops.map(x=>x[0]==='pris'?[x[0],'Оператор ЧПУ',Math.max(0,15-st)].concat(x.slice(3)):x);   // присадка = 15% − таблица
+    const np=ops.filter(x=>x[0]!=='pris'&&x[3]!==true), sNp=np.reduce((s,x)=>s+(x[2]||0),0);
+    if(sNp>0) ops=ops.map(x=>x[0]!=='pris'&&x[3]!==true?[x[0],x[1],(x[2]||0)+pc(pr.pool)*(x[2]||0)/sNp].concat(x.slice(3)):x); }   // доплата 15% — по долям, кроме присадки
   const rk=c=>{ const i=V57_ORD.indexOf(c==='kromki'?'clean':c); return i<0?100:i; };
-  return R.map((x,i)=>[x,i]).sort((a,b)=>(a[0][3]===true?200:rk(a[0][0]))-(b[0][3]===true?200:rk(b[0][0]))||a[1]-b[1]).map(a=>a[0]); }
+  return ops.map((x,i)=>[x,i]).sort((a,b)=>(a[0][3]===true?200:rk(a[0][0]))-(b[0][3]===true?200:rk(b[0][0]))||a[1]-b[1]).map(a=>a[0]); }
 /* норма времени «Оператора ЧПУ»: Σ normH модулей заказа из Drilling (лист «Присадка модулей»), иначе — сумма / ставка сверления */
 function v57CncH(o){ const h=(window.MST||[]).filter(r=>r[0]===o.id).reduce((s,r)=>s+(+(r[3]||{}).normH||0),0); return h>0?h:null; }
 const V57_HELP={
@@ -3608,7 +3604,7 @@ function reload(){ if(PEND>0&&BOOT_OK){ RELOAD_WANT=true; return Promise.resolve
     .catch(e=>{ if(!ME) document.getElementById('view').innerHTML=UI.sec('Нет доступа', UI.note(esc(e.message||e))); else toast('⚠ '+(e.message||e)); })
     .finally(()=>{ loading=false; }); }
 /* ============ BLOCK: АВТООБНОВЛЕНИЕ — Telegram держит старую страницу в кэше ============ */
-const BUILD='1797664784';
+const BUILD='1797691215';
 function checkUpdate(){ if(window.MOCK_API) return; fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{ const m=t.match(/const BUILD='(\d+)'/);
   if(m&&m[1]!==BUILD&&new URLSearchParams(location.search).get('b')!==m[1]){ try{ sessionStorage.setItem('akxRestore', JSON.stringify({role:S.role, tab:S.tab, keep:formKeep()})); }catch(e){}   // KEEP2: обновление сборки не теряет введённое
     const u=new URL(location.href); u.searchParams.set('b',m[1]); location.replace(u.toString()); } }).catch(()=>{}); }
